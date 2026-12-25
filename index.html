@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team training runs</title>
+<script src="./theme.js?v=934bc4b918"></script>
+<meta name="build" content="2026-12-25T23:01:22Z">
+<link rel="stylesheet" href="./styles.v3.css?v=80b9c2b7bf">
+</head>
+<body>
+<div class="wrap">
+  <header class="rail" id="rail">
+    <div class="railtop">
+      <div class="meta" id="whoami"><span class="dot" id="dot"></span><span id="whotext">Signed out</span></div>
+      <button class="btn menubtn" id="menubtn" aria-expanded="false" aria-controls="railactions">Menu</button>
+    </div>
+    <div class="actions" id="railactions">
+      <button class="btn" id="themetoggle">Dark mode</button>
+      <button class="btn" id="signin">Sign in with Google</button>
+      <button class="btn" id="signout" hidden>Sign out</button>
+      <a class="btn" id="explink" href="./experiments.html" hidden>Experiment log</a>
+      <a class="btn" id="chatlink" href="./chat.html" hidden>Ask the board</a>
+      <a class="btn" id="opslink" href="./ops.html" hidden>Operations</a>
+      <button class="btn" id="queuebtn" hidden>Queue a run</button>
+    </div>
+  </header>
+
+  <div class="content">
+  <h1>Team training runs</h1>
+  <div id="fresh" class="fresh" role="status" hidden></div>
+
+  <div id="signinerr" class="warn" hidden></div>
+
+  <div id="signedout" class="panel" hidden>
+    <h2>Sign in to see the board</h2>
+    <div class="hint">Use the Google account you train with. Everyone on the team sees the same board.</div>
+    <button class="btn primary" id="signin2">Sign in with Google</button>
+  </div>
+
+  <div id="checking" class="panel">
+    <b>Checking sign-in…</b>
+    <div class="muted">Reading whether this browser already has a session.</div>
+    <div class="spinner" aria-hidden="true"></div>
+  </div>
+
+  <div id="onboard" class="panel" hidden>
+    <h2 id="obtitle">Join the board</h2>
+    <div class="hint" id="obhint"></div>
+    <div id="objoin">
+      <div class="formgrid">
+        <label class="field">Your name
+          <input class="search" id="ob_name" placeholder="Name the team knows you by" autocomplete="name">
+        </label>
+        <label class="field">Your email
+          <input class="search" id="ob_email" readonly autocomplete="email">
+        </label>
+        <label class="field">Kaggle username
+          <input class="search" id="ob_user" placeholder="From kaggle.json" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">Kaggle API key
+          <input class="search" id="ob_token" type="password" placeholder="The key from kaggle.json" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div class="actions" style="justify-content:flex-start">
+        <button class="btn primary" id="ob_save">Verify and join</button>
+      </div>
+    </div>
+    <div class="hint" id="ob_msg" style="margin:10px 0 0"></div>
+  </div>
+
+  <div id="app" hidden>
+    <div id="quotawarn"></div>
+    <div class="strip" id="strip"></div>
+
+    <div class="panel">
+      <h2>Accounts</h2>
+      <div class="hint" id="membershint" hidden></div>
+      <div class="members" id="members"></div>
+    </div>
+
+    <div class="panel" id="queuepanel" hidden>
+      <h2>Queue</h2>
+      <div class="hint" id="queuehint"></div>
+      <div id="queuebody"></div>
+    </div>
+
+    <div class="panel" id="resumepanel" hidden>
+      <h2>When a session dies</h2>
+      <div class="hint" id="resumehint"></div>
+      <div class="actions" id="resumemodes" style="justify-content:flex-start"></div>
+      <div id="resumelog" style="margin-top:8px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Runs</h2>
+      <div class="toolbar">
+        <input class="search" id="search" type="search" placeholder="Search runs, accounts, notes, events">
+        <div class="chips" id="chips"></div>
+        <select class="search" id="sort" style="flex:0 0 150px">
+          <option value="new">Newest first</option>
+          <option value="best">Best first</option>
+          <option value="name">Name</option>
+        </select>
+        <button class="btn" id="smokebtn" hidden title="Runs the store's 100-step smoke before a long run">Run the 100-step smoke</button>
+      </div>
+
+      <div class="count" id="count"></div>
+      <div id="runs"></div>
+    </div>
+  </div>
+
+  <div id="dialog" class="panel" hidden>
+    <h2 id="dlgtitle">Queue a run</h2>
+    <div class="hint" id="dlghint"></div>
+    <div class="hint" id="dlgsummary"></div>
+    <div class="toolbar" id="dlgfields"></div>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="btn primary" id="dlgsave">Save</button>
+      <button class="btn" id="dlgcancel">Cancel</button>
+    </div>
+  </div>
+  </div><!-- /content -->
+</div>
+<script>
+/* Runs before the module and without it: if the board's own script never
+   loads or throws on the way up, every button on the page is dead and the
+   visitor sees "Signed out" and nothing else. This says so, in the same
+   banner the sign-in errors use, so a silent failure cannot look like a
+   dead button. */
+(function () {
+  window.__tdReady = false;
+  document.documentElement.className += " signedout";
+  function show(msg, detail) {
+    window.__tdBootFailed = true;
+    var el = document.getElementById("signinerr");
+    if (!el) return;
+    el.hidden = false;
+    el.innerHTML = "<b>The board did not start properly.</b> " + msg +
+      (detail ? " <span class=\"muted\">(" + String(detail).slice(0, 160) + ")</span>" : "");
+  }
+  window.__tdBootError = show;
+  window.__tdBootFailed = false;
+  window.addEventListener("error", function (e) {
+    if (!window.__tdReady) show("A script on the page failed to load or run, so the buttons do nothing.",
+      (e && (e.message || (e.target && e.target.src))) || "");
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    if (!window.__tdReady) show("A script on the page failed to load or run, so the buttons do nothing.",
+      (e && e.reason && (e.reason.code || e.reason.message)) || "");
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    setTimeout(function () {
+      if (!window.__tdReady) show("Its scripts did not load, so the buttons do nothing. An ad blocker or a blocked network request is the usual cause: reload this page with them off for this site.");
+    }, 4000);
+  });
+})();
+</script>
+<script type="module" src="./app.v4.js?v=3d342c2020"></script>
+</body>
+</html>

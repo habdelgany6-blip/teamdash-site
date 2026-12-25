@@ -1,0 +1,15 @@
+{
+ "build": "2026-12-25T23:01:22Z",
+ "deployedAt": "2026-12-25T23:01:22Z",
+ "assets": {
+  "theme.js": "934bc4b918",
+  "styles.v3.css": "80b9c2b7bf",
+  "app.v4.js": "3d342c2020",
+  "styles.v2.css": "47a6287fd3",
+  "ops.v2.js": "67d828cef7",
+  "experiments.v1.css": "70950ce810",
+  "experiments.v1.js": "978dd15c5e",
+  "chat.v1.css": "caee8451c2",
+  "chat.v1.js": "b00d7fec1f"
+ }
+}
