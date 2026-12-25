@@ -1,0 +1,11 @@
+{
+ "settings": {
+  "mode": "suggest",
+  "maxPerDay": 2,
+  "minQuotaH": 1.5,
+  "startAnytime": false,
+  "updatedAt": null,
+  "updatedBy": null
+ },
+ "log": []
+}

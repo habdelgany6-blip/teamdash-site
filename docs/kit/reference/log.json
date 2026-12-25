@@ -1,0 +1,1160 @@
+{
+ "build": "experiments-log-1",
+ "generatedAt": "2026-12-24T00:41:45Z",
+ "store": "heshamabdelgany/teamdash-data",
+ "fields": [
+  {
+   "key": "model",
+   "label": "Model",
+   "group": "Model and data",
+   "kind": "text"
+  },
+  {
+   "key": "backbones",
+   "label": "Backbones",
+   "group": "Model and data",
+   "kind": "text"
+  },
+  {
+   "key": "flow_stack",
+   "label": "Flow stack",
+   "group": "Model and data",
+   "kind": "int"
+  },
+  {
+   "key": "frames",
+   "label": "Frames per clip",
+   "group": "Model and data",
+   "kind": "int"
+  },
+  {
+   "key": "img_size",
+   "label": "Resolution (px)",
+   "group": "Model and data",
+   "kind": "int"
+  },
+  {
+   "key": "classes",
+   "label": "Classes",
+   "group": "Model and data",
+   "kind": "int"
+  },
+  {
+   "key": "batch",
+   "label": "Batch size",
+   "group": "Training",
+   "kind": "int"
+  },
+  {
+   "key": "optimizer",
+   "label": "Optimizer",
+   "group": "Training",
+   "kind": "text"
+  },
+  {
+   "key": "lr_head",
+   "label": "Learning rate, heads",
+   "group": "Training",
+   "kind": "float"
+  },
+  {
+   "key": "lr_backbone",
+   "label": "Learning rate, RGB",
+   "group": "Training",
+   "kind": "float"
+  },
+  {
+   "key": "lr_flow",
+   "label": "Learning rate, flow",
+   "group": "Training",
+   "kind": "float"
+  },
+  {
+   "key": "weight_decay",
+   "label": "Weight decay",
+   "group": "Training",
+   "kind": "float"
+  },
+  {
+   "key": "label_smoothing",
+   "label": "Label smoothing",
+   "group": "Training",
+   "kind": "float"
+  },
+  {
+   "key": "epochs",
+   "label": "Epochs",
+   "group": "Training",
+   "kind": "int"
+  },
+  {
+   "key": "warmup",
+   "label": "Warmup epochs",
+   "group": "Training",
+   "kind": "int"
+  },
+  {
+   "key": "early_stop",
+   "label": "Early stop patience",
+   "group": "Training",
+   "kind": "int"
+  },
+  {
+   "key": "augment",
+   "label": "Augmentation",
+   "group": "Training",
+   "kind": "text"
+  },
+  {
+   "key": "session_budget",
+   "label": "Session budget (min)",
+   "group": "Harness",
+   "kind": "int"
+  },
+  {
+   "key": "every_steps",
+   "label": "Checkpoint every",
+   "group": "Harness",
+   "kind": "int"
+  },
+  {
+   "key": "keep_last",
+   "label": "Checkpoints kept",
+   "group": "Harness",
+   "kind": "int"
+  },
+  {
+   "key": "seed",
+   "label": "Seed",
+   "group": "Harness",
+   "kind": "int"
+  },
+  {
+   "key": "job",
+   "label": "Job",
+   "group": "Launch",
+   "kind": "text"
+  },
+  {
+   "key": "gpu",
+   "label": "GPU",
+   "group": "Launch",
+   "kind": "text"
+  },
+  {
+   "key": "push_every",
+   "label": "Board push every (s)",
+   "group": "Launch",
+   "kind": "int"
+  },
+  {
+   "key": "datasets",
+   "label": "Datasets attached",
+   "group": "Launch",
+   "kind": "list"
+  },
+  {
+   "key": "state",
+   "label": "State",
+   "group": "Result",
+   "kind": "state"
+  },
+  {
+   "key": "step",
+   "label": "Final step",
+   "group": "Result",
+   "kind": "int"
+  },
+  {
+   "key": "best_top1",
+   "label": "Best val top-1",
+   "group": "Result",
+   "kind": "pct"
+  },
+  {
+   "key": "best_step",
+   "label": "Best step",
+   "group": "Result",
+   "kind": "int"
+  },
+  {
+   "key": "best_val_loss",
+   "label": "Val loss at best",
+   "group": "Result",
+   "kind": "float"
+  },
+  {
+   "key": "sessions",
+   "label": "Sessions",
+   "group": "Result",
+   "kind": "int"
+  },
+  {
+   "key": "steps_lost",
+   "label": "Steps redone",
+   "group": "Result",
+   "kind": "int"
+  },
+  {
+   "key": "exit_code",
+   "label": "Exit code",
+   "group": "Result",
+   "kind": "int"
+  },
+  {
+   "key": "finished_at",
+   "label": "Last session",
+   "group": "Result",
+   "kind": "text"
+  }
+ ],
+ "groups": [
+  "Model and data",
+  "Training",
+  "Harness",
+  "Launch",
+  "Result"
+ ],
+ "runs": [
+  {
+   "runId": "proof-001",
+   "title": "Harness proof",
+   "spec": "runs/proof-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-proof-001",
+   "created": "2026-12-23T22:28:06+00:00",
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/proof_job.py",
+     "src": "runs/proof-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "no",
+     "src": "runs/proof-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 120,
+     "src": "runs/proof-001.json",
+     "at": "pushEveryS"
+    },
+    "model": {
+     "v": "Sequential",
+     "src": "teamdash-run-proof-001/run.json",
+     "at": "model"
+    },
+    "epochs": {
+     "v": 200,
+     "src": "teamdash-run-proof-001/run.json",
+     "at": "max_epochs"
+    },
+    "session_budget": {
+     "v": 2.0,
+     "src": "teamdash-run-proof-001/run.json",
+     "at": "session_budget_min"
+    },
+    "every_steps": {
+     "v": 20,
+     "src": "teamdash-run-proof-001/run.json",
+     "at": "every_steps"
+    },
+    "keep_last": {
+     "v": 2,
+     "src": "teamdash-run-proof-001/run.json",
+     "at": "keep_last"
+    },
+    "seed": {
+     "v": 0,
+     "src": "teamdash-run-proof-001/run.json",
+     "at": "seed"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-proof-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 50450,
+     "src": "teamdash-run-proof-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 3,
+     "src": "teamdash-run-proof-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-proof-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-proof-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T22:36:05Z",
+     "src": "teamdash-run-proof-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "backbones",
+    "flow_stack",
+    "frames",
+    "img_size",
+    "classes",
+    "batch",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "warmup",
+    "early_stop",
+    "augment",
+    "datasets",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
+   "runId": "datapath-001",
+   "title": "Kaggle data path",
+   "spec": "runs/datapath-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-datapath-001",
+   "created": null,
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/data_probe_job.py",
+     "src": "runs/datapath-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "no",
+     "src": "runs/datapath-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 30,
+     "src": "runs/datapath-001.json",
+     "at": "pushEveryS"
+    },
+    "datasets": {
+     "v": [
+      "heshamabdelgany/ucf101-processed-group-b",
+      "heshamabdelgany/ucf101-group-b-split-1"
+     ],
+     "src": "runs/datapath-001.json",
+     "at": "datasets"
+    },
+    "img_size": {
+     "v": 64,
+     "src": "code/data_probe_job.py",
+     "at": "line 30, SIDE"
+    },
+    "classes": {
+     "v": 3,
+     "src": "code/data_probe_job.py",
+     "at": "line 26, N_CLASSES"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-datapath-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 9,
+     "src": "teamdash-run-datapath-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 1,
+     "src": "teamdash-run-datapath-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-datapath-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-datapath-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T22:57:46Z",
+     "src": "teamdash-run-datapath-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "model",
+    "backbones",
+    "flow_stack",
+    "frames",
+    "batch",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "epochs",
+    "warmup",
+    "early_stop",
+    "augment",
+    "session_budget",
+    "every_steps",
+    "keep_last",
+    "seed",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
+   "runId": "shardprobe-001",
+   "title": "Shard read path",
+   "spec": "runs/shardprobe-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-shardprobe-001",
+   "created": null,
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/shard_probe_job.py",
+     "src": "runs/shardprobe-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "no",
+     "src": "runs/shardprobe-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 30,
+     "src": "runs/shardprobe-001.json",
+     "at": "pushEveryS"
+    },
+    "batch": {
+     "v": 4,
+     "src": "code/shard_probe_job.py",
+     "at": "line 32, BATCH"
+    },
+    "frames": {
+     "v": 8,
+     "src": "code/shard_probe_job.py",
+     "at": "line 33, NUM_FRAMES"
+    },
+    "flow_stack": {
+     "v": 1,
+     "src": "code/shard_probe_job.py",
+     "at": "line 34, FLOW_STACK"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-shardprobe-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 20,
+     "src": "teamdash-run-shardprobe-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 1,
+     "src": "teamdash-run-shardprobe-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-shardprobe-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-shardprobe-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T23:04:32Z",
+     "src": "teamdash-run-shardprobe-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "model",
+    "backbones",
+    "img_size",
+    "classes",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "epochs",
+    "warmup",
+    "early_stop",
+    "augment",
+    "session_budget",
+    "every_steps",
+    "keep_last",
+    "seed",
+    "datasets",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
+   "runId": "gpuprobe-001",
+   "title": "GPU steps/min probe",
+   "spec": "runs/gpuprobe-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-gpuprobe-001",
+   "created": null,
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/gpu_probe_job.py",
+     "src": "runs/gpuprobe-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "yes",
+     "src": "runs/gpuprobe-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 120,
+     "src": "runs/gpuprobe-001.json",
+     "at": "pushEveryS"
+    },
+    "batch": {
+     "v": 8,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 31, BATCH"
+    },
+    "frames": {
+     "v": 32,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 32, NUM_FRAMES"
+    },
+    "flow_stack": {
+     "v": 10,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 33, FLOW_STACK"
+    },
+    "img_size": {
+     "v": 112,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 34, SIDE"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 32,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 2,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T23:10:27Z",
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "model",
+    "backbones",
+    "classes",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "epochs",
+    "warmup",
+    "early_stop",
+    "augment",
+    "session_budget",
+    "every_steps",
+    "keep_last",
+    "seed",
+    "datasets",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
+   "runId": "notify-001",
+   "title": "Notification probe",
+   "spec": "runs/notify-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-notify-001",
+   "created": null,
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/notify_probe_job.py",
+     "src": "runs/notify-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "no",
+     "src": "runs/notify-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 30,
+     "src": "runs/notify-001.json",
+     "at": "pushEveryS"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-notify-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 10640,
+     "src": "teamdash-run-notify-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 2,
+     "src": "teamdash-run-notify-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-notify-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-notify-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T23:50:52Z",
+     "src": "teamdash-run-notify-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "model",
+    "backbones",
+    "flow_stack",
+    "frames",
+    "img_size",
+    "classes",
+    "batch",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "epochs",
+    "warmup",
+    "early_stop",
+    "augment",
+    "session_budget",
+    "every_steps",
+    "keep_last",
+    "seed",
+    "datasets",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
+   "runId": "tokenproof-001",
+   "title": "Token-free kernel proof",
+   "spec": "runs/tokenproof-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-tokenproof-001",
+   "created": "2026-12-23T23:53:42+00:00",
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/proof_job.py",
+     "src": "runs/tokenproof-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "no",
+     "src": "runs/tokenproof-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 30,
+     "src": "runs/tokenproof-001.json",
+     "at": "pushEveryS"
+    },
+    "model": {
+     "v": "Sequential",
+     "src": "teamdash-run-tokenproof-001/run.json",
+     "at": "model"
+    },
+    "epochs": {
+     "v": 2000,
+     "src": "teamdash-run-tokenproof-001/run.json",
+     "at": "max_epochs"
+    },
+    "session_budget": {
+     "v": 1.5,
+     "src": "teamdash-run-tokenproof-001/run.json",
+     "at": "session_budget_min"
+    },
+    "every_steps": {
+     "v": 20,
+     "src": "teamdash-run-tokenproof-001/run.json",
+     "at": "every_steps"
+    },
+    "keep_last": {
+     "v": 2,
+     "src": "teamdash-run-tokenproof-001/run.json",
+     "at": "keep_last"
+    },
+    "seed": {
+     "v": 0,
+     "src": "teamdash-run-tokenproof-001/run.json",
+     "at": "seed"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-tokenproof-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 20406,
+     "src": "teamdash-run-tokenproof-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 1,
+     "src": "teamdash-run-tokenproof-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-tokenproof-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-tokenproof-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T23:55:20Z",
+     "src": "teamdash-run-tokenproof-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "backbones",
+    "flow_stack",
+    "frames",
+    "img_size",
+    "classes",
+    "batch",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "warmup",
+    "early_stop",
+    "augment",
+    "datasets",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
+   "runId": "train-smoke-001",
+   "title": "Two-stream smoke, 100 steps",
+   "spec": "runs/train-smoke-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-train-smoke-001",
+   "created": "2026-12-24T00:08:33+00:00",
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/ucf_smoke_job.py",
+     "src": "runs/train-smoke-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "yes",
+     "src": "runs/train-smoke-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 120,
+     "src": "runs/train-smoke-001.json",
+     "at": "pushEveryS"
+    },
+    "model": {
+     "v": "TwoStreamActionRecognition",
+     "src": "teamdash-run-train-smoke-001/run.json",
+     "at": "model"
+    },
+    "epochs": {
+     "v": 3,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "run.epochs"
+    },
+    "session_budget": {
+     "v": 15,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "loop.session_budget_min"
+    },
+    "every_steps": {
+     "v": 10,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "loop.every_steps"
+    },
+    "keep_last": {
+     "v": 2,
+     "src": "teamdash-run-train-smoke-001/run.json",
+     "at": "keep_last"
+    },
+    "seed": {
+     "v": 42,
+     "src": "teamdash-run-train-smoke-001/run.json",
+     "at": "seed"
+    },
+    "backbones": {
+     "v": "r2plus1d_18 (RGB) + r2plus1d_18 (flow)",
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "model.rgb_backbone, model.flow_backbone"
+    },
+    "flow_stack": {
+     "v": 3,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "data.flow_stack"
+    },
+    "frames": {
+     "v": 8,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "data.num_frames"
+    },
+    "img_size": {
+     "v": 224,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "data.img_size"
+    },
+    "classes": {
+     "v": 100,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "model.num_classes"
+    },
+    "batch": {
+     "v": 2,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "loop.batch_size"
+    },
+    "optimizer": {
+     "v": "AdamW",
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "optim.name"
+    },
+    "lr_head": {
+     "v": 0.0003,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "optim.head_lr"
+    },
+    "lr_backbone": {
+     "v": 5e-05,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "optim.backbone_lr"
+    },
+    "lr_flow": {
+     "v": 0.0001,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "optim.flow_backbone_lr"
+    },
+    "weight_decay": {
+     "v": 0.05,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "optim.weight_decay"
+    },
+    "label_smoothing": {
+     "v": 0.1,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "optim.label_smoothing"
+    },
+    "warmup": {
+     "v": 1,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "schedule.warmup_epochs"
+    },
+    "early_stop": {
+     "v": 99,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "run.early_stopping_patience"
+    },
+    "augment": {
+     "v": "on",
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "augment.enabled"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 96,
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 1,
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-24T00:09:47Z",
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "at"
+    },
+    "best_top1": {
+     "v": 0.3438,
+     "src": "teamdash-run-train-smoke-001/history.json",
+     "at": "best val_top1"
+    },
+    "best_step": {
+     "v": 64,
+     "src": "teamdash-run-train-smoke-001/history.json",
+     "at": "step of that epoch"
+    },
+    "best_val_loss": {
+     "v": 3.8786,
+     "src": "teamdash-run-train-smoke-001/history.json",
+     "at": "val_loss of that epoch"
+    }
+   },
+   "missing": [
+    "datasets"
+   ],
+   "history": [
+    {
+     "epoch": 0,
+     "step": 32,
+     "at": "2026-12-24T00:08:52+00:00",
+     "val_top1": 0.2812,
+     "val_loss": 4.4526,
+     "train_loss": 4.7326
+    },
+    {
+     "epoch": 1,
+     "step": 64,
+     "at": "2026-12-24T00:09:09+00:00",
+     "val_top1": 0.3438,
+     "val_loss": 3.8786,
+     "train_loss": 4.3448
+    },
+    {
+     "epoch": 2,
+     "step": 96,
+     "at": "2026-12-24T00:09:27+00:00",
+     "val_top1": 0.3438,
+     "val_loss": 4.3292,
+     "train_loss": 3.6854
+    }
+   ]
+  },
+  {
+   "runId": "train-001",
+   "title": "Two-stream UCF101, 8 epochs",
+   "spec": "runs/train-001.json.hold",
+   "held": true,
+   "repo": "heshamabdelgany/teamdash-run-train-001",
+   "created": null,
+   "state": "held",
+   "values": {
+    "job": {
+     "v": "code/ucf_job.py",
+     "src": "runs/train-001.json.hold",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "yes",
+     "src": "runs/train-001.json.hold",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 60,
+     "src": "runs/train-001.json.hold",
+     "at": "pushEveryS"
+    },
+    "model": {
+     "v": "TwoStreamActionRecognition",
+     "src": "code/ucf_job.json",
+     "at": "model_name"
+    },
+    "backbones": {
+     "v": "r2plus1d_18 (RGB) + r2plus1d_18 (flow)",
+     "src": "code/ucf_job.json",
+     "at": "model.rgb_backbone, model.flow_backbone"
+    },
+    "flow_stack": {
+     "v": 3,
+     "src": "code/ucf_job.json",
+     "at": "data.flow_stack"
+    },
+    "frames": {
+     "v": 32,
+     "src": "code/ucf_job.json",
+     "at": "data.num_frames"
+    },
+    "img_size": {
+     "v": 224,
+     "src": "code/ucf_job.json",
+     "at": "data.img_size"
+    },
+    "classes": {
+     "v": 100,
+     "src": "code/ucf_job.json",
+     "at": "model.num_classes"
+    },
+    "batch": {
+     "v": 8,
+     "src": "code/ucf_job.json",
+     "at": "loop.batch_size"
+    },
+    "optimizer": {
+     "v": "AdamW",
+     "src": "code/ucf_job.json",
+     "at": "optim.name"
+    },
+    "lr_head": {
+     "v": 0.0003,
+     "src": "code/ucf_job.json",
+     "at": "optim.head_lr"
+    },
+    "lr_backbone": {
+     "v": 5e-05,
+     "src": "code/ucf_job.json",
+     "at": "optim.backbone_lr"
+    },
+    "lr_flow": {
+     "v": 0.0001,
+     "src": "code/ucf_job.json",
+     "at": "optim.flow_backbone_lr"
+    },
+    "weight_decay": {
+     "v": 0.05,
+     "src": "code/ucf_job.json",
+     "at": "optim.weight_decay"
+    },
+    "label_smoothing": {
+     "v": 0.1,
+     "src": "code/ucf_job.json",
+     "at": "optim.label_smoothing"
+    },
+    "epochs": {
+     "v": 8,
+     "src": "code/ucf_job.json",
+     "at": "run.epochs"
+    },
+    "warmup": {
+     "v": 2,
+     "src": "code/ucf_job.json",
+     "at": "schedule.warmup_epochs"
+    },
+    "early_stop": {
+     "v": 5,
+     "src": "code/ucf_job.json",
+     "at": "run.early_stopping_patience"
+    },
+    "augment": {
+     "v": "on",
+     "src": "code/ucf_job.json",
+     "at": "augment.enabled"
+    },
+    "session_budget": {
+     "v": 100,
+     "src": "code/ucf_job.json",
+     "at": "loop.session_budget_min"
+    },
+    "every_steps": {
+     "v": 100,
+     "src": "code/ucf_job.json",
+     "at": "loop.every_steps"
+    },
+    "state": {
+     "v": "held",
+     "src": "runs/train-001.json.hold",
+     "at": "the file name ends .hold, so the supervisor never starts it"
+    }
+   },
+   "missing": [
+    "keep_last",
+    "seed",
+    "datasets",
+    "step",
+    "best_top1",
+    "best_step",
+    "best_val_loss",
+    "sessions",
+    "steps_lost",
+    "exit_code",
+    "finished_at"
+   ],
+   "history": []
+  }
+ ]
+}

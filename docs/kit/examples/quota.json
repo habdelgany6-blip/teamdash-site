@@ -1,0 +1,169 @@
+{
+ "limitH": 30,
+ "warnAt": [
+  0.7,
+  0.9
+ ],
+ "since": "2026-12-23T23:45:46.086Z",
+ "window": {
+  "startMs": 1797638400000,
+  "endMs": 1798243200000,
+  "start": "2026-12-19T00:00:00.000Z",
+  "end": "2026-12-26T00:00:00.000Z",
+  "startLocal": "19 Dec 02:00 EET",
+  "resetAt": "2026-12-26T00:00:00.000Z",
+  "resetLocal": "26 Dec 02:00 EET",
+  "hoursToReset": 4.6,
+  "rule": "Saturday 00:00 UTC"
+ },
+ "allowanceNote": "30 hours a week is the allowance Kaggle documents; it says the quota is sometimes higher depending on demand, and nothing on Kaggle reports the extra, so 30 is a floor for the allowance, not a reading of it.",
+ "rule": "Kaggle resets the weekly GPU quota on Saturday 00:00 UTC. Its docs say only \"the quota resets weekly\"; the day and time are what Kaggle's account quota panel and its users report, and no Kaggle API reports either the reset or the hours left.",
+ "billedFrom": "the sessions the supervisor watched run, billed into notify/quota.json",
+ "panelFrom": "the Quotas panel on the Kaggle account settings page, read in a signed-in browser",
+ "panelReadAt": "2026-12-25T17:24:44Z",
+ "panelReadAtLocal": "25 Dec 19:24 EET",
+ "kaggleListFrom": "kaggle kernels/list: the kernels on the account and when each one last started",
+ "kaggleListAsOf": "2026-12-25T19:16:10.328Z",
+ "kaggleListAsOfLocal": "25 Dec 21:16 EET",
+ "members": [
+  {
+   "kaggle": "heshamabdelgany",
+   "measured": true,
+   "usedH": 26.43,
+   "usedFrom": "kaggle panel",
+   "hoursTotal": 30,
+   "hoursLeft": 3.57,
+   "usedPct": 88.1,
+   "level": 0.7,
+   "panel": {
+    "usedH": 26.4333,
+    "totalH": 30,
+    "leftH": 3.5667,
+    "raw": "26:26 / 30 hrs",
+    "readAt": "2026-12-25T17:24:44Z",
+    "readAtLocal": "25 Dec 19:24 EET",
+    "ageH": 1.9,
+    "thisWeek": true,
+    "source": null
+   },
+   "panelLastWeek": null,
+   "billedMeasured": true,
+   "billedH": 8.16,
+   "handH": 3,
+   "handNote": "raft-001 ran in kernel teamdash-train-smoke-001 under a different runId, so the supervisor never saw a live session record and billed 0 h",
+   "billedTo": "2026-12-24T22:11:02.132Z",
+   "billedToLocal": "25 Dec 00:11 EET",
+   "cpuH": 0,
+   "gapH": 15.28,
+   "sessions": [
+    {
+     "runId": "flow-001",
+     "title": "Two-stream, RAFT flow, 80 epochs",
+     "gpu": true,
+     "session": "s4",
+     "state": "paused",
+     "recordAt": "2026-12-24T21:59:15Z",
+     "recordAtLocal": "24 Dec 23:59 EET",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "hours": null
+    },
+    {
+     "runId": "tokenproof-001",
+     "title": "Token-free kernel proof",
+     "gpu": false,
+     "session": "smy0sg08v",
+     "state": "finished",
+     "recordAt": "2026-12-23T23:55:20Z",
+     "recordAtLocal": "24 Dec 01:55 EET",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "hours": null
+    },
+    {
+     "runId": "notify-001",
+     "title": "Notification probe",
+     "gpu": false,
+     "session": "smy0sb2wk",
+     "state": "finished",
+     "recordAt": "2026-12-23T23:50:52Z",
+     "recordAtLocal": "24 Dec 01:50 EET",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "hours": null
+    },
+    {
+     "runId": "shardprobe-001",
+     "title": "Shard read path",
+     "gpu": false,
+     "session": "smy0qnpg1",
+     "state": "finished",
+     "recordAt": "2026-12-23T23:04:32Z",
+     "recordAtLocal": "24 Dec 01:04 EET",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "hours": null
+    },
+    {
+     "runId": "datapath-001",
+     "title": "Kaggle data path",
+     "gpu": false,
+     "session": "smy0qfrzs",
+     "state": "finished",
+     "recordAt": "2026-12-23T22:57:46Z",
+     "recordAtLocal": "24 Dec 00:57 EET",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "hours": null
+    },
+    {
+     "runId": "proof-001",
+     "title": "Harness proof",
+     "gpu": false,
+     "session": "smy0pm5b1",
+     "state": "finished",
+     "recordAt": "2026-12-23T22:36:05Z",
+     "recordAtLocal": "24 Dec 00:36 EET",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "hours": null
+    }
+   ],
+   "sessionCount": 6,
+   "newestSessionAt": "2026-12-24T21:59:15Z",
+   "newestSessionAtLocal": "24 Dec 23:59 EET",
+   "kaggleList": {
+    "username": "heshamabdelgany",
+    "at": "2026-12-25T19:16:10.328Z",
+    "kernels": [
+     {
+      "ref": "heshamabdelgany/teamdash-tsn-eval-001",
+      "lastRun": "2026-12-25T10:09:18.737Z",
+      "lastRunLocal": "25 Dec 12:09 EET"
+     },
+     {
+      "ref": "heshamabdelgany/teamdash-tsn-run-002",
+      "lastRun": "2026-12-24T22:49:54.947Z",
+      "lastRunLocal": "25 Dec 00:49 EET"
+     }
+    ],
+    "kernelsInWindow": 11,
+    "newestStart": "2026-12-25T10:09:18.737Z",
+    "newestStartLocal": "25 Dec 12:09 EET",
+    "listed": 27,
+    "error": null
+   },
+   "running": null,
+   "gpuH": 26.4,
+   "pct": 88.1,
+   "warned": null,
+   "countedSince": "2026-12-23T23:45:46.086Z"
+  }
+ ]
+}

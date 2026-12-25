@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the board · Team training runs</title>
+<script src="./theme.js?v=934bc4b918"></script>
+<link rel="stylesheet" href="./chat.v1.css?v=caee8451c2">
+<meta name="build" content="2026-12-25T19:19:33Z">
+</head>
+<body>
+<div class="wrap">
+  <header class="rail" id="rail">
+    <div class="railtop">
+      <div class="meta" id="whoami"><span class="dot" id="dot"></span><span id="whotext">Signed out</span></div>
+      <button class="btn menubtn" id="menubtn" aria-expanded="false" aria-controls="railactions">Menu</button>
+    </div>
+    <div class="actions" id="railactions">
+      <button class="btn" id="themetoggle">Dark mode</button>
+      <a class="btn" href="./index.html">Board</a>
+      <a class="btn" id="explink" href="./experiments.html" hidden>Experiment log</a>
+      <a class="btn" id="opslink" href="./ops.html" hidden>Operations</a>
+      <button class="btn" id="signin" hidden>Sign in with Google</button>
+      <button class="btn" id="signout" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <div class="content">
+  <h1>Ask the board</h1>
+<div class="rule" id="rule">
+    <b>Read-only.</b> This chat can look at the board and answer questions. It cannot start, stop, resume or delete a run, and it cannot change a config. Starting a run stays on the board, and only the owner presses it.
+  </div>
+
+  <div id="lockmsg" class="panel" hidden></div>
+
+  <div class="panel">
+    <div id="needkey" class="warnbox" hidden>
+      <b>The chat is not connected yet.</b>
+      <div id="needkeytext"></div>
+    </div>
+
+    <div id="log" class="log">
+      <div class="hello">
+        <div class="hello-title">Ask about any run</div>
+        <div class="hello-sub">Answers come from the board's own data. If the board does not record something, the answer says so instead of guessing.</div>
+        <div class="chips" id="examples">
+          <button class="chip" type="button">Which run is furthest along?</button>
+          <button class="chip" type="button">What did the smoke run prove?</button>
+          <button class="chip" type="button">How much quota is left this week?</button>
+          <button class="chip" type="button">Why is flow-001 paused?</button>
+          <button class="chip" type="button">What is different between the smoke and train-001?</button>
+          <button class="chip" type="button">What changed between the last two runs?</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint" id="emptyhint">No question yet. Ask about a run, an account or the quota: the answers come from the board's own data.</div>
+
+    <form class="composer" id="composer">
+      <textarea id="q" rows="2" placeholder="Ask in English or Arabic, e.g. ايه الفرق بين train-smoke-001 و train-001؟" autocomplete="off"></textarea>
+      <div class="sendrow">
+        <div class="hint" id="hint">Enter sends, Shift+Enter adds a line.</div>
+        <button class="btn primary" id="send" type="submit">Ask</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="foot" id="foot"></div>
+  </div><!-- /content -->
+</div>
+<script type="module" src="./chat.v1.js?v=b00d7fec1f"></script>
+</body>
+</html>

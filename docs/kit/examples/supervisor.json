@@ -1,0 +1,8 @@
+{
+ "lastTickAt": "2026-12-25T19:16:10.328Z",
+ "lastTickLocal": "25 Dec 21:16 EET",
+ "lastTickAgeMin": 5.5,
+ "lastTickTriggered": false,
+ "scheduled": true,
+ "everyMinutes": 10
+}

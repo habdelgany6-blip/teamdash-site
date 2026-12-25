@@ -1,0 +1,18 @@
+{
+ "at": "2026-12-25T19:21:01.994Z",
+ "checkedAt": null,
+ "entries": [],
+ "waiting": 0,
+ "freeAccounts": [
+  "heshamab234",
+  "heshamabdelgany"
+ ],
+ "night": {
+  "open": false,
+  "text": "the night window opens at 22:00 Cairo, in about 1 h",
+  "startHour": 22,
+  "endHour": 7,
+  "tz": "Africa/Cairo"
+ },
+ "longRunH": 3
+}

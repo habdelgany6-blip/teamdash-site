@@ -1,0 +1,348 @@
+{
+ "ok": true,
+ "build": "2026-12-25T20:35Z quota-gpuh +joinapprove +memberreject +accountfix",
+ "ri": "2026-12-25T20:30Z run-intel-1",
+ "at": "2026-12-25T19:21:40.300Z",
+ "runs": [
+  {
+   "runId": "flow-001",
+   "title": "Two-stream, RAFT flow, 80 epochs",
+   "state": "paused",
+   "step": 23251,
+   "member": "heshamabdelgany",
+   "gpu": true,
+   "sessions": [
+    {
+     "session": "s4",
+     "member": "unassigned",
+     "state": "paused",
+     "step": 23251,
+     "resumed": true,
+     "at": "2026-12-24T21:59:15Z",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "memberLabel": "unassigned"
+    }
+   ],
+   "recordState": "paused",
+   "totalSteps": 23251,
+   "stepsLost": 0,
+   "updatedAt": "2026-12-24T21:59:15Z",
+   "exitCode": 0,
+   "memberId": "heshamabdelgany",
+   "memberLabel": "heshamabdelgany",
+   "heartbeatAt": "2026-12-24T21:59:15Z",
+   "heartbeatAgeMin": 1281.8,
+   "dispatchedAt": "2026-12-24T06:01:01.772Z",
+   "targetSteps": 84880,
+   "epochs": null,
+   "planIncomplete": true,
+   "points": [],
+   "history": [],
+   "ledger": false,
+   "best": "94.2%",
+   "bestNum": 94.2,
+   "bestStep": {
+    "step": 12732,
+    "epoch": 11,
+    "at": null
+   },
+   "smokeRunId": null,
+   "smoke": false,
+   "smokeReady": false,
+   "sessionState": "paused",
+   "phase": "paused",
+   "phaseWhy": "the session ended cleanly (exit 0) with steps left in the plan; nothing is running",
+   "phaseLabel": "paused between sessions",
+   "chip": "paused",
+   "atLocal": "24 Dec 23:59 EET",
+   "lastMovedLocal": "24 Dec 23:59 EET"
+  },
+  {
+   "runId": "datapath-001",
+   "title": "Kaggle data path",
+   "state": "finished",
+   "step": 9,
+   "member": "heshamabdelgany",
+   "gpu": false,
+   "sessions": [
+    {
+     "session": "smy0qfrzs",
+     "member": "unassigned",
+     "state": "finished",
+     "step": 9,
+     "resumed": false,
+     "at": "2026-12-23T22:57:46Z",
+     "minutes": null,
+     "kernelStart": null,
+     "kernelEnd": null,
+     "memberLabel": "unassigned"
+    }
+   ],
+   "recordState": "finished",
+   "totalSteps": 9,
+   "stepsLost": 0,
+   "updatedAt": "2026-12-23T22:57:46Z",
+   "exitCode": 0,
+   "memberId": "heshamabdelgany",
+   "memberLabel": "heshamabdelgany",
+   "heartbeatAt": "2026-12-23T22:57:46Z",
+   "heartbeatAgeMin": 2663.3,
+   "dispatchedAt": "2026-12-23T23:45:46.086Z",
+   "targetSteps": null,
+   "epochs": null,
+   "planIncomplete": false,
+   "points": [],
+   "history": [],
+   "ledger": false,
+   "best": null,
+   "bestNum": null,
+   "bestStep": null,
+   "smokeRunId": null,
+   "smoke": false,
+   "smokeReady": false,
+   "sessionState": "finished",
+   "phase": "finished",
+   "phaseWhy": "the run recorded that it finished",
+   "phaseLabel": "finished",
+   "chip": "done",
+   "atLocal": "24 Dec 00:57 EET",
+   "lastMovedLocal": "24 Dec 00:57 EET"
+  }
+ ],
+ "quota": {
+  "limitH": 30,
+  "warnAt": [
+   0.7,
+   0.9
+  ],
+  "since": "2026-12-23T23:45:46.086Z",
+  "window": {
+   "startMs": 1797638400000,
+   "endMs": 1798243200000,
+   "start": "2026-12-19T00:00:00.000Z",
+   "end": "2026-12-26T00:00:00.000Z",
+   "startLocal": "19 Dec 02:00 EET",
+   "resetAt": "2026-12-26T00:00:00.000Z",
+   "resetLocal": "26 Dec 02:00 EET",
+   "hoursToReset": 4.6,
+   "rule": "Saturday 00:00 UTC"
+  },
+  "allowanceNote": "30 hours a week is the allowance Kaggle documents; it says the quota is sometimes higher depending on demand, and nothing on Kaggle reports the extra, so 30 is a floor for the allowance, not a reading of it.",
+  "rule": "Kaggle resets the weekly GPU quota on Saturday 00:00 UTC. Its docs say only \"the quota resets weekly\"; the day and time are what Kaggle's account quota panel and its users report, and no Kaggle API reports either the reset or the hours left.",
+  "billedFrom": "the sessions the supervisor watched run, billed into notify/quota.json",
+  "panelFrom": "the Quotas panel on the Kaggle account settings page, read in a signed-in browser",
+  "panelReadAt": "2026-12-25T17:24:44Z",
+  "panelReadAtLocal": "25 Dec 19:24 EET",
+  "kaggleListFrom": "kaggle kernels/list: the kernels on the account and when each one last started",
+  "kaggleListAsOf": "2026-12-25T19:16:10.328Z",
+  "kaggleListAsOfLocal": "25 Dec 21:16 EET",
+  "members": [
+   {
+    "kaggle": "heshamabdelgany",
+    "measured": true,
+    "usedH": 26.43,
+    "usedFrom": "kaggle panel",
+    "hoursTotal": 30,
+    "hoursLeft": 3.57,
+    "usedPct": 88.1,
+    "level": 0.7,
+    "panel": {
+     "usedH": 26.4333,
+     "totalH": 30,
+     "leftH": 3.5667,
+     "raw": "26:26 / 30 hrs",
+     "readAt": "2026-12-25T17:24:44Z",
+     "readAtLocal": "25 Dec 19:24 EET",
+     "ageH": 1.9,
+     "thisWeek": true,
+     "source": null
+    },
+    "panelLastWeek": null,
+    "billedMeasured": true,
+    "billedH": 8.16,
+    "handH": 3,
+    "handNote": "raft-001 ran in kernel teamdash-train-smoke-001 under a different runId, so the supervisor never saw a live session record and billed 0 h",
+    "billedTo": "2026-12-24T22:11:02.132Z",
+    "billedToLocal": "25 Dec 00:11 EET",
+    "cpuH": 0,
+    "gapH": 15.28,
+    "sessions": [
+     {
+      "runId": "flow-001",
+      "title": "Two-stream, RAFT flow, 80 epochs",
+      "gpu": true,
+      "session": "s4",
+      "state": "paused",
+      "recordAt": "2026-12-24T21:59:15Z",
+      "recordAtLocal": "24 Dec 23:59 EET",
+      "minutes": null,
+      "kernelStart": null,
+      "kernelEnd": null,
+      "hours": null
+     },
+     {
+      "runId": "tokenproof-001",
+      "title": "Token-free kernel proof",
+      "gpu": false,
+      "session": "smy0sg08v",
+      "state": "finished",
+      "recordAt": "2026-12-23T23:55:20Z",
+      "recordAtLocal": "24 Dec 01:55 EET",
+      "minutes": null,
+      "kernelStart": null,
+      "kernelEnd": null,
+      "hours": null
+     },
+     {
+      "runId": "notify-001",
+      "title": "Notification probe",
+      "gpu": false,
+      "session": "smy0sb2wk",
+      "state": "finished",
+      "recordAt": "2026-12-23T23:50:52Z",
+      "recordAtLocal": "24 Dec 01:50 EET",
+      "minutes": null,
+      "kernelStart": null,
+      "kernelEnd": null,
+      "hours": null
+     },
+     {
+      "runId": "shardprobe-001",
+      "title": "Shard read path",
+      "gpu": false,
+      "session": "smy0qnpg1",
+      "state": "finished",
+      "recordAt": "2026-12-23T23:04:32Z",
+      "recordAtLocal": "24 Dec 01:04 EET",
+      "minutes": null,
+      "kernelStart": null,
+      "kernelEnd": null,
+      "hours": null
+     },
+     {
+      "runId": "datapath-001",
+      "title": "Kaggle data path",
+      "gpu": false,
+      "session": "smy0qfrzs",
+      "state": "finished",
+      "recordAt": "2026-12-23T22:57:46Z",
+      "recordAtLocal": "24 Dec 00:57 EET",
+      "minutes": null,
+      "kernelStart": null,
+      "kernelEnd": null,
+      "hours": null
+     },
+     {
+      "runId": "proof-001",
+      "title": "Harness proof",
+      "gpu": false,
+      "session": "smy0pm5b1",
+      "state": "finished",
+      "recordAt": "2026-12-23T22:36:05Z",
+      "recordAtLocal": "24 Dec 00:36 EET",
+      "minutes": null,
+      "kernelStart": null,
+      "kernelEnd": null,
+      "hours": null
+     }
+    ],
+    "sessionCount": 6,
+    "newestSessionAt": "2026-12-24T21:59:15Z",
+    "newestSessionAtLocal": "24 Dec 23:59 EET",
+    "kaggleList": {
+     "username": "heshamabdelgany",
+     "at": "2026-12-25T19:16:10.328Z",
+     "kernels": [
+      {
+       "ref": "heshamabdelgany/teamdash-tsn-eval-001",
+       "lastRun": "2026-12-25T10:09:18.737Z",
+       "lastRunLocal": "25 Dec 12:09 EET"
+      },
+      {
+       "ref": "heshamabdelgany/teamdash-tsn-run-002",
+       "lastRun": "2026-12-24T22:49:54.947Z",
+       "lastRunLocal": "25 Dec 00:49 EET"
+      }
+     ],
+     "kernelsInWindow": 11,
+     "newestStart": "2026-12-25T10:09:18.737Z",
+     "newestStartLocal": "25 Dec 12:09 EET",
+     "listed": 27,
+     "error": null
+    },
+    "running": null,
+    "gpuH": 26.4,
+    "pct": 88.1,
+    "warned": null,
+    "countedSince": "2026-12-23T23:45:46.086Z"
+   }
+  ]
+ },
+ "specs": [
+  {
+   "runId": "datapath-001",
+   "title": "Kaggle data path",
+   "held": false,
+   "job": "code/data_probe_job.py",
+   "gpu": false,
+   "targetSteps": null,
+   "epochs": null
+  },
+  {
+   "runId": "flow-001",
+   "title": "Two-stream, RAFT flow, 80 epochs",
+   "held": false,
+   "job": "code/ucf_flow80_job.py",
+   "gpu": true,
+   "targetSteps": 84880,
+   "epochs": null
+  }
+ ],
+ "supervisor": {
+  "lastTickAt": "2026-12-25T19:16:10.328Z",
+  "lastTickLocal": "25 Dec 21:16 EET",
+  "lastTickAgeMin": 5.5,
+  "lastTickTriggered": false,
+  "scheduled": true,
+  "everyMinutes": 10
+ },
+ "smoke": {
+  "ready": true,
+  "runId": "train-smoke-001",
+  "title": "Two-stream smoke, 100 steps",
+  "state": "finished",
+  "step": null,
+  "at": null
+ },
+ "queue": {
+  "at": "2026-12-25T19:21:01.994Z",
+  "checkedAt": null,
+  "entries": [],
+  "waiting": 0,
+  "freeAccounts": [
+   "heshamab234",
+   "heshamabdelgany"
+  ],
+  "night": {
+   "open": false,
+   "text": "the night window opens at 22:00 Cairo, in about 1 h",
+   "startHour": 22,
+   "endHour": 7,
+   "tz": "Africa/Cairo"
+  },
+  "longRunH": 3
+ },
+ "resume": {
+  "settings": {
+   "mode": "suggest",
+   "maxPerDay": 2,
+   "minQuotaH": 1.5,
+   "startAnytime": false,
+   "updatedAt": null,
+   "updatedBy": null
+  },
+  "log": []
+ }
+}

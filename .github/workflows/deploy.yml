@@ -74,6 +74,10 @@ jobs:
               cat "$RUNNER_TEMP/channel.json" || true; exit 1; }
           URL="$(jq -r '.result | to_entries[0].value.url // empty' "$RUNNER_TEMP/channel.json")"
           if [ -z "$URL" ]; then URL="$(grep -oE 'https://[a-z0-9.-]+\.web\.app' "$RUNNER_TEMP/channel.json" | head -1)"; fi
+          if [ -z "$URL" ]; then
+            echo "::error::the preview channel deployed but its URL could not be read; see the log above"
+            exit 1
+          fi
           echo "Preview URL: $URL"
           echo "### Preview for branch \`$BRANCH\`" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
