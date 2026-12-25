@@ -2,19 +2,18 @@ name: deploy hosting
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: hosting-deploy
-  cancel-in-progress: true
-
 jobs:
-  deploy:
+  live:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: hosting-live
+      cancel-in-progress: true
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -32,7 +31,56 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-      - name: Deploy to Firebase Hosting
+      - name: Deploy to live
         run: firebase deploy --only hosting --project teamdash-934a0 --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/service-account.json
+
+  preview:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: hosting-preview-${{ github.ref_name }}
+      cancel-in-progress: true
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install the Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Write the service account key
+        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/service-account.json"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy to a preview channel for this branch
+        id: channel
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/service-account.json
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -o pipefail
+          CHANNEL="$(printf '%s' "$BRANCH" | tr 'A-Z/' 'a-z-' | tr -cd 'a-z0-9-')"
+          echo "channel: $CHANNEL"
+          firebase hosting:channel:deploy "$CHANNEL" \
+            --only hosting --project teamdash-934a0 --expires 30d --non-interactive \
+            --json > "$RUNNER_TEMP/channel.json" || {
+              cat "$RUNNER_TEMP/channel.json" || true; exit 1; }
+          URL="$(jq -r '.result | to_entries[0].value.url // empty' "$RUNNER_TEMP/channel.json")"
+          if [ -z "$URL" ]; then URL="$(grep -oE 'https://[a-z0-9.-]+\.web\.app' "$RUNNER_TEMP/channel.json" | head -1)"; fi
+          echo "Preview URL: $URL"
+          echo "### Preview for branch \`$BRANCH\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**$URL**" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "This is a preview channel. The live site at https://teamdash-934a0.web.app is untouched." >> "$GITHUB_STEP_SUMMARY"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Print the preview URL
+        run: echo "Branch ${{ github.ref_name }} is live at ${{ steps.channel.outputs.url }}"
