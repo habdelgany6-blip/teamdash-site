@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -216,6 +216,27 @@ console.log(n + " tests passed");
   ok(!members2.includes("GPU: غير محسوب") && !members2.includes("غير محسوب · غير معروف") && members2.includes("quota-ring unknown"), "6 members unknown once (ring only)");
   ok(x2.statusText("missing") === "مفقودة" && x2.statusText("missing") !== x2.statusText("unknown"), "8 smoke missing distinct from unknown ar");
   ok(css.includes(".runrow>.chip{max-width:150px") && css.includes("white-space:normal"), "9 paused badge wraps inside oval");
+  // Remaining three round
+  x2.state.board.runs = [{ runId: "flow-001", title: "F", phase: "paused", chip: "paused", memberLabel: "heshamabdelgany", member: "heshamabdelgany", sessions: [{ session: "s4", member: "unassigned", memberLabel: "unassigned", state: "paused", step: 23251, at: "2026-12-26T10:00:00Z" }] }];
+  const ops3 = x2.opsHtml();
+  const events3 = ops3.slice(ops3.indexOf("الأحداث"));
+  ok(events3.includes("heshamabdelgany") && !events3.includes("غير مُسند"), "R1 ops events: literal unassigned session falls back to run account");
+  x2.state.board.quota.members = [
+    { kaggle: "heshamabdelgany", usedH: 0, hoursLeft: 30, hoursTotal: 30, panel: { readAt: "2026-12-26T00:25:00Z" }, running: null, sessions: [{ runId: "orphan-001", session: "s9", recordAt: "2026-12-26T09:00:00Z" }] },
+    { kaggle: "heshamab234", usedH: null, hoursLeft: null, hoursTotal: 30, panel: null, running: null, sessions: [] }
+  ];
+  ok(x2.sessionAccount({ runId: "orphan-001", memberLabel: "unassigned" }, { session: "s9", memberLabel: "unassigned", at: "2026-12-26T09:00:00Z" }) === "heshamabdelgany", "R1 session mapped via quota account sessions table");
+  ok(x2.sessionAccount({ runId: "nope-001", memberLabel: "unassigned" }, { session: "sx", memberLabel: "unassigned" }) === "", "R1 truly unmapped session stays unassigned, not guessed");
+  const staleAr = x2.quotaCard(x2.state.board.quota.members[0], false);
+  ok(staleAr.includes("آخر حالة معروفة: فاضي") && !staleAr.includes("شغال دلوقتي"), "R2 stale Free is last-known in arabic, not running now");
+  x2.state.lang = "en";
+  const staleEn = x2.quotaCard(x2.state.board.quota.members[0], false);
+  ok(staleEn.includes("Last known: Free · as of 17 h ago") && !staleEn.includes("Running now"), "R2 stale Free is Last known as of age in english");
+  const freshEn = x2.quotaCard({ kaggle: "heshamabdelgany", usedH: 0, hoursLeft: 30, hoursTotal: 30, usedFrom: "kaggle panel", panel: { readAt: new Date(x2.state.nowMs - 5 * 60000).toISOString() }, running: null }, false);
+  ok(freshEn.includes("Running now: Free") && !freshEn.includes("Last known"), "R2 fresh Free still Running now");
+  x2.state.lang = "ar";
+  ok(css.includes('html[lang="en"] .quota-ring.unknown .quota-ring-center strong{font-size:16px;white-space:nowrap;overflow-wrap:normal;word-break:normal'), "R3 english unknown ring word cannot break");
+  ok(css.includes('html[lang="en"] .quota-ring.compact.unknown .quota-ring-center strong{font-size:12.5px}'), "R3 english unknown compact ring fits");
   const fj = JSON.parse(fs.readFileSync(path.join(root, "firebase.json"), "utf8"));
   ok(fj.hosting.ignore.includes("muse/backend/**") && fj.hosting.ignore.includes("muse/tests/**"), "firebase ignores muse backend/tests");
 
