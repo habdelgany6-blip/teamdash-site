@@ -297,3 +297,9 @@ html[data-theme="light"] .chip.stalled,html[data-theme="light"] .chip.failed{col
  table{min-width:480px}
  .kv .account-tile .v{font-size:14px}
 }
+
+/* reset date: full-width tile, date wraps instead of overflowing the account card */
+.quota-kv>*{min-width:0}
+.quota-kv .reset-tile{grid-column:1/-1;min-width:0;max-width:100%}
+.reset-tile .v{white-space:normal;font-size:14px;line-height:1.35;overflow-wrap:break-word;word-break:normal}
+.reset-tile .reset-date{white-space:normal;overflow-wrap:break-word}
