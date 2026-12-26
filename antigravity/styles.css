@@ -36,6 +36,7 @@ h2 { font-size: 17px; }
 h3 { font-size: 14px; color: var(--muted); text-transform: none; letter-spacing: 0; margin-top: 14px; }
 
 bdi { unicode-bidi: isolate; }
+.why bdi, .quota-line bdi { white-space: nowrap; }
 
 .small { font-size: 13px; }
 .muted { color: var(--muted); }
@@ -334,6 +335,7 @@ bdi { unicode-bidi: isolate; }
 }
 .needs-row { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .queue-title { font-weight: 600; unicode-bidi: isolate; }
+.spec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .event-row { font-size: 13px; unicode-bidi: isolate; }
 
 .chat-log { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
@@ -374,32 +376,49 @@ bdi { unicode-bidi: isolate; }
 @media (max-width: 820px) {
   #app { display: block; }
   .sidebar { display: none; }
-  .content { max-width: 100%; padding: 12px 12px 84px; }
+  .content { max-width: 100%; padding: 12px 12px 190px; }
   .tabbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
     position: fixed;
     inset-inline: 0;
     bottom: 0;
     z-index: 10;
     background: var(--panel);
     border-top: 1px solid var(--border);
-    overflow-x: auto;
-    gap: 2px;
-    padding: 4px;
+    padding: 6px;
   }
   .tab {
-    flex: 0 0 auto;
     min-height: 44px;
-    min-width: 64px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--muted);
     font-size: 12px;
-    padding: 0 10px;
+    padding: 0 6px;
     border-radius: 10px;
+    text-align: center;
   }
   .tab.is-active { color: var(--accent-light); background: var(--panel-2); }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table thead, .table tr:first-child th { display: none; }
+  .table tr {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    background: var(--panel-2);
+  }
+  .table td { border: 0; padding: 4px 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+    min-width: 96px;
+    flex: 0 0 auto;
+  }
+  .table td:not([data-label])::before { content: none; }
   .run-head { grid-template-columns: 1fr auto; grid-auto-rows: auto; gap: 6px; }
   .run-account, .run-step, .run-best, .run-age { grid-column: 1 / -1; }
   .chat-form { flex-direction: column; align-items: stretch; }

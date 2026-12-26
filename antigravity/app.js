@@ -121,6 +121,9 @@ const STR = {
     deploymentBehind: "The deployed backend is behind: its build has no +probefirst, so joining may be refused.",
     build: "Backend build", buildUnknown: "build not read",
     label: "Label", readingMore: "Reading", yes: "Yes", no: "No",
+    runsWithRecords: "runs with records", inStore: "in the store", noReadTime: "no read time for this account", minFew: "", hFew: "", dFew: "",
+    ownAccount: "your account", specsNoRecord: "Specs with no record yet", noRecordYet: "no record yet",
+    nightWindowText: "night window",
     priority_low: "Low", priority_normal: "Normal", priority_high: "High", langToggle: "عربي", nav: "Screens",
     busy: "The endpoint is busy. Try again in a moment.", tooMany: "Too many attempts. Wait a few minutes and try again.",
     required: "This field is required.", deadlineInvalid: "That deadline is not a date the queue can read.",
@@ -150,7 +153,7 @@ const STR = {
     readingBoard: "جاري قراءة اللوحة", boardEmpty: "لا توجد تشغيلات في المخزن.",
     boardFailed: "تعذر قراءة اللوحة.", lastGood: "آخر قراءة سليمة من",
     neverRead: "لم تُقرأ بعد.", supervisorSeen: "آخر ظهور للمشرف", dataAge: "أحدث سجل تشغيل",
-    stale: "قديم", readAt: "قراءة", ago: "مضت", min: "دقيقة", h: "س", d: "ي",
+    stale: "قديم", readAt: "قراءة", ago: "منذ", min: "دقيقة", minFew: "دقائق", h: "ساعة", hFew: "ساعات", d: "يوم", dFew: "أيام",
     quota: "حصة GPU", quotaWarn: "تحذير الحصة", of: "من", left: "متبقية", used: "مستخدمة",
     reset: "التصفير", resetIn: "تصفر بعد", notCounted: "غير محسوبة", notMeasuredWhy: "لا توجد قراءة لهذا الحساب هذا الأسبوع",
     source: "المصدر", panelReadAt: "قراءة اللوحة", panelWeek: "لوحة حصص Kaggle", billed: "محسوبة بالمشرف",
@@ -229,6 +232,9 @@ const STR = {
     deploymentBehind: "النسخة المنشورة من الخادم أقدم: لا تحتوي على +probefirst، لذا قد يُرفض الانضمام.",
     build: "نسخة الخادم", buildUnknown: "لم تُقرأ النسخة",
     label: "الاسم", readingMore: "جاري القراءة", yes: "نعم", no: "لا",
+    runsWithRecords: "تشغيلات لها سجلات", inStore: "في المخزن", noReadTime: "لا وقت قراءة لهذا الحساب",
+    ownAccount: "حسابك", specsNoRecord: "مواصفات بلا سجل بعد", noRecordYet: "لا سجل بعد",
+    nightWindowText: "نافذة الليل",
     priority_low: "منخفضة", priority_normal: "عادية", priority_high: "عالية", langToggle: "EN", nav: "الشاشات",
     busy: "نقطة النهاية مشغولة. أعد المحاولة بعد لحظة.", tooMany: "محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.",
     required: "هذا الحقل مطلوب.", deadlineInvalid: "هذا الموعد ليس تاريخا يمكن لقائمة الانتظار قراءته.",
@@ -298,18 +304,36 @@ function stamp(value) {
   if (!has(value)) return esc(t("notRecorded"));
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return L(value);
-  const parts = date.toLocaleString("en-GB", {
+  const locale = state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+  const parts = date.toLocaleString(locale, {
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short"
   });
   return L(parts);
 }
 
+function arUnit(value, one, few) {
+  const whole = Math.round(value);
+  if (whole >= 3 && whole <= 10) return few;
+  return one;
+}
+
 function ageText(minutes) {
   if (!isNum(minutes)) return esc(t("unknown"));
-  if (minutes < 1) return L("<1") + " " + esc(t("min"));
-  if (minutes < 60) return num(Math.round(minutes), 0) + " " + esc(t("min"));
-  if (minutes < 1440) return num(minutes / 60, 1) + " " + esc(t("h"));
-  return num(minutes / 1440, 1) + " " + esc(t("d"));
+  const unit = (value, key) => {
+    if (state.lang === "ar") {
+      const name = key === "min" ? arUnit(value, t("min"), t("minFew"))
+        : key === "h" ? arUnit(value, t("h"), t("hFew"))
+        : arUnit(value, t("d"), t("dFew"));
+      return num(value, key === "min" ? 0 : 1) + " " + esc(name);
+    }
+    return num(value, key === "min" ? 0 : 1) + " " + esc(t(key));
+  };
+  let body;
+  if (minutes < 1) body = L("<1") + " " + esc(t("min"));
+  else if (minutes < 60) body = unit(Math.round(minutes), "min");
+  else if (minutes < 1440) body = unit(minutes / 60, "h");
+  else body = unit(minutes / 1440, "d");
+  return state.lang === "ar" ? esc(t("ago")) + " " + body : body + " " + esc(t("ago"));
 }
 
 function minutesSince(iso) {
@@ -725,15 +749,26 @@ function quotaBar(m) {
     '<div class="quota-fill ' + quotaLevelClass(m) + '" data-bar="' + esc(width) + '"></div></div>';
 }
 
+function quotaReadTime(m) {
+  if (m.panel && m.panel.readAtLocal) return L(m.panel.readAtLocal);
+  if (m.panel && m.panel.readAt) return stamp(m.panel.readAt);
+  if (m.panelReadAtLocal) return L(m.panelReadAtLocal);
+  if (m.panelReadAt) return stamp(m.panelReadAt);
+  if (m.billedToLocal) return L(m.billedToLocal);
+  if (m.billedTo) return stamp(m.billedTo);
+  return "";
+}
+
 function quotaNumbers(m) {
-  if (!m.measured) {
-    return '<div class="muted">' + esc(t("notCounted")) + " · " + esc(t("notMeasuredWhy")) + "</div>";
+  const readAt = quotaReadTime(m);
+  if (!m.measured || !readAt) {
+    const why = !m.measured ? t("notMeasuredWhy") : t("noReadTime");
+    return '<div class="muted">' + esc(t("notCounted")) + " · " + esc(why) + "</div>";
   }
   const used = isNum(m.usedH) ? num(m.usedH, 2) : esc(t("unknown"));
   const left = isNum(m.hoursLeft) ? num(m.hoursLeft, 2) : esc(t("unknown"));
   const total = isNum(m.limitH) ? num(m.limitH, 0) : (state.board && state.board.quota && isNum(state.board.quota.limitH) ? num(state.board.quota.limitH, 0) : esc(t("unknown")));
   const source = m.usedFrom ? esc(m.usedFrom) : esc(t("notRecorded"));
-  const readAt = m.panelReadAtLocal ? L(m.panelReadAtLocal) : (m.panelReadAt ? stamp(m.panelReadAt) : esc(t("notRecorded")));
   return '<div class="quota-line">' + used + " " + esc(t("h")) + " " + esc(t("used")) + " · " + left + " " + esc(t("h")) + " " + esc(t("left")) + " " + esc(t("of")) + " " + total + "</div>" +
     '<div class="small muted">' + esc(t("source")) + ": " + source + " · " + esc(t("panelReadAt")) + ": " + readAt + "</div>";
 }
@@ -771,13 +806,18 @@ function quotaCard(m) {
     : '<div class="small muted">' + esc(t("free")) + "</div>";
   const active = state.accountFilter === m.kaggle ? " is-active" : "";
   const remove = state.isOwner && state.members ? memberRowFor(m.kaggle) : null;
-  const removeControl = remove
+  const removeAllowed = remove && !isOwnAddress(remove.email);
+  const removeControl = removeAllowed
     ? '<button type="button" class="btn btn-quiet btn-small" data-act="decline-account" data-kaggle="' + esc(m.kaggle) + '">' + esc(t("decline")) + "</button>"
     : "";
   return '<div class="card quota-card ' + active + '">' +
     '<div class="row-between"><button type="button" class="linklike" data-act="filter-account" data-account="' + esc(m.kaggle) + '">' + L(m.kaggle) + "</button>" +
     '<span class="chip chip-quiet">' + esc(t("account")) + "</span></div>" +
     quotaBar(m) + quotaNumbers(m) + resetLine(m) + running + quotaExtras(m) + removeControl + "</div>";
+}
+
+function isOwnAddress(email) {
+  return !!(state.user && state.user.email && email && String(email).toLowerCase() === String(state.user.email).toLowerCase());
 }
 
 function memberRowFor(kaggle) {
@@ -802,7 +842,7 @@ function freshnessHtml() {
     '<div class="fresh-row">' +
     '<span class="fresh-label">' + esc(t("supervisorSeen")) + "</span>" +
     '<span class="fresh-value">' + (supervisor.lastTickLocal ? L(supervisor.lastTickLocal) : stamp(supervisor.lastTickAt)) + "</span>" +
-    '<span class="muted">' + ageText(tick) + " " + esc(t("ago")) + "</span>" +
+    '<span class="muted">' + ageText(tick) + "</span>" +
     "</div>" +
     '<div class="fresh-row">' +
     '<span class="fresh-label">' + esc(t("dataAge")) + "</span>" +
@@ -842,7 +882,7 @@ function joinersHtml() {
     return '<div class="joiner-row">' +
       '<div><div class="mono">' + L(m.email) + "</div>" +
       '<div class="small">' + esc(t("kaggleUser")) + ": " + L(m.kaggle || "—") + "</div>" +
-      '<div class="small muted why">' + esc(probeSentence(m)) + "</div></div>" +
+      '<div class="small muted why">' + probeSentence(m) + "</div></div>" +
       '<div class="joiner-actions">' +
       '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>" +
       '<button type="button" class="btn btn-quiet btn-small" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("decline")) + "</button>" +
@@ -852,7 +892,7 @@ function joinersHtml() {
 
 function probeSentence(m) {
   const probe = m.probe || null;
-  if (probe && probe.state === "ok") return t("probeOkSentence") + " " + (probe.at || t("notRecorded"));
+  if (probe && probe.state === "ok") return t("probeOkSentence") + " " + (probe.at ? L(probe.at) : t("notRecorded"));
   if (probe && probe.state === "running") return t("probeRunning");
   if (probe && probe.state === "failed") return t("probeFailed") + (probe.note ? ": " + probe.note : "");
   if (m.hasKey === false) return t("keyNotSaved");
@@ -865,9 +905,12 @@ function chipOf(run) {
 }
 
 function stepText(run) {
+  if (isNum(run.step) && isNum(run.targetSteps)) {
+    return L(run.step.toLocaleString("en-US") + " / " + run.targetSteps.toLocaleString("en-US"));
+  }
   const step = isNum(run.step) ? num(run.step, 0) : esc(t("noStep"));
   const budget = isNum(run.targetSteps) ? num(run.targetSteps, 0) : esc(t("planUnknown"));
-  return step + " / " + budget;
+  return step + " · " + budget;
 }
 
 function bestText(run) {
@@ -906,6 +949,13 @@ function filteredRuns() {
   });
 }
 
+function specsWithoutRecords() {
+  const runs = (state.board && state.board.runs) || [];
+  const have = {};
+  runs.forEach((r) => { have[r.runId] = true; });
+  return specList().filter((spec) => !have[spec.runId]);
+}
+
 function chipCounts() {
   const runs = (state.board && state.board.runs) || [];
   const counts = { all: runs.length };
@@ -925,7 +975,9 @@ function runsToolbarHtml() {
   const smoke = state.board && state.board.smoke && state.board.smoke.ready
     ? '<button type="button" class="btn btn-quiet btn-small" data-act="smoke">' + esc(t("smokeRun")) + "</button>"
     : "";
-  return '<div class="toolbar">' +
+  const recordLine = '<div class="small muted">' + num((state.board && state.board.runs ? state.board.runs.length : 0), 0) + " " + esc(t("runsWithRecords")) +
+    " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + " · " + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</div>";
+  return recordLine + '<div class="toolbar">' +
     '<input class="input" type="search" data-field="search" data-focus="search" placeholder="' + esc(t("searchRuns")) + '" value="' + esc(state.search) + '" aria-label="' + esc(t("searchRuns")) + '">' +
     '<div class="chips">' + chips + "</div>" +
     '<label class="select-label">' + esc(t("sortNewest")) +
@@ -944,7 +996,7 @@ function runRowHtml(run) {
     '<span class="run-account">' + L(account) + "</span>" +
     '<span class="run-step">' + stepText(run) + "</span>" +
     '<span class="run-best">' + bestText(run) + "</span>" +
-    '<span class="run-age muted">' + ageText(run.heartbeatAgeMin) + " " + esc(t("ago")) + "</span>" +
+    '<span class="run-age muted">' + ageText(run.heartbeatAgeMin) + "</span>" +
     "</button>" +
     (open ? runDetailHtml(run) : "") +
     "</div>";
@@ -1179,6 +1231,14 @@ async function runSmoke() {
 
 // ---- queue ----
 
+function nightText(night) {
+  if (!night) return esc(t("notRecorded"));
+  if (state.lang !== "ar") return esc(night.text || "");
+  const start = isNum(night.startHour) ? String(night.startHour).padStart(2, "0") + ":00" : "?";
+  const end = isNum(night.endHour) ? String(night.endHour).padStart(2, "0") + ":00" : "?";
+  return esc(t("nightWindowText")) + " " + L(start + "–" + end) + (night.tz ? " · " + L(night.tz) : "");
+}
+
 function queueView() {
   return (state.board && state.board.queue) || null;
 }
@@ -1187,7 +1247,7 @@ function queueHtml() {
   const queue = queueView();
   if (!state.board) return '<section class="card"><h2>' + esc(t("queuePanel")) + '</h2><div class="small muted">' + esc(t("readingRunList")) + "</div></section>";
   const head = queue ? '<div class="queue-head">' +
-    '<div class="small">' + esc(t("nightWindow")) + ": " + esc(queue.night ? queue.night.text : t("notRecorded")) + "</div>" +
+    '<div class="small">' + esc(t("nightWindow")) + ": " + nightText(queue.night) + "</div>" +
     '<div class="small muted">' + esc(t("freeAccounts")) + ": " + ((queue.freeAccounts || []).length ? (queue.freeAccounts || []).map((k) => L(k)).join(" · ") : esc(t("unknown"))) + "</div>" +
     '<div class="small muted">' + esc(t("waiting")) + ": " + num(queue.waiting, 0) + " · " + esc(t("longRun")) + ": " + (isNum(queue.longRunH) ? num(queue.longRunH, 1) + " " + esc(t("h")) : esc(t("unknown"))) + " · " + esc(t("checkedAt")) + ": " + stamp(queue.checkedAt) + "</div>" +
     "</div>" : "";
@@ -1365,12 +1425,15 @@ function accountsTableHtml() {
   const head = '<tr><th>' + esc(t("account")) + "</th><th>" + esc(t("used")) + "</th><th>" + esc(t("left")) + "</th><th>" + esc(t("source")) + "</th><th>" + esc(t("runningNow")) + "</th><th>" + esc(t("keySaved")) + "</th></tr>";
   const body = rows.map((m) => {
     const member = memberRowFor(m.kaggle);
-    return "<tr><td>" + L(m.kaggle) + "</td>" +
-      "<td>" + (m.measured && isNum(m.usedH) ? num(m.usedH, 2) + " " + esc(t("h")) : '<span class="muted">' + esc(t("notCounted")) + "</span>") + "</td>" +
-      "<td>" + (m.measured && isNum(m.hoursLeft) ? num(m.hoursLeft, 2) + " " + esc(t("h")) : '<span class="muted">' + esc(t("notCounted")) + "</span>") + "</td>" +
-      "<td>" + esc(m.usedFrom || t("notRecorded")) + "</td>" +
-      "<td>" + (m.running ? L(m.running.title || m.running.runId) : '<span class="muted">' + esc(t("free")) + "</span>") + "</td>" +
-      "<td>" + (member ? esc(t("keySaved")) : esc(t("keyNotSaved"))) + "</td></tr>";
+    const readAt = quotaReadTime(m);
+    const used = m.measured && readAt && isNum(m.usedH) ? num(m.usedH, 2) + " " + esc(t("h")) : '<span class="muted">' + esc(t("notCounted")) + "</span>";
+    const left = m.measured && readAt && isNum(m.hoursLeft) ? num(m.hoursLeft, 2) + " " + esc(t("h")) : '<span class="muted">' + esc(t("notCounted")) + "</span>";
+    return "<tr><td data-label=\"" + esc(t("account")) + "\">" + L(m.kaggle) + "</td>" +
+      "<td data-label=\"" + esc(t("used")) + "\">" + used + "</td>" +
+      "<td data-label=\"" + esc(t("left")) + "\">" + left + "</td>" +
+      "<td data-label=\"" + esc(t("source")) + "\">" + esc(m.usedFrom || t("notRecorded")) + (readAt ? " · " + readAt : "") + "</td>" +
+      "<td data-label=\"" + esc(t("runningNow")) + "\">" + (m.running ? L(m.running.title || m.running.runId) : '<span class="muted">' + esc(t("free")) + "</span>") + "</td>" +
+      "<td data-label=\"" + esc(t("keySaved")) + "\">" + (member ? esc(t("keySaved")) : esc(t("keyNotSaved"))) + "</td></tr>";
   }).join("");
   return '<div class="table-scroll"><table class="table">' + head + body + "</table></div>";
 }
@@ -1460,7 +1523,7 @@ async function loadLog(force) {
   state.logTried = true;
   render();
   try {
-    const res = await fetch(LOG_URL, { cache: "no-store" });
+    const res = await fetch(LOG_URL + "?cb=" + Date.now(), { cache: "reload" });
     if (!res.ok) throw new Error("http " + res.status);
     const data = await res.json();
     state.log = data;
@@ -1582,17 +1645,19 @@ function membersHtml() {
   const head = '<tr><th>' + esc(t("email")) + "</th><th>" + esc(t("kaggleUser")) + "</th><th>" + esc(t("state")) + "</th><th>" + esc(t("keySaved")) + "</th><th>" + esc(t("probe")) + "</th><th>" + esc(t("readAt")) + "</th><th></th></tr>";
   const body = rows.map((m) => {
     const busy = state.memberBusy && state.memberBusy.indexOf(m.email) === 0;
-    return "<tr><td>" + L(m.email) + "</td>" +
-      "<td>" + L(m.kaggle || "—") + "</td>" +
-      "<td>" + memberStatusChip(m) + "</td>" +
-      "<td>" + esc(m.hasKey ? t("keySaved") : t("keyNotSaved")) + "</td>" +
-      '<td><div class="why">' + esc(probeSentence(m)) + "</div>" +
+    return "<tr><td data-label=\"" + esc(t("email")) + "\">" + L(m.email) + "</td>" +
+      "<td data-label=\"" + esc(t("kaggleUser")) + "\">" + L(m.kaggle || "—") + "</td>" +
+      "<td data-label=\"" + esc(t("state")) + "\">" + memberStatusChip(m) + "</td>" +
+      "<td data-label=\"" + esc(t("keySaved")) + "\">" + esc(m.hasKey ? t("keySaved") : t("keyNotSaved")) + "</td>" +
+      '<td data-label="' + esc(t("probe")) + '"><div class="why">' + probeSentence(m) + "</div>" +
       (m.kaggleOk && m.kaggleAt && !(m.probe && m.probe.state === "ok") ? '<div class="small muted">' + esc(t("kaggleAcceptedAt")) + " " + stamp(m.kaggleAt) + "</div>" : "") +
       "</td>" +
-      "<td>" + (m.savedAt ? stamp(m.savedAt) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
+      "<td data-label=\"" + esc(t("savedAt")) + "\">" + (m.savedAt ? stamp(m.savedAt) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
       '<td class="row-actions">' +
-      (m.approved && !m.pending ? "" : '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>") +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("decline")) + "</button>" +
+      (isOwnAddress(m.email) ? '<span class="small muted">' + esc(t("ownAccount")) + "</span>" :
+        (m.approved && !m.pending ? '<span class="small muted">' + esc(t("approved")) + "</span>" :
+          '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>" +
+          '<button type="button" class="btn btn-quiet btn-small" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("decline")) + "</button>")) +
       "</td></tr>";
   }).join("");
   return '<section class="card"><div class="row-between"><h2>' + esc(t("membersTitle")) + "</h2>" +
@@ -1765,6 +1830,13 @@ function runListHtml() {
   return runs.map(runRowHtml).join("");
 }
 
+function specsWithoutRecordsHtml() {
+  const missing = specsWithoutRecords();
+  if (!missing.length) return "";
+  return '<div class="sub-block"><h3>' + esc(t("specsNoRecord")) + "</h3>" +
+    missing.map((spec) => '<div class="spec-row"><span>' + esc(spec.title || spec.runId) + " · " + L(spec.runId) + '</span><span class="small muted">' + esc(t("noRecordYet")) + "</span></div>").join("") + "</div>";
+}
+
 function boardHtml() {
   if (!state.board) {
     return '<section class="card"><h2>' + esc(t("board")) + '</h2><div class="small muted">' + esc(state.boardError || t("readingBoard")) + "</div>" +
@@ -1774,7 +1846,7 @@ function boardHtml() {
     queuePanelHtml() + resumePanelHtml() +
     '<section class="card"><div class="row-between"><h2>' + esc(t("runs")) + "</h2>" +
     '<button type="button" class="btn btn-quiet btn-small" data-act="reload-board">' + esc(t("refresh")) + "</button></div>" +
-    runsToolbarHtml() + '<div class="run-list">' + runListHtml() + "</div></section>";
+    runsToolbarHtml() + '<div class="run-list">' + runListHtml() + "</div>" + specsWithoutRecordsHtml() + "</section>";
 }
 
 function queuePanelHtml() {
@@ -1782,7 +1854,7 @@ function queuePanelHtml() {
   const entries = ((queue && queue.entries) || []).filter((e) => e.state === "waiting");
   return '<section class="card"><div class="row-between"><h2>' + esc(t("queuePanel")) + "</h2>" +
     '<span class="small muted">' + esc(t("waiting")) + ": " + num(queue ? queue.waiting : 0, 0) + "</span></div>" +
-    (queue && queue.night ? '<div class="small muted">' + esc(queue.night.text) + "</div>" : "") +
+    (queue && queue.night ? '<div class="small muted">' + nightText(queue.night) + "</div>" : "") +
     (entries.length ? entries.map(queueEntryHtml).join("") : '<div class="small muted">' + esc(t("queueEmpty")) + "</div>") + "</section>";
 }
 
