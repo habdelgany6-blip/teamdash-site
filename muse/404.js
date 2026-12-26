@@ -29,4 +29,5 @@
     }
   });
   apply(lang);
+  var bf=document.getElementById("nf-build"); if(bf){bf.textContent="Build 2026-12-26.73"; fetch("version.json").then(function(r){return r.json();}).then(function(v){if(v&&v.build)bf.textContent="Build "+v.build;}).catch(function(){});}
 })();

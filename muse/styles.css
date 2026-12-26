@@ -257,3 +257,43 @@ section.card,.card{max-width:100%;min-width:0}
 
 .themebtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:8px}
 .themebtn svg{display:block}
+
+/* 73 owner notes + compact app */
+.runrow{display:flex;align-items:flex-start;gap:10px;cursor:default}
+.run-main-btn{flex:1 1 auto;min-width:0;text-align:start;background:transparent;border:0;padding:0;min-height:0;display:block}
+.run-main-btn .title{font-weight:700}
+.run-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.info-expander{position:relative;flex:none}
+.info-expander>summary{list-style:none;cursor:pointer;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted)}
+.info-expander>summary::-webkit-details-marker{display:none}
+.info-expander .info-body{position:absolute;inset-inline-end:0;top:34px;z-index:30;width:min(420px,86vw);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 12px 32px #0008}
+.exception-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:10px 14px}
+.exception-row .grow{flex:1;min-width:0}
+.queue-status,.start-preview{margin:10px 0}
+.build-footer{color:var(--muted);font-size:11px;margin-top:28px;text-align:end}
+.refresh-spinner{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent2);vertical-align:-2px}
+.dash{color:var(--muted)}
+.chat-empty{text-align:center;padding:28px}
+.member-card .account-name{flex:1 1 auto}
+.quota-ring-center span{max-width:100%}
+html[data-theme="light"] .chip.paused{color:#92400e;background:#fef3c7;border-color:#b45309}
+html[data-theme="light"] .chip.waiting{color:#1e40af;background:#dbeafe;border-color:#2563eb}
+html[data-theme="light"] .chip.done,html[data-theme="light"] .chip.running,html[data-theme="light"] .chip.starting{color:#065f46;background:#d1fae5;border-color:#047857}
+html[data-theme="light"] .chip.stalled,html[data-theme="light"] .chip.failed{color:#991b1b;background:#fee2e2;border-color:#b91c1c}
+.grid,.quota-grid{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.main{max-width:1400px}
+.tablewrap{position:relative;box-shadow:inset -18px 0 18px -18px #0009}
+[dir="rtl"] .tablewrap{box-shadow:inset 18px 0 18px -18px #0009}
+.spark-wrap figcaption{flex-wrap:wrap;gap:4px 10px}
+.spark-wrap figcaption span{min-width:0;overflow-wrap:anywhere}
+.account-name[dir="ltr"]{text-align:left}
+@media (max-width:820px){
+ .bottomnav{padding-inline-end:28px}
+ .bottomnav a{min-width:72px}
+ .topbar .who{flex:1 1 40px}
+ .info-expander .info-body{width:min(340px,88vw)}
+ .runrow{gap:8px}
+ .exception-row{flex-wrap:wrap}
+ table{min-width:480px}
+ .kv .account-tile .v{font-size:14px}
+}
