@@ -29,3 +29,11 @@ locks, smoke gate, probe-first join with owner approval.
 4. Deploy endpoint as a NEW Apps Script version, check `version` build string,
    then walk join -> probe -> approve -> board with a non-owner account.
 5. Firestore rules deploy separately; the endpoint is the membership authority.
+
+## Stop request
+`capabilities.stop` is true. Owner-only `stoprequest` is two-step: first call
+returns a one-time confirm token (2 min, bound to owner+run, stored hashed);
+second call with it writes `runs/<id>/stoprequest.json`. It never deletes the
+Kaggle kernel/outputs. Automatic dispatch is blocked while a stop is
+requested; a manual owner dispatch clears it. Run
+`node tests/backend.test.js` too.

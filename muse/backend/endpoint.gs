@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-1 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -346,6 +346,10 @@ function handle(e) {
     }
     if (body.action === 'kaggle') return out(saveKaggle(who.email, body.username, body.token));
     if (body.action === 'probe') return out(probeState(who.email, body.restart === true));
+    if (body.action === 'stoprequest' || body.action === 'stop') {
+      if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
+      return out(withLock(function () { return stopRequest(body, who.email); }));
+    }
     if (body.action === 'dispatch') return out(withLock(function () {
       return dispatch(body.runId, body.member, who.email, null, body.memberKaggle,
         { gateBypass: body.gateBypass === true }); }));
@@ -876,6 +880,64 @@ function recordDispatch(runId, rec) {
   return path;
 }
 
+
+/* Cooperative stop (26 Dec): Kaggle has no safe public cancel that preserves
+ * the kernel and outputs, so the owner records a stop request the kernel /
+ * supervisor honours at its next checkpoint. Two steps: prepare returns a
+ * one-time confirmation token bound to owner+run for 2 minutes; confirm
+ * consumes it and writes runs/<id>/stoprequest.json. Nothing is deleted. */
+var STOP_CONFIRM_TTL_SEC = 120;
+function validRunId(runId) {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(String(runId || ''));
+}
+function stopRequestPath(runId) { return 'runs/' + runId + '/stoprequest.json'; }
+function stopRequested(runId) {
+  if (!validRunId(runId)) return false;
+  var rec = hfJson(stopRequestPath(runId));
+  return !!(rec && rec.requested === true && !rec.clearedAt);
+}
+function clearStopRequest(runId) {
+  if (!validRunId(runId)) return false;
+  var code = hfCommit(stopRequestPath(runId), JSON.stringify({
+    runId: runId, requested: false, clearedAt: new Date().toISOString()
+  }), 'stoprequest cleared for ' + runId);
+  try { CacheService.getScriptCache().remove('board-view'); } catch (e) {}
+  return code < 300;
+}
+function stopConfirmKey(email, runId) {
+  return 'stop-confirm:' + hashKey(String(email || '').toLowerCase() + ':' + runId);
+}
+function stopRequest(body, email) {
+  if (!isOwnerEmail(email)) return ownerOnlyAction();
+  var runId = String((body && body.runId) || '').trim();
+  if (!validRunId(runId)) return { ok: false, error: 'Which run?' };
+  if (!runSpec(runId)) return { ok: false, error: 'No such run in the store.' };
+  var rl = rateLimit('stoprequest', 30, 3600);
+  if (!rl.ok) return rl;
+  var cache = CacheService.getScriptCache();
+  var key = stopConfirmKey(email, runId);
+  var supplied = String((body && body.confirmToken) || '').trim();
+  if (!supplied) {
+    var token = Utilities.getUuid() + '.' + Utilities.getUuid();
+    cache.put(key, hashKey(token), STOP_CONFIRM_TTL_SEC);
+    return { ok: true, confirmRequired: true, runId: runId, confirmToken: token,
+             expiresInSec: STOP_CONFIRM_TTL_SEC, capabilities: capabilitiesView() };
+  }
+  var storedHash = cache.get(key);
+  cache.remove(key);
+  if (!storedHash || !secretEq(hashKey(supplied), storedHash)) {
+    return { ok: false, error: 'Stop confirmation expired or does not match. Try again.' };
+  }
+  var at = new Date().toISOString();
+  var code = hfCommit(stopRequestPath(runId), JSON.stringify({
+    runId: runId, requested: true, at: at, by: 'owner'
+  }), 'stoprequest for ' + runId);
+  if (code >= 300) return { ok: false, error: 'Storage write failed (HTTP ' + code + ').' };
+  try { cache.remove('board-view'); } catch (e) {}
+  return { ok: true, runId: runId, stopRequested: true, at: at,
+           capabilities: capabilitiesView() };
+}
+
 /**
  * Launch (or relaunch) a run on a member's account. Owner only.
  * Called by the page, and by the supervisor tick when a session dies.
@@ -892,6 +954,11 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
   if (!runId) return { ok: false, error: 'Which run?' };
   var spec = runSpec(runId);
   if (!spec) return { ok: false, error: 'No such run in the store.' };
+  if (stopRequested(runId)) {
+    if (bySupervisor) return { ok: false, blocked: 'stoprequest',
+      error: 'A stop was requested for this run; automatic restart is blocked.' };
+    clearStopRequest(runId);
+  }
 
   /* The smoke gate (25 Dec). A long run does not start unless a smoke has
    * passed for its code path, and the reason it is blocked travels back with
@@ -1495,15 +1562,37 @@ function specsView() {
       }
     }
   } catch (e) {}
+  list = dedupeSpecs(list);
   try { cache.put('specs-view', JSON.stringify(list), 300); } catch (e) {}
   return list;
 }
 
+function capabilitiesView() {
+  return { stop: true, stoprequest: true, stopTwoStep: true };
+}
+function dedupeSpecs(list) {
+  var out2 = [], seen = {};
+  for (var i = 0; i < (list || []).length; i++) {
+    var row = list[i] || {};
+    if (!row.runId) continue;
+    var score = function (x) { return (x.held ? 0 : 4) + (x.title ? 2 : 0) + (x.targetSteps ? 1 : 0) + (x.job ? 1 : 0); };
+    var prev = seen[row.runId];
+    if (!prev) { seen[row.runId] = row; out2.push(row); continue; }
+    if (score(row) > score(prev)) { out2[out2.indexOf(prev)] = row; seen[row.runId] = row; }
+  }
+  return out2;
+}
+function normalizeBoardPayload(payload) {
+  if (!payload || typeof payload !== 'object') return payload;
+  payload.capabilities = capabilitiesView();
+  payload.specs = dedupeSpecs(payload.specs || []);
+  return payload;
+}
 function boardPayload(raw, ctx) {
   var qv = quotaView(raw, ctx);
   var payload = { ok: true, build: BUILD, ri: RI_BUILD, runs: [], quota: qv,
-                  specs: specsView(), at: new Date().toISOString(),
-                  supervisor: tickStatus() };
+                  specs: specsView(), capabilities: capabilitiesView(),
+                  at: new Date().toISOString(), supervisor: tickStatus() };
   for (var i = 0; i < raw.length; i++) payload.runs.push(publicRun(raw[i]));
   payload.smoke = smokeFromRuns(payload.runs);
   // The queue and the auto-resume setting ride along with the same snapshot as
@@ -1520,17 +1609,17 @@ function boardPayload(raw, ctx) {
 function boardView() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('board-view');
-  if (hit) { try { var j = JSON.parse(hit); if (j && j.runs) return j; } catch (e) {} }
+  if (hit) { try { var j = JSON.parse(hit); if (j && j.runs) return normalizeBoardPayload(j); } catch (e) {} }
   var snap = hfJson('health/board.json');
   var snapAge = (snap && snap.at) ? ageMin(snap.at, Date.now()) : null;
   if (snap && snap.payload && snap.payload.runs && snapAge !== null && snapAge <= SNAP_MIN) {
     try { cache.put('board-view', JSON.stringify(snap.payload), 30); } catch (e) {}
-    return snap.payload;
+    return normalizeBoardPayload(snap.payload);
   }
   var ctx = runContext();
   var raw = listRuns(true, ctx);
   BOARD_RAW = raw;
-  var payload = boardPayload(raw, ctx);
+  var payload = normalizeBoardPayload(boardPayload(raw, ctx));
   try { cache.put('board-view', JSON.stringify(payload), 30); } catch (e) {}
   try {
     hfCommit('health/board.json', JSON.stringify({ at: new Date().toISOString(), payload: payload }),
@@ -2332,7 +2421,7 @@ function joinStatus(email) {
   else if (rec.pending === true) next = 'waiting-probe';
   else if (rec.approved === false) next = (rec.rejectedAt ? 'rejected' : 'waiting-approval');
   else next = 'member';
-  return { ok: true, build: BUILD, email: e, next: next, member: member,
+  return { ok: true, build: BUILD, capabilities: capabilitiesView(), email: e, next: next, member: member,
            owner: isOwnerEmail(e), kaggle: (rec && rec.username) || '',
            approved: !!(rec && rec.approved !== false), hasKey: hasKey,
            pending: !!(rec && rec.pending === true),
