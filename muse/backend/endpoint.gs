@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -30,6 +30,22 @@ function hfFetch(url, opts) {
   FETCHES++;
   return UrlFetchApp.fetch(url, opts);
 }
+
+/** Error text safe for logs/records: first line only, addresses and key-shaped
+ *  strings removed, truncated. Callers shown to members get a generic message
+ *  instead of this; this is for the owner's logs and tick records only. */
+function safeErrText(err) {
+  var t = String((err && err.message) || err || 'unknown error').split('\n')[0];
+  t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[account hidden]')
+       .replace(/\b(hf_|AQ\.|KGAT_|ghp_|AIza)[A-Za-z0-9_.-]{6,}/g, '[key hidden]')
+       .replace(/Bearer\s+\S+/gi, 'Bearer [hidden]');
+  return t.slice(0, 160);
+}
+function logSwallowed(label, err) {
+  try { console.error(label, safeErrText(err)); }
+  catch (eLog) { /* logging must never throw into the caller */ }
+}
+var GENERIC_ERROR = 'Something failed on the server. Try again in a moment.';
 
 var STALE_MIN = 20;          // no heartbeat for this long: not advancing (two supervisor ticks)
 var START_GRACE_MIN = 4;     // a just-pushed kernel may take this long to write anything
@@ -84,6 +100,8 @@ function phaseOf(w) {
   var hbAge = w.heartbeatAt ? ageMin(w.heartbeatAt, nowMs) : null;
   var supNewer = !!(w.supAt && (!w.heartbeatAt || Date.parse(w.supAt) > Date.parse(w.heartbeatAt)));
   var tail = w.planIncomplete ? ' with steps left in the plan' : '';
+  var exitTxt0 = (w.exitCode === null || w.exitCode === undefined ? '' : ' (exit ' + w.exitCode + ')');
+  var kernelEndTxt = w.kernelEnd ? '; kernel ended ' + atLocal(w.kernelEnd) : '';
   // A run with no step target on record cannot be called complete from the
   // plan: the missing number is unknown, not exhausted. The same rule as a
   // quota with no measurement, which reads "not counted", never "full".
@@ -95,36 +113,36 @@ function phaseOf(w) {
   //    "not advancing" ten hours later, it is paused or finished.
   if (rec === 'finished') {
     return { phase: w.planIncomplete ? 'paused' : 'finished',
-             why: 'the run recorded that it finished' + tail };
+             why: 'the run recorded that it finished' + exitTxt0 + kernelEndTxt + tail };
   }
   if (rec === 'paused') {
     var exitTxt = (w.exitCode === null || w.exitCode === undefined ? '' : ' (exit ' + w.exitCode + ')');
     if (!planKnown) {
-      return { phase: 'paused', why: 'the session ended cleanly' + exitTxt +
+      return { phase: 'paused', why: 'the session ended cleanly' + exitTxt + kernelEndTxt +
         '; this run has no step target on record, so whether the plan is complete is unknown' };
     }
     return { phase: w.planIncomplete ? 'paused' : 'finished',
-             why: 'the session ended cleanly' + exitTxt +
+             why: 'the session ended cleanly' + exitTxt + kernelEndTxt +
                   (w.planIncomplete ? ' with steps left in the plan; nothing is running' : '') };
   }
   if (rec === 'died' || rec === 'failed') {
-    return { phase: 'failed', why: 'the run recorded that it ' + rec +
-      (w.exitCode === null || w.exitCode === undefined ? '' : ' (exit ' + w.exitCode + ')') };
+    return { phase: 'failed', why: 'the run recorded that it ' + rec + exitTxt0 + kernelEndTxt };
   }
   // 2. A supervisor verdict newer than the record: Kaggle saw the kernel end.
   if (supNewer && (sup === 'finished' || sup === 'failed' || sup === 'paused')) {
     if (sup === 'paused') {
       if (!planKnown) {
         return { phase: 'paused', why: 'Kaggle reported the kernel complete ' +
-          fmtAge(ageMin(w.supAt, nowMs)) + ' ago; this run has no step target on record, ' +
+          fmtAge(ageMin(w.supAt, nowMs)) + ' ago' + exitTxt0 + kernelEndTxt +
+          '; this run has no step target on record, ' +
           'so whether the plan is complete is unknown' };
       }
       return { phase: 'paused', why: 'Kaggle reported the kernel complete ' +
-        fmtAge(ageMin(w.supAt, nowMs)) + ' ago' + tail };
+        fmtAge(ageMin(w.supAt, nowMs)) + ' ago' + exitTxt0 + kernelEndTxt + tail };
     }
     return { phase: sup === 'finished' ? (w.planIncomplete ? 'paused' : 'finished') : 'failed',
              why: 'Kaggle reported the kernel ' + (sup === 'finished' ? 'complete' : 'ended in error') +
-                  ' ' + fmtAge(ageMin(w.supAt, nowMs)) + ' ago' + tail };
+                  ' ' + fmtAge(ageMin(w.supAt, nowMs)) + ' ago' + exitTxt0 + kernelEndTxt + tail };
   }
   // 3. Nothing has run yet.
   if (hbAge === null) {
@@ -159,17 +177,21 @@ function publicRun(r) {
   o.state = o.phase;                       // one word for the state, everywhere
   o.atLocal = atLocal(r.updatedAt);
   o.lastMovedLocal = atLocal(r.heartbeatAt);
+  var names = accountNames();
   if (r.sessions) {
     o.sessions = [];
     for (var i = 0; i < r.sessions.length; i++) {
       var s = r.sessions[i], c = {};
       for (var j in s) { if (s.hasOwnProperty(j)) c[j] = s[j]; }
-      c.memberLabel = s.memberLabel || 'unassigned';
+      // A session row that carries no account of its own inherits the run's.
+      c.memberLabel = s.memberLabel || names[String(s.member || '').toLowerCase()] ||
+        ((!s.member || String(s.member).toLowerCase() === String(r.member || '').toLowerCase())
+          ? o.memberLabel : 'unassigned');
       c.member = c.memberLabel;
       o.sessions.push(c);
     }
   }
-  return scrubDeep(o);
+  return scrubDeep(o, names);
 }
 
 /** Everything one run read needs, read once for the whole list. */
@@ -192,15 +214,46 @@ var KEY_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIz
 var TOKENS_PROP = 'MEMBER_TOKENS';      // JSON object: lowercased email -> token record
 var SUPKEY_PROP = 'SUPERVISOR_KEY';
 
+/* Token store cache: one properties read per execution, kept in memory only.
+ * The records hold Kaggle tokens, so they are never put in CacheService by
+ * this layer; propTokensPut() refreshes the memo and drops derived caches. */
+var PROP_TOKENS_MEMO = null;
 function propTokens() {
+  if (PROP_TOKENS_MEMO) return JSON.parse(JSON.stringify(PROP_TOKENS_MEMO));
   var s = PropertiesService.getScriptProperties().getProperty(TOKENS_PROP);
-  if (!s) return {};
-  try { var o = JSON.parse(s); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  if (!s) { PROP_TOKENS_MEMO = {}; return {}; }
+  try {
+    var o = JSON.parse(s);
+    PROP_TOKENS_MEMO = (o && typeof o === 'object') ? o : {};
+  } catch (e) { logSwallowed('member tokens unreadable', e); PROP_TOKENS_MEMO = {}; }
+  return JSON.parse(JSON.stringify(PROP_TOKENS_MEMO));
 }
 
 function propTokensPut(map) {
   PropertiesService.getScriptProperties().setProperty(TOKENS_PROP, JSON.stringify(map));
-  try { CacheService.getScriptCache().remove('member-tokens'); } catch (e) {}
+  PROP_TOKENS_MEMO = JSON.parse(JSON.stringify(map || {}));
+  try { CacheService.getScriptCache().remove('member-tokens'); } catch (e) { logSwallowed('cache drop member-tokens', e); }
+  try { CacheService.getScriptCache().remove('member-list'); } catch (e2) { logSwallowed('cache drop member-list', e2); }
+}
+
+/* Join allowlist hook. Script property JOIN_ALLOWLIST: comma/semicolon/newline
+ * separated emails. If set (non-empty), only those addresses (and the owner)
+ * may store a Kaggle key; if unset, joining stays open to any verified Google
+ * account and the owner's approval is the gate. Default is deliberately unset:
+ * whether to close joining is the owner's decision, not a code default. */
+function joinAllowlist() {
+  var raw = '';
+  try { raw = PropertiesService.getScriptProperties().getProperty('JOIN_ALLOWLIST') || ''; }
+  catch (e) { logSwallowed('join allowlist read', e); return null; }
+  var list = String(raw).split(/[,;\n]/).map(function (x) { return x.trim().toLowerCase(); })
+    .filter(function (x) { return x.indexOf('@') > 0; });
+  return list.length ? list : null;
+}
+function joinAllowed(email) {
+  if (isOwnerEmail(email)) return true;
+  var list = joinAllowlist();
+  if (!list) return true;
+  return list.indexOf(String(email || '').trim().toLowerCase()) >= 0;
 }
 
 function propTokenRec(email) {
@@ -277,17 +330,26 @@ function rateLimit(key, max, windowSec) {
     if (n >= max) return { ok: false, error: 'Too many attempts. Wait a few minutes and try again.' };
     cache.put(k, String(n + 1), windowSec);
     return { ok: true };
-  } catch (e) { return { ok: true }; }
+  } catch (e) {
+    // Fail closed: a broken cache must not turn every limit off.
+    logSwallowed('rate limit unavailable', e);
+    return { ok: false, error: 'Too many attempts. Wait a few minutes and try again.' };
+  }
 }
 
 /** One writer at a time for the store's read-modify-write paths. */
 function withLock(fn, ms) {
   var lock;
-  try { lock = LockService.getScriptLock(); } catch (e) { return fn(); }
+  // Fail closed: running unlocked is how two writers corrupt the store.
+  try { lock = LockService.getScriptLock(); }
+  catch (e) { logSwallowed('lock unavailable', e);
+    return { ok: false, busy: true, error: 'The endpoint is busy. Try again in a moment.' }; }
   var got = false;
-  try { got = lock.tryLock(ms || 5000); } catch (e2) { return fn(); }
+  try { got = lock.tryLock(ms || 5000); }
+  catch (e2) { logSwallowed('lock acquire failed', e2);
+    return { ok: false, busy: true, error: 'The endpoint is busy. Try again in a moment.' }; }
   if (!got) return { ok: false, busy: true, error: 'The endpoint is busy. Try again in a moment.' };
-  try { return fn(); } finally { try { lock.releaseLock(); } catch (e3) {} }
+  try { return fn(); } finally { try { lock.releaseLock(); } catch (e3) { logSwallowed('lock release failed', e3); } }
 }
 
 function ownerOnlyAction() {
@@ -312,7 +374,7 @@ function handle(e) {
       var supOk = supKeyValue();
       if (supOk && secretEq(body.sup, supOk)) {
         var supBoard = boardView();
-        supBoard.notify = tickThrottled(BOARD_RAW);
+        supBoard.notify = { ok: true, skipped: 'board read is read-only' };
         return out(supBoard);
       }
     }
@@ -330,10 +392,9 @@ function handle(e) {
     if (body.action === 'supervise') return out(withLock(function () {
       return supervise(false, null, body); }));
       if (body.action === 'tickinstall') return out(installTick());
-      if (body.action === 'chattest') return out(chatTest(body.q));
-      if (body.action === 'chatwho') return out({ ok: true, email: String(body.email || ''),
-        member: chatAllowed(body.email) });
-      if (body.action === 'chat') return out(chat(body.q, 'supervisor', body.history));
+      /* Supervisor-key scope is deliberately narrow: runs/run/supervise/
+       * dispatch/tickinstall/tokensmigrate only. No chat and no stop: chat
+       * needs a signed-in member, stop needs the signed-in owner. */
       if (body.action === 'tokensmigrate') return out(migrateTokens());
     }
     var who = verify(body.idToken);
@@ -352,7 +413,7 @@ function handle(e) {
     }
     if (body.action === 'dispatch') return out(withLock(function () {
       return dispatch(body.runId, body.member, who.email, null, body.memberKaggle,
-        { gateBypass: body.gateBypass === true }); }));
+        { gateBypass: body.gateBypass === true, quotaOverride: body.quotaOverride === true }); }));
     if (body.action === 'poll') {
       if (!chatAllowed(who.email)) return out(joinFirst());
       return out(pollRun(body.runId));
@@ -362,7 +423,7 @@ function handle(e) {
       // get the board. A stranger who signed in with Google is told to join.
       if (!chatAllowed(who.email)) return out(joinFirst());
       var pageBoard = boardView();
-      pageBoard.notify = tickThrottled(BOARD_RAW);
+      pageBoard.notify = { ok: true, skipped: 'board read is read-only' };
       return out(pageBoard);
     }
     if (body.action === 'run') {
@@ -427,9 +488,23 @@ function handle(e) {
     }
     return out({ ok: false, error: 'Unknown action.' });
   } catch (err) {
-    try { console.error('endpoint failure', String(err && err.stack || err)); } catch (e2) {}
-    return out({ ok: false, error: 'Something failed on the server. Try again in a moment.' });
+    logSwallowed('endpoint failure', err);
+    return out({ ok: false, error: GENERIC_ERROR });
   }
+}
+
+/** POST is the only door for data: version and doctor included. */
+function doPost(e) { return handle(e); }
+
+/** GET answers the build string and nothing else. A doctor (or supervisor)
+ *  key in a URL is refused outright: URLs land in logs and history, so keys
+ *  travel in a POST body or not at all. */
+function doGet(e) {
+  var params = (e && e.parameter) || {};
+  if (params.k || params.doctor || params.key || params.token || params.sup) {
+    return out({ ok: false, error: 'Keys are not accepted in a URL. Use a POST request.' });
+  }
+  return out({ ok: true, build: BUILD });
 }
 
 /** Delete files from the private store in one commit. */
@@ -483,7 +558,13 @@ function migrateTokens() {
 }
 
 function out(obj) {
-  try { if (obj && typeof obj === 'object' && obj.fetches === undefined) obj.fetches = FETCHES; } catch (e) {}
+  try {
+    if (obj && typeof obj === 'object' && obj.fetches === undefined) {
+      obj.fetches = FETCHES;
+      obj.fetchesNote = 'URL fetches made by this endpoint code in this execution; ' +
+        'any loader fetch that delivered this code is not counted.';
+    }
+  } catch (e) { logSwallowed('fetch counter', e); }
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -531,6 +612,9 @@ function selfTest(email) {
 function saveKaggle(email, username, token) {
   var rl = rateLimit('join:' + String(email || '').toLowerCase(), 8, 3600);
   if (!rl.ok) return { ok: false, error: rl.error };
+  if (!joinAllowed(email)) {
+    return { ok: false, error: 'Joining is limited to invited addresses. Ask the owner to add you.' };
+  }
   // The key comes first and the approval comes after (25 Dec, his call): a
   // signed-in person stores a key, the probe proves the account can run, and the
   // owner approves with that evidence in front of him. The record stays pending
@@ -546,13 +630,15 @@ function saveKaggle(email, username, token) {
       var j = JSON.parse(token);
       if (j.key) token = String(j.key).trim();
       if (j.username && !username) username = String(j.username).trim();
-    } catch (e) {}
+    } catch (e) { logSwallowed('ignored failure', e); }
   }
   token = token.replace(/^["']+|["']+$/g, '').trim();
 
-  var diag = { at: new Date().toISOString(), email: email, username: username,
-               tokenLen: token.length, tokenKind: token.indexOf('KGAT_') === 0 ? 'KGAT' : 'classic',
-               modes: [], statuses: {} };
+  // Onboard log carries no address and nothing derived from the token itself
+  // (no prefix, length or kind): only which auth modes were tried and Kaggle's
+  // HTTP answers. tokenKind stays a local for the error message below.
+  var tokenKind = token.indexOf('KGAT_') === 0 ? 'KGAT' : 'classic';
+  var diag = { at: new Date().toISOString(), username: username, modes: [], statuses: {} };
   if (!token) return { ok: false, error: 'The API key field was empty.' };
 
   // New-style Kaggle tokens (KGAT_...) authenticate as a bearer token and need no
@@ -609,7 +695,7 @@ function saveKaggle(email, username, token) {
 
   if (last === 401 || last === 403) {
     var why = 'Kaggle rejected this credential (HTTP ' + last + ').';
-    if (diag.tokenKind === 'KGAT') {
+    if (tokenKind === 'KGAT') {
       why += ' That is a new-style token: paste it alone in the API key field and leave the username blank.';
     } else if (username) {
       why += ' Check that the username is your Kaggle username (the one in your profile URL), not your display name, and that the key is the "key" value from kaggle.json.';
@@ -662,7 +748,7 @@ function hfTextRaw(path) {
   try {
     var j = JSON.parse(t);
     if (j && typeof j.body === 'string' && typeof j.path === 'string') return j.body;
-  } catch (e) {}
+  } catch (e) { logSwallowed('ignored failure', e); }
   return t;
 }
 
@@ -765,13 +851,13 @@ function kernelRefKey(member, runId) {
 }
 
 function rememberKernel(member, runId, slug) {
-  try { CacheService.getScriptCache().put(kernelRefKey(member, runId), slug, 600); } catch (e) {}
+  try { CacheService.getScriptCache().put(kernelRefKey(member, runId), slug, 600); } catch (e) { logSwallowed('ignored failure', e); }
   try {
     hfCommit('runs/' + runId + '/kernel.json',
       JSON.stringify({ runId: runId, member: (member && member.email) || null,
                        ref: slug, at: new Date().toISOString() }),
       'kernel ref for ' + runId + ': ' + slug);
-  } catch (e2) {}
+  } catch (e2) { logSwallowed('ignored failure', e2); }
 }
 
 function knownKernel(member, runId) {
@@ -780,7 +866,7 @@ function knownKernel(member, runId) {
   if (hit) return hit;
   var stored = hfJson('runs/' + runId + '/kernel.json');
   if (stored && stored.ref) {
-    try { cache.put(kernelRefKey(member, runId), String(stored.ref), 600); } catch (e) {}
+    try { cache.put(kernelRefKey(member, runId), String(stored.ref), 600); } catch (e) { logSwallowed('ignored failure', e); }
     return String(stored.ref);
   }
   return '';
@@ -799,7 +885,7 @@ function resolveKernel(member, runId) {
     { headers: kagAuth(member), muteHttpExceptions: true });
   if (r.getResponseCode() === 200) {
     var list = [];
-    try { list = JSON.parse(r.getContentText()); } catch (e) {}
+    try { list = JSON.parse(r.getContentText()); } catch (e) { logSwallowed('ignored failure', e); }
     var want = String(runId).toLowerCase();
     for (var i = 0; i < list.length; i++) {
       var k = list[i] || {};
@@ -822,7 +908,7 @@ function kaggleStatusBySlug(member, slug) {
   var r = hfFetch(url, { headers: kagAuth(member), muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) return { state: 'unknown', http: r.getResponseCode() };
   var d = {};
-  try { d = JSON.parse(r.getContentText()); } catch (e) {}
+  try { d = JSON.parse(r.getContentText()); } catch (e) { logSwallowed('ignored failure', e); }
   return { state: String(d.status || 'unknown'), http: 200, started: d.startTime || null,
            ended: d.endTime || null, failure: d.failureMessage || null };
 }
@@ -837,9 +923,9 @@ function kaggleStatus(member, runId) {
 function memberTokens() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('member-tokens');
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var list = memberTokensRaw();
-  try { cache.put('member-tokens', JSON.stringify(list), 600); } catch (e) {}
+  try { cache.put('member-tokens', JSON.stringify(list), 600); } catch (e) { logSwallowed('ignored failure', e); }
   return list;
 }
 
@@ -876,7 +962,7 @@ function pickMember(avoid) {
 
 function recordDispatch(runId, rec) {
   var path = 'runs/' + runId + '/dispatches/' + Date.now() + '.json';
-  hfCommit(path, JSON.stringify(rec), 'dispatch ' + runId + ' to ' + rec.member);
+  hfCommit(path, JSON.stringify(rec), 'dispatch ' + runId);
   return path;
 }
 
@@ -901,8 +987,25 @@ function clearStopRequest(runId) {
   var code = hfCommit(stopRequestPath(runId), JSON.stringify({
     runId: runId, requested: false, clearedAt: new Date().toISOString()
   }), 'stoprequest cleared for ' + runId);
-  try { CacheService.getScriptCache().remove('board-view'); } catch (e) {}
+  try { CacheService.getScriptCache().remove('board-view'); } catch (e) { logSwallowed('ignored failure', e); }
   return code < 300;
+}
+/** What a stop can honestly report: the request file is written, the kernel
+ *  is NOT killed (Kaggle has no safe cancel that preserves outputs), and
+ *  whether it is still running is known only from the supervisor record. */
+function stopStatus(runId) {
+  var sup = null;
+  try { sup = (hfJson('notify/runs.json') || {})[runId] || null; }
+  catch (e) { logSwallowed('stop status read', e); }
+  var phase = sup ? String(sup.phase || sup.state || '') : '';
+  var stillRunning = null;
+  if (['running', 'starting', 'not_advancing', 'dispatched'].indexOf(phase) >= 0) stillRunning = true;
+  else if (['finished', 'failed', 'paused', 'waiting'].indexOf(phase) >= 0) stillRunning = false;
+  return { stopRequested: stopRequested(runId), stillRunning: stillRunning,
+           phase: phase || null, cooperative: true, kernelKilled: false,
+           note: 'Stop is cooperative: a request file the kernel/supervisor honours ' +
+                 'at its next checkpoint. The Kaggle kernel is not killed and no ' +
+                 'outputs are deleted.' };
 }
 function stopConfirmKey(email, runId) {
   return 'stop-confirm:' + hashKey(String(email || '').toLowerCase() + ':' + runId);
@@ -920,8 +1023,11 @@ function stopRequest(body, email) {
   if (!supplied) {
     var token = Utilities.getUuid() + '.' + Utilities.getUuid();
     cache.put(key, hashKey(token), STOP_CONFIRM_TTL_SEC);
+    var st0 = stopStatus(runId);
     return { ok: true, confirmRequired: true, runId: runId, confirmToken: token,
-             expiresInSec: STOP_CONFIRM_TTL_SEC, capabilities: capabilitiesView() };
+             expiresInSec: STOP_CONFIRM_TTL_SEC, capabilities: capabilitiesView(),
+             stopRequested: st0.stopRequested, stillRunning: st0.stillRunning,
+             cooperative: true, kernelKilled: false, note: st0.note };
   }
   var storedHash = cache.get(key);
   cache.remove(key);
@@ -933,8 +1039,11 @@ function stopRequest(body, email) {
     runId: runId, requested: true, at: at, by: 'owner'
   }), 'stoprequest for ' + runId);
   if (code >= 300) return { ok: false, error: 'Storage write failed (HTTP ' + code + ').' };
-  try { cache.remove('board-view'); } catch (e) {}
+  try { cache.remove('board-view'); } catch (e) { logSwallowed('board cache drop', e); }
+  var st1 = stopStatus(runId);
   return { ok: true, runId: runId, stopRequested: true, at: at,
+           stillRunning: st1.stillRunning, phase: st1.phase,
+           cooperative: true, kernelKilled: false, note: st1.note,
            capabilities: capabilitiesView() };
 }
 
@@ -990,6 +1099,17 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
       ? 'No account on the board is called ' + memberKaggle + '.'
       : 'Nobody with a Kaggle token to run this.' };
   }
+  /* Quota guard: a long run does not start on an account whose hours left
+   * are unknown (hoursLeft null). The picker already blocks this; the server
+   * repeats it so a direct dispatch cannot walk around the picker. The owner
+   * may override explicitly from the page (quotaOverride), recorded below. */
+  var quotaBlock = quotaUnknownBlock(spec, member);
+  if (quotaBlock && !(opts.quotaOverride === true && !bySupervisor && isOwnerEmail(callerEmail))) {
+    return { ok: false, blocked: 'quota-unknown', quota: quotaBlock,
+             error: 'GPU hours left on ' + (member.username || 'that account') +
+               ' are unknown, and this is a long run (about ' + quotaBlock.needH +
+               ' h). Read the Kaggle Quotas panel first, or override explicitly.' };
+  }
   var session = 's' + Date.now().toString(36);
   var pushed = kagglePush(member, spec, session);
   if (!pushed.ok) return pushed;
@@ -997,6 +1117,7 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
     kernel: pushed.kernel, at: new Date().toISOString(),
     gate: gate ? { state: gate.state, why: gate.why } : null,
     gateBypassed: !!(gate && gate.state !== 'pass'),
+    quotaOverride: !!(quotaBlock && opts.quotaOverride === true),
     via: opts.queue ? 'queue' : (opts.resume ? 'auto-resume' : (bySupervisor ? 'supervisor' : 'page')) });
   markDispatched(runId, member.email);
   return { ok: true, kernel: pushed.kernel, member: member.username || 'team account', memberLabel: member.username || 'team account', session: session,
@@ -1004,20 +1125,32 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
            gateBypassed: !!(gate && gate.state !== 'pass') };
 }
 
-/** State of a run: what Kaggle says, and how far the session got. */
+/** State of a run: what Kaggle says, and how far the session got.
+ *  Witnesses: the supervisor record (notify/runs.json) and the run's own
+ *  checkpoint. The old per-run last-record fetch is gone: nothing wrote that
+ *  file, so every poll paid a fetch for a guaranteed miss. */
 function pollRun(runId) {
+  if (!validRunId(runId)) return { ok: false, error: 'Which run?' };
   var spec = runSpec(runId);
   if (!spec) return { ok: false, error: 'No such run in the store.' };
-  var last = hfJson('runs/' + runId + '/last.json');
-  var out2 = { ok: true, runId: runId, session: null, kaggle: null, checkpoint: null };
-  if (last && last.member) {
-    var m = memberToken(last.member);
+  var sup = (hfJson('notify/runs.json') || {})[runId] || null;
+  var checkpoint = spec.runRepo ? hfModelJson(spec.runRepo, 'session.json') : null;
+  var member = (checkpoint && checkpoint.member) || (sup && sup.member) || null;
+  var out2 = { ok: true, runId: runId, session: null, kaggle: null, checkpoint: checkpoint,
+               phase: (sup && sup.phase) || null,
+               step: (checkpoint && checkpoint.step !== undefined) ? checkpoint.step
+                   : (sup && sup.step !== undefined ? sup.step : null),
+               lastMovedAt: (checkpoint && checkpoint.at) || (sup && sup.recordAt) || null,
+               dispatchedAt: (sup && sup.dispatchedAt) || null };
+  if (member) {
+    var m = memberToken(member);
     if (m) out2.kaggle = kaggleStatus(m, runId);
     var nm = accountNames();
-    var lab = nm[String(last.member).toLowerCase()] || 'team account';
-    out2.session = { member: lab, memberLabel: lab, session: last.session, at: last.at };
+    var lab = nm[String(member).toLowerCase()] || 'team account';
+    out2.session = { member: lab, memberLabel: lab,
+                     session: (checkpoint && checkpoint.session) || null,
+                     at: (checkpoint && checkpoint.at) || (sup && sup.recordAt) || null };
   }
-  if (spec.runRepo) out2.checkpoint = hfModelJson(spec.runRepo, 'session.json');
   return scrubDeep(out2);
 }
 
@@ -1060,9 +1193,9 @@ function runStateCached(spec, light, ctx) {
   var key = (light ? 'runL:' : 'run:') + spec.runId;
   var cache = CacheService.getScriptCache();
   var hit = cache.get(key);
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var st = runState(spec, light, ctx);
-  try { cache.put(key, JSON.stringify(st), 90); } catch (e) {}
+  try { cache.put(key, JSON.stringify(st), 90); } catch (e) { logSwallowed('ignored failure', e); }
   return st;
 }
 
@@ -1073,13 +1206,52 @@ function bestOf(repo) {
   var cache = CacheService.getScriptCache();
   var key = 'best:' + repo;
   var hit = cache.get(key);
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var hist = hfModelJson(repo, 'history.json');
   var b = bestStepOf(historyPoints(hist, []));
   var rec = b ? { num: Math.round(b.top1 * 1000) / 10, text: (Math.round(b.top1 * 1000) / 10) + '%',
                   step: b.step, epoch: b.epoch, at: b.at } : null;
-  try { cache.put(key, JSON.stringify(rec), 600); } catch (e) {}
+  try { cache.put(key, JSON.stringify(rec), 600); } catch (e) { logSwallowed('ignored failure', e); }
   return rec;
+}
+
+/** A probe/harness run has no training plan: say so with a flag instead of
+ *  leaving a missing target to be read as zero or complete. */
+function isProbeSpec(spec) {
+  if (!spec) return false;
+  if (spec.probe === true) return true;
+  return /probe/i.test(String(spec.runId || '')) || /(^|[-_])proof([-_]|$)/i.test(String(spec.runId || '')) ||
+         /probe/i.test(String(spec.job || ''));
+}
+function planNoneOf(spec) {
+  return isProbeSpec(spec) && !(spec && spec.targetSteps);
+}
+
+/** One session row, filled from the run when the session record itself is
+ *  missing a field: member, kernel start/end (aliases unified), minutes
+ *  (recorded, else measured between kernel start and end/record time), and
+ *  the exit code. Nothing is invented: a field with no witness stays null. */
+function sessionRow(rec, fallback) {
+  rec = rec || {}; fallback = fallback || {};
+  var kernelStart = rec.kernel_start || rec.kernelStart || rec.startedAt || rec.start || null;
+  var kernelEnd = rec.kernel_end || rec.kernelEnd || rec.endedAt || rec.end || null;
+  if (!kernelStart && fallback.isLatest) kernelStart = fallback.dispatchedAt || null;
+  if (!kernelEnd && fallback.isLatest && fallback.terminal) kernelEnd = fallback.updatedAt || null;
+  var minutes = (rec.minutes === undefined || rec.minutes === null) ? null : Number(rec.minutes);
+  if (minutes === null && kernelStart && (kernelEnd || rec.at)) {
+    var spanMs = Date.parse(kernelEnd || rec.at) - Date.parse(kernelStart);
+    if (isFinite(spanMs) && spanMs >= 0) minutes = Math.round((spanMs / 60000) * 10) / 10;
+  }
+  return { session: rec.session || null,
+    member: rec.member || fallback.member || null,
+    state: rec.state || null,
+    step: rec.step === undefined ? null : rec.step,
+    resumed: rec.resumed === true, at: rec.at || null,
+    minutes: minutes, kernelStart: kernelStart, kernelEnd: kernelEnd,
+    exitCode: (rec.exit_code !== undefined) ? rec.exit_code
+            : (rec.exitCode !== undefined) ? rec.exitCode
+            : (rec.rc !== undefined) ? rec.rc
+            : (fallback.isLatest && fallback.exitCode !== undefined ? fallback.exitCode : null) };
 }
 
 function runState(spec, light, ctx) {
@@ -1103,24 +1275,34 @@ function runState(spec, light, ctx) {
                  : (latest.exitCode !== undefined) ? latest.exitCode
                  : (latest.rc !== undefined) ? latest.rc : null;
   }
+  out.kernelStart = latest ? (latest.kernel_start || latest.kernelStart || null) : null;
+  out.kernelEnd = latest ? (latest.kernel_end || latest.kernelEnd || null) : null;
   if (!out.member && sup && sup.member) out.member = sup.member;
+  // Last moved / last step: the run's own record first, the supervisor's
+  // recordAt/step when the session record is missing or silent.
+  if ((out.step === null || out.step === undefined) && sup && sup.step !== undefined) out.step = sup.step;
+  if (!out.updatedAt && sup && sup.recordAt) out.updatedAt = sup.recordAt;
   var email = String(out.member || '').toLowerCase();
   out.memberId = names[email] || '';
   out.memberLabel = names[email] || (out.member ? 'team account' : 'unassigned');
-  out.heartbeatAt = out.updatedAt || null;
+  out.heartbeatAt = out.updatedAt || (sup && sup.recordAt) || null;
   out.heartbeatAgeMin = out.heartbeatAt ? ageMin(out.heartbeatAt, nowMs) : null;
-  out.dispatchedAt = (sup && sup.dispatchedAt) || (sup && sup.firstSeen) || null;
+  out.lastMovedAt = out.heartbeatAt;
+  out.lastMovedStep = (out.step === undefined ? null : out.step);
+  out.dispatchedAt = (sup && sup.dispatchedAt) ||
+    (sup && sup.state === 'dispatched' ? (sup.at || null) : null) ||
+    (sup && sup.firstSeen) || null;
+  out.planNone = planNoneOf(spec);
+  out.probe = isProbeSpec(spec);
   out.targetSteps = spec.targetSteps ? Number(spec.targetSteps) : null;
   out.epochs = spec.epochs ? Number(spec.epochs) : null;
   out.planIncomplete = !!(out.targetSteps && out.step !== null && out.step !== undefined &&
                           Number(out.step) < out.targetSteps);
 
   if (light) {
-    out.sessions = latest ? [{ session: latest.session, member: latest.member,
-      state: latest.state, step: latest.step === undefined ? null : latest.step,
-      resumed: latest.resumed === true, at: latest.at,
-      minutes: (latest.minutes === undefined ? null : latest.minutes),
-      kernelStart: latest.kernel_start || null, kernelEnd: latest.kernel_end || null }] : [];
+    out.sessions = latest ? [sessionRow(latest, { member: out.member, isLatest: true,
+      dispatchedAt: out.dispatchedAt, updatedAt: out.updatedAt, exitCode: out.exitCode,
+      terminal: ['finished', 'paused', 'died', 'failed'].indexOf(String(latest.state || '')) >= 0 })] : [];
     out.points = []; out.history = []; out.ledger = false;
     var b = bestOf(spec.runRepo);
     out.best = b ? b.text : null;
@@ -1139,17 +1321,13 @@ function runState(spec, light, ctx) {
   var sizes = {};
   if (t.getResponseCode() === 200) {
     var files = [];
-    try { files = JSON.parse(t.getContentText()); } catch (e) {}
+    try { files = JSON.parse(t.getContentText()); } catch (e) { logSwallowed('ignored failure', e); }
     for (var i = 0; i < files.length; i++) {
       var path = files[i].path || '';
       if (path) sizes[path] = Number(files[i].size || 0);
       if (!/^session-[^/]+\.json$/.test(path)) continue;
       var rec = hfModelJson(spec.runRepo, path);
-      if (rec) out.sessions.push({ session: rec.session, member: rec.member,
-        state: rec.state, step: rec.step === undefined ? null : rec.step,
-        resumed: rec.resumed === true, at: rec.at,
-        minutes: (rec.minutes === undefined ? null : rec.minutes),
-        kernelStart: rec.kernel_start || null, kernelEnd: rec.kernel_end || null });
+      if (rec) out.sessions.push(sessionRow(rec, { member: out.member }));
     }
     out.sessions.sort(function (a, b2) { return String(a.at).localeCompare(String(b2.at)); });
   }
@@ -1157,6 +1335,17 @@ function runState(spec, light, ctx) {
     var last = out.sessions[out.sessions.length - 1];
     if (!out.member) out.member = last.member;
     if (out.step === null) out.step = last.step;
+    // Fill the newest session from the run-level record where it is silent.
+    if (!last.member) last.member = out.member;
+    if (!last.kernelStart) last.kernelStart = out.kernelStart || out.dispatchedAt || null;
+    if (!last.kernelEnd) last.kernelEnd = out.kernelEnd || null;
+    if (last.minutes === null && last.kernelStart && (last.kernelEnd || last.at)) {
+      var spanMs2 = Date.parse(last.kernelEnd || last.at) - Date.parse(last.kernelStart);
+      if (isFinite(spanMs2) && spanMs2 >= 0) last.minutes = Math.round((spanMs2 / 60000) * 10) / 10;
+    }
+    if (last.exitCode === null && out.exitCode !== undefined) last.exitCode = out.exitCode;
+    if (!out.kernelStart) out.kernelStart = last.kernelStart;
+    if (!out.kernelEnd) out.kernelEnd = last.kernelEnd;
   }
   withBoardExtras(out, spec, sizes);
   applyPhase(out, sup, nowMs);
@@ -1170,10 +1359,11 @@ function applyPhase(out, sup, nowMs) {
     dispatchedAt: out.dispatchedAt, planIncomplete: out.planIncomplete,
     targetSteps: out.targetSteps,
     supPhase: sup ? sup.phase : '', supAt: sup ? sup.at : null,
-    exitCode: out.exitCode, nowMs: nowMs
+    exitCode: out.exitCode, kernelEnd: out.kernelEnd || null, nowMs: nowMs
   });
   out.phase = p.phase;
   out.phaseWhy = p.why;
+  out.reason = p.why;
   out.phaseLabel = PHASE_LABEL[p.phase] || p.phase;
   out.state = p.phase;
   return out;
@@ -1193,9 +1383,9 @@ function jobConfig(spec) {
   var path = spec.jobConfig || 'code/ucf_job.json';
   var cache = CacheService.getScriptCache();
   var hit = cache.get('cfg:' + path);
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var cfg = hfJson(path);
-  if (cfg) { try { cache.put('cfg:' + path, JSON.stringify(cfg), 300); } catch (e) {} }
+  if (cfg) { try { cache.put('cfg:' + path, JSON.stringify(cfg), 300); } catch (e) { logSwallowed('ignored failure', e); } }
   return cfg;
 }
 
@@ -1339,6 +1529,9 @@ function withBoardExtras(out, spec, sizes) {
   out.best = best ? (Math.round(best.top1 * 1000) / 10) + '%' : null;
   out.bestNum = best ? (Math.round(best.top1 * 1000) / 10) : null;
   var plan = runPlan(spec, led.stepsPerEpoch);
+  out.planNone = planNoneOf(spec);
+  out.probe = isProbeSpec(spec);
+  if (out.planNone) { plan.targetSteps = null; plan.epochs = null; }
   out.targetSteps = plan.targetSteps;
   out.epochs = plan.epochs;
   out.stepsPerEpoch = plan.stepsPerEpoch;
@@ -1419,6 +1612,7 @@ function quotaView(runs, ctx) {
     billedFrom: 'the sessions the supervisor watched run, billed into notify/quota.json',
     panelFrom: 'the Quotas panel on the Kaggle account settings page, read in a signed-in browser',
     panelReadAt: kp.at || null,
+    panelStale: !!(kp.at && (nowMs - Date.parse(kp.at)) > 24 * 36e5),
     panelReadAtLocal: atLocal(kp.at || null),
     kaggleListFrom: 'kaggle kernels/list: the kernels on the account and when each one last started',
     kaggleListAsOf: kg.at || null,
@@ -1446,9 +1640,12 @@ function quotaView(runs, ctx) {
     // supervisor's measurement when it has not. The other one is shown beside it.
     var usedH = panelUsed !== null ? panelUsed : (billedMeasured ? gpuH : null);
     var usedFrom = panelUsed !== null ? 'kaggle panel' : (billedMeasured ? 'supervisor billing' : null);
-    var frac = usedH === null ? 0 : usedH / GPU_H_WEEK;
+    var frac = usedH === null ? null : usedH / GPU_H_WEEK;
     var level = 0;
-    for (var w = 0; w < WARN_FRACTIONS.length; w++) if (frac >= WARN_FRACTIONS[w]) level = WARN_FRACTIONS[w];
+    if (frac !== null) for (var w = 0; w < WARN_FRACTIONS.length; w++) if (frac >= WARN_FRACTIONS[w]) level = WARN_FRACTIONS[w];
+    // A panel reading is stale when it is not this week's, or over a day old:
+    // it may still be the best number available, but it must say so.
+    var panelStale = !!(panel && (!panelThisWeek || panelAgeH === null || panelAgeH > 24));
     var mine = [], sessions = [];
     for (var k = 0; k < (runs || []).length; k++) {
       var r = runs[k];
@@ -1457,13 +1654,20 @@ function quotaView(runs, ctx) {
       var ss = r.sessions || [];
       for (var s = 0; s < ss.length; s++) {
         var one = ss[s] || {};
+        var sessMinutes = (one.minutes === undefined || one.minutes === null) ? null : Number(one.minutes);
+        if (sessMinutes === null && one.kernelStart && (one.kernelEnd || one.at)) {
+          var sessSpan = Date.parse(one.kernelEnd || one.at) - Date.parse(one.kernelStart);
+          if (isFinite(sessSpan) && sessSpan >= 0) sessMinutes = Math.round((sessSpan / 60000) * 10) / 10;
+        }
         sessions.push({
           runId: r.runId, title: r.title || r.runId, gpu: r.gpu !== false,
+          memberLabel: user, member: user,
           session: one.session || null, state: one.state || null,
           recordAt: one.at || null, recordAtLocal: atLocal(one.at),
-          minutes: (one.minutes === undefined || one.minutes === null) ? null : Number(one.minutes),
+          minutes: sessMinutes,
           kernelStart: one.kernelStart || null, kernelEnd: one.kernelEnd || null,
-          hours: (one.minutes ? Math.round((Number(one.minutes) / 60) * 100) / 100 : null)
+          // Partial sessions count too: 0 minutes is 0 hours, not unknown.
+          hours: (sessMinutes === null ? null : Math.round((sessMinutes / 60) * 100) / 100)
         });
       }
     }
@@ -1484,13 +1688,14 @@ function quotaView(runs, ctx) {
       usedH: usedH === null ? null : Math.round(usedH * 100) / 100,
       usedFrom: usedFrom,
       hoursTotal: GPU_H_WEEK,
-      hoursLeft: usedH === null ? null : Math.round((GPU_H_WEEK - usedH) * 100) / 100,
+      hoursLeft: usedH === null ? null : Math.max(0, Math.round((GPU_H_WEEK - usedH) * 100) / 100),
       usedPct: usedH === null ? null : Math.round(frac * 1000) / 10,
       level: level,
+      panelStale: panelStale,
       panel: panel ? { usedH: panel.usedH, totalH: panel.totalH, leftH: panel.leftH,
                        raw: panel.raw || null, readAt: panel.readAt || null,
                        readAtLocal: atLocal(panel.readAt || null), ageH: panelAgeH,
-                       thisWeek: panelThisWeek, source: panel.source || null } : null,
+                       thisWeek: panelThisWeek, stale: panelStale, source: panel.source || null } : null,
       panelLastWeek: (panel && !panelThisWeek) ? { usedH: panel.usedH, raw: panel.raw || null,
                        readAt: panel.readAt || null, readAtLocal: atLocal(panel.readAt || null) } : null,
       // the supervisor's own billing, kept separate so a disagreement is visible
@@ -1514,7 +1719,7 @@ function quotaView(runs, ctx) {
       // supervisor's hours used and the row contradicts itself. The billing
       // keeps its own field (billedH) and the difference (gapH).
       gpuH: usedH === null ? null : Math.round(usedH * 10) / 10,
-      pct: Math.round(frac * 1000) / 10,
+      pct: frac === null ? null : Math.round(frac * 1000) / 10,
       warned: rec ? (rec.warned || null) : null,
       countedSince: acct.since || null
     });
@@ -1532,7 +1737,7 @@ var BOARD_RAW = null;
  * a 20 s poll that spends the account's whole 20,000-a-day allowance by itself.
  * So the supervisor leaves a snapshot behind, and a page read inside SNAP_MIN
  * reads that one file instead of thirty. */
-var SNAP_MIN = 3;
+var SNAP_MIN = 11;
 
 /* The run specs that actually exist in the store. The board's Queue a run
  * control lists these and nothing else, so a queued job always names a spec
@@ -1540,7 +1745,7 @@ var SNAP_MIN = 3;
 function specsView() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('specs-view');
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var list = [];
   var seen = {};
   try {
@@ -1551,7 +1756,8 @@ function specsView() {
       var sp = hfJson(path);
       if (!sp || !sp.runId) continue;
       var row = { runId: sp.runId, title: sp.title || null, held: /\.hold$/.test(path),
-        job: sp.job || null, gpu: sp.gpu !== false,
+        job: sp.job || null, gpu: sp.gpu !== false, probe: isProbeSpec(sp),
+        planNone: planNoneOf(sp),
         targetSteps: sp.targetSteps || null, epochs: sp.epochs || null };
       var prev = seen[sp.runId];
       if (!prev) { seen[sp.runId] = row; list.push(row); continue; }
@@ -1561,9 +1767,9 @@ function specsView() {
         seen[sp.runId] = row;
       }
     }
-  } catch (e) {}
+  } catch (e) { logSwallowed('ignored failure', e); }
   list = dedupeSpecs(list);
-  try { cache.put('specs-view', JSON.stringify(list), 300); } catch (e) {}
+  try { cache.put('specs-view', JSON.stringify(list), 300); } catch (e) { logSwallowed('ignored failure', e); }
   return list;
 }
 
@@ -1580,7 +1786,9 @@ function dedupeSpecs(list) {
     if (!prev) { seen[row.runId] = row; out2.push(row); continue; }
     if (score(row) > score(prev)) { out2[out2.indexOf(prev)] = row; seen[row.runId] = row; }
   }
-  return out2;
+  // Held (.hold) specs are not pickable: a run whose only spec is held is
+  // excluded entirely, not offered with a flag the picker might ignore.
+  return out2.filter(function (r) { return r.held !== true; });
 }
 function normalizeBoardPayload(payload) {
   if (!payload || typeof payload !== 'object') return payload;
@@ -1609,22 +1817,22 @@ function boardPayload(raw, ctx) {
 function boardView() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('board-view');
-  if (hit) { try { var j = JSON.parse(hit); if (j && j.runs) return normalizeBoardPayload(j); } catch (e) {} }
+  if (hit) { try { var j = JSON.parse(hit); if (j && j.runs) return normalizeBoardPayload(j); } catch (e) { logSwallowed('ignored failure', e); } }
   var snap = hfJson('health/board.json');
   var snapAge = (snap && snap.at) ? ageMin(snap.at, Date.now()) : null;
   if (snap && snap.payload && snap.payload.runs && snapAge !== null && snapAge <= SNAP_MIN) {
-    try { cache.put('board-view', JSON.stringify(snap.payload), 30); } catch (e) {}
+    try { cache.put('board-view', JSON.stringify(snap.payload), 90); }
+    catch (e) { logSwallowed('board cache put', e); }
     return normalizeBoardPayload(snap.payload);
   }
   var ctx = runContext();
   var raw = listRuns(true, ctx);
   BOARD_RAW = raw;
   var payload = normalizeBoardPayload(boardPayload(raw, ctx));
-  try { cache.put('board-view', JSON.stringify(payload), 30); } catch (e) {}
-  try {
-    hfCommit('health/board.json', JSON.stringify({ at: new Date().toISOString(), payload: payload }),
-      'board snapshot');
-  } catch (e2) {}
+  try { cache.put('board-view', JSON.stringify(payload), 90); }
+  catch (e) { logSwallowed('board cache put', e); }
+  // A board read never writes: the supervisor tick owns health/board.json.
+  // Writing it here made every page poll a store commit.
   return payload;
 }
 
@@ -1725,9 +1933,9 @@ function doctorView(k) {
 function doctorRuns() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('doctor-runs');
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var runs = buildDoctorRuns();
-  try { cache.put('doctor-runs', JSON.stringify(runs), 45); } catch (e) {}
+  try { cache.put('doctor-runs', JSON.stringify(runs), 45); } catch (e) { logSwallowed('ignored failure', e); }
   return runs;
 }
 
@@ -1890,7 +2098,7 @@ function kaggleSessions(nowMs, win) {
       if (r.getResponseCode() !== 200) rec.error = 'HTTP ' + r.getResponseCode();
       else {
         var list = [];
-        try { list = JSON.parse(r.getContentText()); } catch (e) {}
+        try { list = JSON.parse(r.getContentText()); } catch (e) { logSwallowed('ignored failure', e); }
         if (list && list.length !== undefined) {
           var inWin = 0, newest = null;
           for (var k = 0; k < list.length; k++) {
@@ -1909,10 +2117,10 @@ function kaggleSessions(nowMs, win) {
           rec.listed = list.length;
         }
       }
-    } catch (e2) { rec.error = String(e2); }
+    } catch (e2) { logSwallowed('kaggle sessions list', e2); rec.error = 'kaggle list failed'; }
     out2.members[email] = rec;
   }
-  try { hfCommit('notify/kaggle-sessions.json', JSON.stringify(out2), 'kaggle: kernels in this window'); } catch (e3) {}
+  try { hfCommit('notify/kaggle-sessions.json', JSON.stringify(out2), 'kaggle: kernels in this window'); } catch (e3) { logSwallowed('ignored failure', e3); }
   return out2;
 }
 
@@ -1959,13 +2167,14 @@ function mail(subject, body, to) {
   try {
     MailApp.sendEmail({ to: rcpts.join(','), subject: subject, body: body, name: 'teamdash' });
   } catch (err) {
-    return { ok: false, error: String(err), to: rcpts };
+    logSwallowed('mail send', err);
+    return { ok: false, error: 'mail could not be sent', to: rcpts };
   }
   try {
     hfCommit('notify/log/' + Date.now() + '.json',
       JSON.stringify({ at: new Date().toISOString(), to: rcpts, subject: subject }),
       'notify: ' + subject);
-  } catch (e) {}
+  } catch (e) { logSwallowed('ignored failure', e); }
   return { ok: true, to: rcpts };
 }
 
@@ -1973,7 +2182,7 @@ function runKernelUrl(member, runId) {
   var rec = memberToken(member);
   var u = (rec && rec.username) || '';
   var slug = '';
-  try { slug = resolveKernel({ email: member, username: u }, runId); } catch (e) {}
+  try { slug = resolveKernel({ email: member, username: u }, runId); } catch (e) { logSwallowed('ignored failure', e); }
   return 'https://www.kaggle.com/code/' + u + '/' + (slug || ('teamdash-' + runId));
 }
 
@@ -1981,10 +2190,13 @@ function runKernelUrl(member, runId) {
 function markDispatched(runId, member) {
   var prev = hfJson('notify/runs.json') || {};
   var p = prev[runId] || {};
-  prev[runId] = { state: 'dispatched', step: p.step === undefined ? null : p.step,
-                  member: member, at: new Date().toISOString(),
-                  firstSeen: p.firstSeen || new Date().toISOString() };
-  hfCommit('notify/runs.json', JSON.stringify(prev), 'notify: ' + runId + ' dispatched to ' + member);
+  var atIso = new Date().toISOString();
+  prev[runId] = { state: 'dispatched', phase: 'starting',
+                  step: p.step === undefined ? null : p.step,
+                  member: member, at: atIso, dispatchedAt: atIso,
+                  recordAt: p.recordAt || null,
+                  firstSeen: p.firstSeen || atIso, notified: null, pending: null };
+  hfCommit('notify/runs.json', JSON.stringify(prev), 'notify: ' + runId + ' dispatched');
 }
 
 function runMail(run) {
@@ -2073,7 +2285,7 @@ function supervise(triggered, runsIn, opts) {
         hfCommit('notify/quota-archive.json', JSON.stringify({
           windowStart: acct.windowStart || acct.since || null, windowEnd: win.start,
           at: now.toISOString(), members: acct.members }), 'quota: week closed');
-      } catch (e0) {}
+      } catch (e0) { logSwallowed('ignored failure', e0); }
     }
     acct = { since: win.start, windowStart: win.start, windowEnd: win.end, members: {}, runs: {} };
   } else if (!acct.windowStart) {
@@ -2093,8 +2305,28 @@ function supervise(triggered, runsIn, opts) {
     // we can prove ran, so it is not billed to this one.
     if (sessKey && rec0.session && rec0.session !== sessKey) rec0.billedToMs = 0;
     if (sessKey) rec0.session = sessKey;
-    if (st0 !== 'running') { acct.runs[r.runId] = rec0; continue; }
     var seenMs = r.updatedAt ? Date.parse(r.updatedAt) : 0;
+    if (st0 !== 'running') {
+      // Partial session: it ended (or went silent) between ticks. Bill the
+      // stretch its own record proves, once, instead of dropping it because
+      // it is no longer in the running phase when the tick looks.
+      var endMs = (lastSess && lastSess.kernelEnd) ? Date.parse(lastSess.kernelEnd) : seenMs;
+      var fromP = Number(rec0.billedToMs || 0);
+      if (endMs && fromP && endMs > fromP && endMs <= nowMs &&
+          ['paused', 'finished', 'failed', 'not_advancing'].indexOf(st0) >= 0) {
+        var mp = acct.members[r.member] || { gpuH: 0, cpuH: 0 };
+        var secsP = (endMs - fromP) / 1000;
+        if (r.gpu) mp.gpuH = Number(mp.gpuH || 0) + secsP / 3600;
+        else mp.cpuH = Number(mp.cpuH || 0) + secsP / 3600;
+        mp.billed = true;
+        mp.lastBilledAt = now.toISOString();
+        acct.members[r.member] = mp;
+        rec0.billedToMs = endMs;
+        rec0.member = r.member;
+        rec0.gpu = r.gpu !== false;
+      }
+      acct.runs[r.runId] = rec0; continue;
+    }
     if (!seenMs) continue;
     // Bill from where this session was last billed to the last moment its own
     // record proves it was alive. A record that jumped three hours still bills
@@ -2120,7 +2352,7 @@ function supervise(triggered, runsIn, opts) {
     acct.runs[r.runId] = rec0;
   }
   // Kaggle's own list of the account's kernels, refreshed at most hourly.
-  try { kaggleSessions(nowMs, win); } catch (eK) {}
+  try { kaggleSessions(nowMs, win); } catch (eK) { logSwallowed('ignored failure', eK); }
 
   // --- finished / died ------------------------------------------------------
   var prev = hfJson('notify/runs.json') || {};
@@ -2168,12 +2400,21 @@ function supervise(triggered, runsIn, opts) {
                  kaggle: kstate || (p && p.kaggle) || null,
                  step: run.step === undefined ? null : run.step,
                  member: run.member || (p && p.member) || null,
-                 recordAt: run.updatedAt || null,
-                 at: now.toISOString(),
+                 recordAt: run.updatedAt || (p && p.recordAt) || null,
+                 // `at` is when this verdict was observed, not the tick time:
+                 // it only moves when something actually changed, so phaseOf's
+                 // "supervisor newer than record" test stays honest and
+                 // notify/runs.json is not recommitted every tick for nothing.
+                 at: (p && p.at) || now.toISOString(),
                  dispatchedAt: (p && p.dispatchedAt) || (run.dispatchedAt || null),
                  firstSeen: (p && p.firstSeen) || now.toISOString(),
                  notified: notified, pending: pending };
-    if (!p || p.state !== next.state || p.step !== next.step) changed = true;
+    var runChanged = !p || p.state !== next.state || p.phase !== next.phase ||
+      p.step !== next.step || p.member !== next.member ||
+      p.recordAt !== next.recordAt || p.kaggle !== next.kaggle ||
+      p.dispatchedAt !== next.dispatchedAt ||
+      p.notified !== next.notified || p.pending !== next.pending;
+    if (runChanged) { next.at = now.toISOString(); changed = true; }
     prev[run.runId] = next;
   }
 
@@ -2211,7 +2452,7 @@ function supervise(triggered, runsIn, opts) {
   var intel = null;
   try {
     intel = intelligencePass(runs, { nowMs: nowMs, names: accountNames(), sup: prev }, opts);
-  } catch (eI) { intel = { error: String(eI) }; }
+  } catch (eI) { logSwallowed('intelligence pass', eI); intel = { error: GENERIC_ERROR }; }
   hfCommit('health/tick.json', JSON.stringify({ at: now.toISOString(), triggered: !!triggered,
     runs: runs.length, sent: sent, intel: intel }), 'notify: tick');
   // The snapshot a page read will use, built from the rows this pass already
@@ -2221,7 +2462,7 @@ function supervise(triggered, runsIn, opts) {
     hfCommit('health/board.json',
       JSON.stringify({ at: now.toISOString(), payload: boardPayload(runs, snapCtx) }),
       'board snapshot');
-  } catch (e3) {}
+  } catch (e3) { logSwallowed('ignored failure', e3); }
 
   return { ok: true, at: now.toISOString(), checked: runs.length, sent: sent,
            errors: errors, tickInstalled: tickInstalled() };
@@ -2234,7 +2475,7 @@ function tickThrottled(runs) {
     return { ok: true, skipped: 'recent tick' };
   }
   try { return supervise(false, runs); }
-  catch (err) { return { ok: false, error: String(err) }; }
+  catch (err) { logSwallowed('throttled tick', err); return { ok: false, error: GENERIC_ERROR }; }
 }
 
 /** Whether the supervisor is scheduled, and when it last ran.
@@ -2269,7 +2510,8 @@ function installTick() {
     ScriptApp.newTrigger('supervisorTick').timeBased().everyMinutes(TICK_MINUTES).create();
     return { ok: true, created: true, installed: tickInstalled() };
   } catch (err) {
-    return { ok: false, error: 'trigger: ' + err };
+    logSwallowed('tick install', err);
+    return { ok: false, error: 'The supervisor trigger could not be installed.' };
   }
 }
 
@@ -2280,9 +2522,9 @@ function supervisorTick(e) {
   } catch (err) {
     try {
       hfCommit('health/tick-error/' + Date.now() + '.json',
-        JSON.stringify({ at: new Date().toISOString(), error: String(err) }), 'notify: tick failed');
-    } catch (e2) {}
-    return { ok: false, error: String(err) };
+        JSON.stringify({ at: new Date().toISOString(), error: safeErrText(err) }), 'notify: tick failed');
+    } catch (e2) { logSwallowed('tick error record', e2); }
+    return { ok: false, error: GENERIC_ERROR };
   }
 }
 
@@ -2426,6 +2668,7 @@ function joinStatus(email) {
            approved: !!(rec && rec.approved !== false), hasKey: hasKey,
            pending: !!(rec && rec.pending === true),
            rejected: !!(rec && rec.approved === false && rec.rejectedAt),
+           allowlistConfigured: !!joinAllowlist(), joinAllowed: joinAllowed(e),
            probe: (rec && rec.probe) || null };
 }
 
@@ -2443,6 +2686,10 @@ function memberList(email) {
   if (String(email || '').toLowerCase() !== String(owner).toLowerCase()) {
     return { ok: false, error: 'Only the owner can read the member list.' };
   }
+  var cache = CacheService.getScriptCache();
+  var hit = null;
+  try { hit = cache.get('member-list'); } catch (e) { logSwallowed('member-list cache read', e); }
+  if (hit) { try { return JSON.parse(hit); } catch (e2) { logSwallowed('member-list cache parse', e2); } }
   var map = propTokens(), rows = [];
   for (var k in map) {
     if (!map.hasOwnProperty(k)) continue;
@@ -2457,7 +2704,10 @@ function memberList(email) {
       probe: r.probe || null });
   }
   rows.sort(function (a, b) { return String(a.email) < String(b.email) ? -1 : 1; });
-  return { ok: true, build: BUILD, at: new Date().toISOString(), members: rows };
+  var view = { ok: true, build: BUILD, at: new Date().toISOString(), members: rows };
+  try { cache.put('member-list', JSON.stringify(view), 60); }
+  catch (e3) { logSwallowed('member-list cache put', e3); }
+  return view;
 }
 
 /** Belt and braces: nothing that looks like an email or a key leaves here. */
@@ -2492,12 +2742,12 @@ function chatAccounts() {
     var alias = String.fromCharCode(65 + (j % 26)) + (j > 25 ? String(Math.floor(j / 26)) : '');
     map[email] = alias;
     var rec = used[email];
-    var measured = (rec && (rec.gpuH !== undefined || rec.cpuH !== undefined));
+    var measured = !!(rec && (rec.billed === true || Number(rec.gpuH || 0) > 0 || Number(rec.cpuH || 0) > 0));
     var gpuH = measured ? Math.round(Number(rec.gpuH || 0) * 10) / 10 : null;
     list.push({ alias: alias, owner: j === 0, gpuH: gpuH,
       cpuH: measured ? Math.round(Number(rec.cpuH || 0) * 10) / 10 : null,
       measured: !!measured, limitH: GPU_H_WEEK,
-      leftH: (measured && gpuH !== null) ? Math.round((GPU_H_WEEK - gpuH) * 10) / 10 : null,
+      leftH: (measured && gpuH !== null) ? Math.max(0, Math.round((GPU_H_WEEK - gpuH) * 10) / 10) : null,
       since: quota.since || null });
   }
   return { map: map, list: list };
@@ -2656,7 +2906,8 @@ function geminiCall(model, key, body) {
 function geminiText(text) {
   var d;
   try { d = JSON.parse(text); } catch (e) { return { error: 'the model answered in a form I could not read' }; }
-  if (d.error) return { error: String(d.error.message || d.error) };
+  if (d.error) { logSwallowed('gemini error', new Error(safeErrText(d.error.message || d.error)));
+    return { error: 'the model service returned an error' }; }
   var c = (d.candidates || [])[0];
   if (!c) {
     var pf = d.promptFeedback || {};
@@ -2702,7 +2953,8 @@ function chat(q, email, history, dataOverride) {
   var data = dataOverride;
   if (!data) {
     try { data = chatData(); } catch (e) {
-      return { ok: false, error: 'The board data could not be read, so I will not guess: ' + e };
+      logSwallowed('chat board read', e);
+      return { ok: false, error: 'The board data could not be read, so I will not guess.' };
     }
   }
   if (!data.runs || !data.runs.length) {
@@ -2741,7 +2993,7 @@ function chat(q, email, history, dataOverride) {
     if (res.code === 200) {
       var got = geminiText(res.text);
       if (!got.text) { lastErr = got.error; continue; }
-      try { cache.put('chat-model', model, 3600); } catch (e) {}
+      try { cache.put('chat-model', model, 3600); } catch (e) { logSwallowed('ignored failure', e); }
       return { ok: true, answer: got.text, model: model,
         grounded: { runs: data.runs.length, logRuns: ((data.experimentLog || {}).runs || []).length,
                     specs: (data.specs || []).length, at: data.now },
@@ -2934,7 +3186,7 @@ function probeStatus(member) {
   var r = hfFetch(url, { headers: kagAuth(member), muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) return { state: 'unknown', http: r.getResponseCode() };
   var d = {};
-  try { d = JSON.parse(r.getContentText()); } catch (e) {}
+  try { d = JSON.parse(r.getContentText()); } catch (e) { logSwallowed('ignored failure', e); }
   return { state: String(d.status || 'unknown'), started: d.startTime || null,
            ended: d.endTime || null, failure: d.failureMessage || null };
 }
@@ -3085,10 +3337,10 @@ function memberByKaggle(kaggle) {
 function rateFile() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('rate-file');
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var f = hfJson('notify/rate.json') || { members: {} };
   if (!f.members) f.members = {};
-  try { cache.put('rate-file', JSON.stringify(f), 120); } catch (e2) {}
+  try { cache.put('rate-file', JSON.stringify(f), 120); } catch (e2) { logSwallowed('ignored failure', e2); }
   return f;
 }
 
@@ -3136,8 +3388,8 @@ function measureRates(runs, nowMs) {
   }
   if (changed) {
     f.at = new Date(nowMs || Date.now()).toISOString();
-    try { hfCommit('notify/rate.json', JSON.stringify(f), 'rate: steps per minute'); } catch (e) {}
-    try { CacheService.getScriptCache().put('rate-file', JSON.stringify(f), 120); } catch (e2) {}
+    try { hfCommit('notify/rate.json', JSON.stringify(f), 'rate: steps per minute'); } catch (e) { logSwallowed('ignored failure', e); }
+    try { CacheService.getScriptCache().put('rate-file', JSON.stringify(f), 120); } catch (e2) { logSwallowed('ignored failure', e2); }
   }
   return { at: f.at || null, members: f.members };
 }
@@ -3246,8 +3498,9 @@ function gateView(runId) {
 /** One row per account that has a Kaggle token, with every input and its source. */
 function accountFacts(raw, ctx, quotaIn) {
   ctx = ctx || runContext();
-  var q = quotaIn || null;
-  if (!q) { try { q = quotaView(raw || [], ctx); } catch (e) { q = { members: [] }; } }
+  var q = quotaIn || ctx._quota || null;
+  if (!q) { try { q = quotaView(raw || [], ctx); } catch (e) { logSwallowed('quota view', e); q = { members: [] }; } }
+  ctx._quota = q;
   var toks = memberTokens();
   var rate = rateFile();
   /* What each account is holding right now. A dispatched run that has not
@@ -3279,7 +3532,7 @@ function accountFacts(raw, ctx, quotaIn) {
       var em2 = String(s2.member).toLowerCase();
       if (!busy[em2]) busy[em2] = { runId: rid, phase: 'starting', step: null, heartbeatAgeMin: null };
     }
-  } catch (eB) {}
+  } catch (eB) { logSwallowed('ignored failure', eB); }
   var rows = [];
   for (var i = 0; i < toks.length; i++) {
     var em = String(toks[i].email || '').toLowerCase();
@@ -3316,9 +3569,40 @@ function estimateHours(spec, stepsPerMin) {
   return Math.round((t / stepsPerMin / 60) * 10) / 10;
 }
 
-function pickAccounts(spec, raw, ctx) {
+function fastestRate() {
+  var rate = rateFile(), best = null;
+  for (var em in (rate.members || {})) {
+    if (!rate.members.hasOwnProperty(em)) continue;
+    var v = Number(rate.members[em].stepsPerMin || 0);
+    if (v > 0 && (best === null || v > best)) best = v;
+  }
+  return best;
+}
+/** Hours this run needs, from a stated estimate or the fastest measured rate. */
+function longRunNeedH(spec) {
+  var stated = Number((spec && (spec.estimatedHours || spec.expectedHours || spec.needH)) || 0);
+  if (stated > 0) return stated;
+  return estimateHours(spec, fastestRate());
+}
+/** Server guard twin of the picker's rule: long run + unknown hours = block. */
+function quotaUnknownBlock(spec, member) {
+  if (!spec || spec.smoke === true || isProbeSpec(spec) || spec.gpu === false) return null;
+  var needH = longRunNeedH(spec);
+  if (needH === null || needH <= LONG_RUN_H) return null;
+  var q = null;
+  try { q = quotaView([], runContext()); } catch (e) { logSwallowed('quota guard read', e); }
+  var row = null;
+  for (var i = 0; i < ((q && q.members) || []).length; i++) {
+    if (String(q.members[i].kaggle || '').toLowerCase() ===
+        String((member && member.username) || '').toLowerCase()) { row = q.members[i]; break; }
+  }
+  if (row && row.hoursLeft !== null && row.hoursLeft !== undefined) return null;
+  return { needH: needH, hoursLeft: null, account: (member && member.username) || null };
+}
+
+function pickAccounts(spec, raw, ctx, quotaIn, factsIn) {
   ctx = ctx || runContext();
-  var facts = accountFacts(raw, ctx);
+  var facts = factsIn || accountFacts(raw, ctx, quotaIn);
   var fastest = null;
   for (var i = 0; i < facts.length; i++) {
     var f0 = facts[i];
@@ -3362,6 +3646,11 @@ function pickAccounts(spec, raw, ctx) {
       why.push('nothing is running on it');
     }
     // headroom against this run
+    if ((c.hoursLeft === null || c.hoursLeft === undefined) &&
+        needH !== null && needH > LONG_RUN_H) {
+      blockers.push('its GPU hours left are unknown and this is a long run (about ' +
+        needH + ' h), so it is not eligible until the Quotas panel is read');
+    }
     if (c.hoursLeft !== null && c.hoursLeft !== undefined) {
       if (c.hoursLeft <= 0) blockers.push('no GPU hours left this week');
       else if (needH !== null && c.hoursLeft < needH) {
@@ -3430,15 +3719,24 @@ function withoutEmails(pick) {
  * otherwise.
  * ------------------------------------------------------------------------- */
 
+var QUEUE_MEMO = null;
 function queueFile() {
+  // One read per execution: queueView/scheduler/entryBlocker all ask, and
+  // each used to re-fetch the same file. queuePut refreshes the memo.
+  if (QUEUE_MEMO) return QUEUE_MEMO;
   var q = hfJson('queue/queue.json') || {};
   if (!q.entries) q.entries = [];
+  QUEUE_MEMO = q;
   return q;
 }
 
 function queuePut(q, summary) {
   q.updatedAt = riNow();
-  try { hfCommit('queue/queue.json', JSON.stringify(q), summary || 'queue'); } catch (e) {}
+  QUEUE_MEMO = q;
+  try { hfCommit('queue/queue.json', JSON.stringify(q), summary || 'queue'); }
+  catch (e) { logSwallowed('queue write', e); }
+  try { CacheService.getScriptCache().remove('board-view'); }
+  catch (e2) { logSwallowed('board cache drop', e2); }
   return q;
 }
 
@@ -3446,7 +3744,7 @@ function queueLogAdd(rec) {
   var f = hfJson('queue/log.json') || { entries: [] };
   if (!f.entries) f.entries = [];
   f.entries = f.entries.concat([rec]).slice(-40);
-  try { hfCommit('queue/log.json', JSON.stringify(f), 'queue: log'); } catch (e) {}
+  try { hfCommit('queue/log.json', JSON.stringify(f), 'queue: log'); } catch (e) { logSwallowed('ignored failure', e); }
 }
 
 function queueOrder(entries) {
@@ -3517,12 +3815,12 @@ function queueCancel(id, email) {
 }
 
 /** Why a waiting entry has not started, in the page's own words. */
-function entryBlocker(entry, facts, nowMs) {
+function entryBlocker(entry, facts, nowMs, raw, ctx, quotaIn) {
   var spec = runSpec(entry.runId);
   if (!spec) return 'the run spec is no longer in the store';
   var gate = smokeGate(spec);
   if (gate.state !== 'pass') return 'smoke gate: ' + gate.why;
-  var pick = pickAccounts(spec, null, null);
+  var pick = pickAccounts(spec, raw || null, ctx || null, quotaIn || null, facts || null);
   var choice = null;
   if (entry.want && entry.want !== 'auto') {
     for (var i = 0; i < pick.candidates.length; i++) {
@@ -3571,8 +3869,9 @@ function queueView(raw, ctx, nowMs, quotaIn, opts) {
     if (e.state === 'waiting') {
       row.ready = null;
       if (opts.deep === true && list.length < 4) {
-        try { row.waitingWhy = entryBlocker(e, facts, now) || null; }
-        catch (err) { row.waitingWhy = 'could not be checked: ' + err; }
+        try { row.waitingWhy = entryBlocker(e, facts, now, raw, ctx, quotaIn) || null; }
+        catch (err) { logSwallowed('queue entry check', err);
+          row.waitingWhy = 'could not be checked right now'; }
         row.ready = !row.waitingWhy;
       }
     }
@@ -3641,7 +3940,7 @@ function schedulerPass(raw, ctx, opts) {
     var res = null;
     try { res = dispatch(e.runId, choice.email || null, null, supKeyValue(), null,
                          { queue: true, system: true, memberKaggle: choice.kaggle }); }
-    catch (err) { res = { ok: false, error: String(err) }; }
+    catch (err) { logSwallowed('dispatch attempt', err); res = { ok: false, error: GENERIC_ERROR }; }
     if (!res || !res.ok) {
       e.lastWhy = 'the start failed: ' + ((res && res.error) || 'no answer from Kaggle');
       blocked.push({ id: e.id, runId: e.runId, why: e.lastWhy });
@@ -3701,7 +4000,7 @@ function autoSettingsPut(s, email) {
     return { ok: false, error: 'maxPerDay must be between 0 and 10' };
   }
   try { hfCommit('settings/autoresume.json', JSON.stringify(next), 'settings: auto-resume ' + next.mode); }
-  catch (e) { return { ok: false, error: 'could not save: ' + e }; }
+  catch (e) { logSwallowed('auto-resume settings save', e); return { ok: false, error: 'could not save the setting' }; }
   return { ok: true, settings: next };
 }
 
@@ -3782,7 +4081,7 @@ function autoResumePass(raw, ctx, opts) {
     var res = null;
     try { res = dispatch(run.runId, ch.email || null, null, supKeyValue(), null,
                          { resume: true, system: true, memberKaggle: ch.kaggle }); }
-    catch (err) { res = { ok: false, error: String(err) }; }
+    catch (err) { logSwallowed('dispatch attempt', err); res = { ok: false, error: GENERIC_ERROR }; }
     var row = state.runs[run.runId] || { attempts: 0, day: day };
     if (row.day !== day) { row.attempts = 0; row.day = day; }
     row.attempts = Number(row.attempts || 0) + 1;
@@ -3796,7 +4095,7 @@ function autoResumePass(raw, ctx, opts) {
     break;   // one restart per tick
   }
   if (changed) {
-    try { hfCommit('notify/autoresume.json', JSON.stringify(state), 'resume: attempt recorded'); } catch (e) {}
+    try { hfCommit('notify/autoresume.json', JSON.stringify(state), 'resume: attempt recorded'); } catch (e) { logSwallowed('ignored failure', e); }
   }
   return out2;
 }
@@ -3806,10 +4105,10 @@ function intelligencePass(runs, ctx, opts) {
   opts = opts || {};
   var out2 = { at: riNow() };
   try { out2.rates = measureRates(runs, ctx && ctx.nowMs ? ctx.nowMs : Date.now()); }
-  catch (e) { out2.rates = { error: String(e) }; }
+  catch (e) { logSwallowed('rate measurement', e); out2.rates = { error: GENERIC_ERROR }; }
   try { out2.queue = schedulerPass(runs, ctx, opts); }
-  catch (e2) { out2.queue = { error: String(e2) }; }
+  catch (e2) { logSwallowed('scheduler pass', e2); out2.queue = { error: GENERIC_ERROR }; }
   try { out2.resume = autoResumePass(runs, ctx, opts); }
-  catch (e3) { out2.resume = { error: String(e3) }; }
+  catch (e3) { logSwallowed('auto-resume pass', e3); out2.resume = { error: GENERIC_ERROR }; }
   return out2;
 }
