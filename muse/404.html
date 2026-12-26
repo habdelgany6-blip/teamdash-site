@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>404 · Teamdash</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -25,7 +25,7 @@
 <script>
 (function () {
   var lang = "en";
-  try { lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en"; } catch (e) {}
+  try { lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en"; var th = localStorage.getItem("teamdash-theme"); if (th === "light") { document.documentElement.dataset.theme = "light"; document.documentElement.style.colorScheme = "light"; } } catch (e) {}
   var btn = document.getElementById("nf-lang");
   function apply(next) {
     lang = next;
