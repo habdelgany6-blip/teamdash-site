@@ -1,0 +1,25 @@
+const fs = require("fs"), assert = require("assert"), path = require("path");
+const root = path.join(__dirname, "..");
+const ep = fs.readFileSync(path.join(root, "backend/endpoint.gs"), "utf8");
+const rules = fs.readFileSync(path.join(root, "backend/firestore.rules"), "utf8");
+const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("ok -", m); };
+ok(ep.includes("+probefirst") && ep.includes("+hardened"), "build markers");
+ok(!ep.includes("Endpoint error: ' + err"), "no internal error leak");
+ok(!ep.includes("tokenPrefix") && !ep.includes("prefix: diag"), "no token prefix stored/returned");
+ok(!ep.includes("'onboard ok: ' + email"), "no email in onboard commit summary");
+ok(ep.includes("function secretEq"), "constant-time secret compare");
+ok(!/String\(body\.sup\)\.trim\(\) ===/.test(ep), "supervisor key not plain compared");
+ok(ep.includes("rawBody.length > 65536"), "request size cap");
+ok(ep.includes("body.history.slice(-8)"), "chat history capped");
+ok(ep.includes("memberLabel: member.username"), "dispatch returns label not email");
+for (const a of ["supervise","tickinstall","selftest","queueadd","queuecancel","autoresume"])
+  ok(new RegExp("action === '" + a + "'[\\s\\S]{0,200}isOwnerEmail").test(ep), a + " owner-only");
+ok(rules.includes("tokenOnFile == false"), "rules: self-create pending only");
+ok(rules.includes("email_verified == true"), "rules: verified email");
+ok(rules.includes("request.resource.data.email.lower() == request.auth.token.email.lower()"), "rules: email bound to auth");
+ok(rules.includes("match /{document=**}"), "rules: default deny");
+ok(!/(KGAT_[A-Za-z0-9]{10,}|hf_[A-Za-z0-9]{10,})/.test(ep + app), "no Kaggle/HF secrets hardcoded (Firebase web apiKey is public config)");
+ok(app.includes("visibilityState"), "frontend polling pauses when hidden");
+ok(app.includes("replaceState"), "doctor key removed from address bar");
+console.log(n + " tests passed");
