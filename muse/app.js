@@ -30,7 +30,7 @@ const STR = {
     noStep: "no step recorded", planUnknown: "plan unknown", missing: "missing",
     stale: "STALE", lastMoved: "Last moved", supervisorSeen: "Supervisor last seen",
     readAt: "Read", source: "Source", used: "used", left: "left", reset: "Reset",
-    free: "Free", busy: "Busy", runningNow: "Running now", account: "Account",
+    free: "Free", busy: "Busy", runningNow: "Running now", lastKnown: "Last known", account: "Account",
     searchRuns: "Search runs", all: "All", sortNewest: "Newest", sortBest: "Best", sortName: "Name",
     noRuns: "No runs", noMatch: "No matches", clearFilter: "All accounts",
     step: "Step", best: "Best", bestStep: "Best step", sessions: "Sessions", history: "History",
@@ -102,7 +102,7 @@ const STR = {
     noStep: "لا خطوة مسجلة", planUnknown: "الخطة غير معروفة", missing: "مفقود",
     stale: "قديمة", lastMoved: "آخر حركة", supervisorSeen: "المشرف آخر مرة",
     readAt: "قُرئ", source: "المصدر", used: "مستخدم", left: "متبقي", reset: "التجديد",
-    free: "فاضي", busy: "مشغول", runningNow: "شغال دلوقتي", account: "الحساب",
+    free: "فاضي", busy: "مشغول", runningNow: "شغال دلوقتي", lastKnown: "آخر حالة معروفة", account: "الحساب",
     searchRuns: "ابحث في التشغيلات", all: "الكل", sortNewest: "الأحدث", sortBest: "الأفضل", sortName: "الاسم",
     noRuns: "لا تشغيلات", noMatch: "لا نتائج", clearFilter: "كل الحسابات",
     step: "الخطوة", best: "الأفضل", bestStep: "أفضل خطوة", sessions: "الجلسات", history: "السجل",
@@ -647,6 +647,31 @@ function accountLabel(value) {
   if (raw.toLowerCase() === "team account") return t("teamAccount");
   return raw;
 }
+function realAccount() {
+  for (let i = 0; i < arguments.length; i++) {
+    const raw = String(arguments[i] == null ? "" : arguments[i]).trim();
+    if (raw && !/^(unassigned|unknown|غير مُسند|غير معروف)$/i.test(raw)) return raw;
+  }
+  return "";
+}
+function sessionAccount(run, session) {
+  const r = run || {}, s = session || {};
+  const direct = realAccount(s.memberLabel, s.member, s.account, s.kaggle, s.memberId,
+    r.memberLabel, r.member, r.account, r.kaggle, r.memberId);
+  if (direct) return direct;
+  const matches = new Set();
+  quotaMembers().forEach((m) => {
+    if (!m || !m.kaggle) return;
+    if (m.running && r.runId && m.running.runId === r.runId) matches.add(m.kaggle);
+    (m.sessions || []).forEach((one) => {
+      if (!one || !r.runId || one.runId !== r.runId) return;
+      const sameSession = s.session && one.session && String(s.session) === String(one.session);
+      const sameTime = s.at && (one.recordAt || one.at) && String(s.at) === String(one.recordAt || one.at);
+      if (sameSession || sameTime) matches.add(m.kaggle);
+    });
+  });
+  return matches.size === 1 ? Array.from(matches)[0] : "";
+}
 function sourceText(value) {
   const raw = String(value == null ? "" : value).trim();
   if (!raw) return t("unknown");
@@ -763,20 +788,34 @@ function quotaRing(m, prominent) {
     <div class="quota-ring-center"><strong class="num">${esc(center)}</strong><span>${esc(label)}</span></div>
   </div>`;
 }
+function quotaReading(m) {
+  const hasPanelReading = !!(m && m.panel && (m.panel.readAt || m.panel.readAtLocal));
+  const readAgeMin = hasPanelReading ? liveAgeMin(m.panel.readAt, null, state.board && state.board.at) : null;
+  const stale = !hasPanelReading || (isNum(readAgeMin) && readAgeMin > 60);
+  const suffix = stale ? " · " + t("asOf") + " " + (isNum(readAgeMin) ? ageText(readAgeMin) + " " + t("ago") : t("notRecorded")) : "";
+  return { hasPanelReading, readAgeMin, stale, suffix };
+}
+function runningStateText(m) {
+  const reading = quotaReading(m);
+  const value = m && m.running ? repairTitle(m.running.title || m.running.runId) : t("free");
+  return (reading.stale ? t("lastKnown") + ": " : "") + value + reading.suffix;
+}
 function quotaCard(m, prominent) {
   const quota = state.board.quota || {};
   const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
   const reset = quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown");
-  const hasPanelReading = !!(m.panel && (m.panel.readAt || m.panel.readAtLocal));
+  const reading = quotaReading(m);
+  const hasPanelReading = reading.hasPanelReading;
   const readAt = hasPanelReading ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded");
-  const readAgeMin = hasPanelReading ? liveAgeMin(m.panel.readAt, null, state.board && state.board.at) : null;
-  const staleReading = !hasPanelReading || (isNum(readAgeMin) && readAgeMin > 60);
-  const staleSuffix = staleReading ? " · " + t("asOf") + " " + (isNum(readAgeMin) ? ageText(readAgeMin) + " " + t("ago") : t("notRecorded")) : "";
+  const staleReading = reading.stale;
+  const staleSuffix = reading.suffix;
   const running = m.running ? `${esc(repairTitle(m.running.title || m.running.runId))} · ${esc(t("step"))} ${isNum(m.running.step) ? fmtNum(m.running.step, 0) : esc(t("noStep"))}${esc(staleSuffix)}` : esc(t("free") + staleSuffix);
+  const runningLabel = staleReading ? t("lastKnown") : t("runningNow");
+  const chipText = (staleReading ? t("lastKnown") + ": " : "") + (m.running ? t("busy") : t("free")) + staleSuffix;
   const measured = isNum(m.usedH);
   const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
   return `<div class="card quota-card${prominent ? " quota-prominent" : ""}">
-    <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : staleReading ? "paused" : "done"}">${esc((m.running ? t("busy") : t("free")) + staleSuffix)}</span></div>
+    <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : staleReading ? "paused" : "done"}">${esc(chipText)}</span></div>
     <div class="quota-layout">
       ${quotaRing(m, prominent)}
       <div class="quota-stats">
@@ -787,7 +826,7 @@ function quotaCard(m, prominent) {
           <div class="card"><div class="k">${esc(t("reset"))}</div><div class="v">${esc(reset)}</div></div>
         </div>
         <div class="meta"><span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
-        <div class="meta"><span>${esc(t("runningNow"))}: ${running}</span>
+        <div class="meta"><span>${esc(runningLabel)}: ${running}</span>
         ${isNum(m.billedH) ? `<span>${esc(t("billed"))}: ${fmtNum(m.billedH)} ${esc(t("hours"))}</span>` : ""}
         ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}</div>
       </div>
@@ -873,7 +912,7 @@ function stopHtml(run) {
 function runDetailHtml(run) {
   if (!run) return "";
   if (state.openRunId && run.runId !== state.openRunId) return `<section class="card" id="run-detail">${bannerHtml("info", t("loading"))}</section>`;
-  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(s.memberLabel || s.member || s.account || s.kaggle || run.memberLabel || run.member || run.account || run.kaggle))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
+  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(sessionAccount(run, s)))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
   const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? fmtNum(h.top1 * 100, 2) + "%" : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? fmtNum(h.top5 * 100, 2) + "%" : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
   return `<section class="card" id="run-detail">
     <div class="row"><h2 class="grow" style="margin:0">${esc(run.title || run.runId)}</h2><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
@@ -1097,7 +1136,7 @@ function opsHtml() {
   const runs = state.board.runs || [];
   const needs = runs.filter((r) => ["failed", "not_advancing", "paused"].includes(r.phase));
   const events = [];
-  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, session: s.session, state: s.state, step: s.step, at: s.at, member: s.memberLabel || s.member || s.account || s.kaggle || r.memberLabel || r.member || r.account || r.kaggle })));
+  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, session: s.session, state: s.state, step: s.step, at: s.at, member: sessionAccount(r, s) })));
   events.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const memberByKaggle = {};
   (state.members || []).forEach((m) => { if (m.kaggle) memberByKaggle[m.kaggle] = m; });
@@ -1105,7 +1144,7 @@ function opsHtml() {
     const rec = memberByKaggle[m.kaggle] || {};
     return `<tr><td>${esc(m.kaggle)}</td><td class="num">${isNum(m.usedH) ? fmtNum(m.usedH) + " / " + fmtNum(m.hoursTotal || state.board.quota.limitH, 0) + " " + esc(t("hours")) : esc(t("notCounted"))}</td>
     <td class="num">${isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</td>
-    <td>${esc(m.running ? (m.running.title || m.running.runId) : t("free"))}</td>
+    <td>${esc(runningStateText(m))}</td>
     <td>${rec.hasKey == null ? esc(t("unknown")) : esc(rec.hasKey ? t("yes") : t("no"))}</td>
     <td>${esc(sourceText(m.usedFrom))} · ${esc(m.panel ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded"))}</td></tr>`;
   }).join("");
@@ -1115,7 +1154,7 @@ function opsHtml() {
   <h2>${esc(t("needsYou"))}</h2>
   ${needs.length ? needs.map(runRow).join("") : `<div class="card">${esc(t("unknown"))}</div>`}
   <h2>${esc(t("accounts"))}</h2>
-  <div class="tablewrap"><table><thead><tr><th>${esc(t("account"))}</th><th>${esc(t("used"))}</th><th>${esc(t("left"))}</th><th>${esc(t("runningNow"))}</th><th>${esc(t("tokenOnFile"))}</th><th>${esc(t("source"))}</th></tr></thead><tbody>${accountRows}</tbody></table></div>
+  <div class="tablewrap"><table><thead><tr><th>${esc(t("account"))}</th><th>${esc(t("used"))}</th><th>${esc(t("left"))}</th><th>${esc(quotaMembers().some((m) => quotaReading(m).stale) ? t("lastKnown") : t("runningNow"))}</th><th>${esc(t("tokenOnFile"))}</th><th>${esc(t("source"))}</th></tr></thead><tbody>${accountRows}</tbody></table></div>
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
   <h2>${esc(t("events"))}</h2>
   ${events.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>
@@ -1241,7 +1280,7 @@ function membersHtml() {
       ${q ? `<div class="meta">${isNum(q.usedH) ? `<span>GPU: ${fmtNum(q.usedH) + " " + esc(t("hours")) + " " + esc(t("used"))}</span>
       <span>${isNum(q.hoursLeft) ? fmtNum(q.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("unknown"))}</span>` : ""}
       <span>${esc(t("reset"))}: ${esc(quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown"))}</span>
-      <span>${esc(q.running ? t("busy") : t("free"))}</span>
+      <span>${esc((quotaReading(q).stale ? t("lastKnown") + ": " : "") + (q.running ? t("busy") : t("free")) + quotaReading(q).suffix)}</span>
       <span>${esc(t("source"))}: ${esc(sourceText(q.usedFrom))}</span>
       <span>${esc(t("lastRead"))}: ${esc(q.panel && (q.panel.readAt || q.panel.readAtLocal) ? fmtLocal(q.panel.readAt, q.panel.readAtLocal) : t("notRecorded"))}</span></div>
       <div class="member-quota">${quotaRing(q, "compact")}${isNum(q.usedPct) || isNum(q.usedH) ? `<div class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}"><i style="width:${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%"></i></div>` : ""}</div>`
