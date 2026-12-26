@@ -47,6 +47,8 @@ const STR = {
     boardFailed: "The board could not be read.", lastGood: "Showing the last good reading from",
     neverRead: "Nothing read yet.", supervisorSeen: "Supervisor last seen", dataAge: "Newest run record",
     stale: "STALE", readAt: "Read", ago: "ago", min: "min", h: "h", d: "d",
+    provFresh: "fresh", provStale: "stale", provTap: "Where this comes from",
+    provBoard: "board payload", provTick: "supervisor tick", provDaily: "a daily panel reading",
     quota: "GPU quota", quotaWarn: "Quota warning", of: "of", left: "left", used: "used",
     reset: "Reset", resetIn: "resets in", notCounted: "not counted", notMeasuredWhy: "no reading for this account this week",
     source: "Source", panelReadAt: "Panel read", panelWeek: "Kaggle Quotas panel", billed: "Supervisor billed",
@@ -165,6 +167,8 @@ const STR = {
     boardFailed: "تعذر قراءة اللوحة.", lastGood: "آخر قراءة سليمة من",
     neverRead: "لم تُقرأ بعد.", supervisorSeen: "آخر ظهور للمشرف", dataAge: "أحدث سجل تشغيل",
     stale: "قديم", readAt: "قراءة", ago: "منذ", min: "دقيقة", minFew: "دقائق", h: "ساعة", hFew: "ساعات", d: "يوم", dFew: "أيام",
+    provFresh: "حديث", provStale: "قديم", provTap: "من أين جاءت",
+    provBoard: "بيانات اللوحة", provTick: "نبضة المشرف", provDaily: "قراءة لوحة يومية",
     quota: "حصة GPU", quotaWarn: "تحذير الحصة", of: "من", left: "متبقية", used: "مستخدمة",
     reset: "التصفير", resetIn: "تصفر بعد", notCounted: "غير محسوبة", notMeasuredWhy: "لا توجد قراءة لهذا الحساب هذا الأسبوع",
     source: "المصدر", panelReadAt: "قراءة اللوحة", panelWeek: "لوحة حصص Kaggle", billed: "محسوبة بالمشرف",
@@ -872,9 +876,13 @@ function quotaNumbers(m) {
   const left = isNum(m.hoursLeft) ? num(m.hoursLeft, 2) : esc(t("unknown"));
   const total = isNum(m.limitH) ? num(m.limitH, 0) : (state.board && state.board.quota && isNum(state.board.quota.limitH) ? num(state.board.quota.limitH, 0) : esc(t("unknown")));
   const source = m.usedFrom ? esc(m.usedFrom) : esc(t("notRecorded"));
+  const ageH = m.panel && isNum(m.panel.ageH) ? m.panel.ageH : null;
+  const prov = provState(quotaSourceTime(m), ageH, "h");
+  const detail = esc(t("source")) + ": " + source + " · " + esc(t("readAt")) + ": " + quotaSourceTime(m) +
+    (isNum(ageH) ? " · " + esc(t("readingOld")) + " " + num(ageH, 1) + " " + esc(t("h"))
+      : (/panel/i.test(String(m.usedFrom || "")) ? " · " + esc(t("provDaily")) : ""));
   return '<div class="quota-line">' + used + " " + esc(t("h")) + " " + esc(t("used")) + " · " + left + " " + esc(t("h")) + " " + esc(t("left")) + " " + esc(t("of")) + " " + total + "</div>" +
-    '<div class="small muted">' + esc(t("source")) + ": " + source + " · " + esc(t("readAt")) + ": " + quotaSourceTime(m) +
-    (m.panel && isNum(m.panel.ageH) && m.panel.ageH >= 1 ? " · " + esc(t("readingOld")) + " " + num(m.panel.ageH, 1) + " " + esc(t("h")) : "") + "</div>";
+    '<div class="prov-row">' + provBadgeHtml("quota:" + (m.kaggle || ""), prov, detail) + "</div>";
 }
 
 function quotaExtras(m) {
@@ -932,6 +940,26 @@ function memberRowFor(kaggle) {
   return null;
 }
 
+// ---- provenance ----
+// The badge state comes only from the payload: its own read time, and the age it
+// reports for that reading. It is never computed from the browser's clock, and a
+// reading with no age behind it is "unknown", never "fresh".
+const PROV_FRESH_MIN = 20; // spec 8.7: STALE when nothing has moved for 20 minutes or more
+const PROV_FRESH_H = 24; // a Kaggle panel reading is a daily snapshot
+
+function provState(readLabel, ageValue, unit) {
+  if (!has(readLabel)) return "unknown";
+  if (!isNum(ageValue)) return "unknown";
+  const limit = unit === "h" ? PROV_FRESH_H : PROV_FRESH_MIN;
+  return ageValue >= limit ? "stale" : "fresh";
+}
+
+function provBadgeHtml(id, provValue, detailHtml) {
+  const label = provValue === "fresh" ? t("provFresh") : provValue === "stale" ? t("provStale") : t("unknown");
+  return '<button type="button" class="prov-badge prov-' + provValue + '" data-act="prov-toggle" data-prov="' + esc(id) + '" aria-expanded="false" title="' + esc(t("provTap")) + '">' + esc(label) + "</button>" +
+    '<div class="prov-detail" data-prov-detail="' + esc(id) + '" hidden>' + detailHtml + "</div>";
+}
+
 function freshnessHtml() {
   const board = state.board;
   const supervisor = (board && board.supervisor) || {};
@@ -940,20 +968,23 @@ function freshnessHtml() {
   runs.forEach((r) => {
     if (isNum(r.heartbeatAgeMin) && (newest === null || r.heartbeatAgeMin < newest)) newest = r.heartbeatAgeMin;
   });
-  const stale = isNum(newest) && newest >= 20;
   const tick = supervisor.lastTickAgeMin;
+  const readLabel = board && board.at ? stamp(board.at) : "";
+  const prov = provState(readLabel, newest, "min");
+  const detail = esc(t("source")) + ": " + esc(t("provBoard")) + " · " + esc(t("readAt")) + ": " + (readLabel || esc(t("notRecorded"))) +
+    " · " + esc(t("dataAge")) + ": " + ageText(newest) +
+    " · " + esc(t("provTick")) + ": " + ageText(tick);
   return '<section class="freshness card">' +
     '<div class="fresh-row">' +
     '<span class="fresh-label">' + esc(t("supervisorSeen")) + "</span>" +
     '<span class="fresh-value">' + (supervisor.lastTickLocal ? L(supervisor.lastTickLocal) : stamp(supervisor.lastTickAt)) + "</span>" +
     '<span class="muted">' + ageText(tick) + "</span>" +
+    provBadgeHtml("board", prov, detail) +
     "</div>" +
     '<div class="fresh-row">' +
     '<span class="fresh-label">' + esc(t("dataAge")) + "</span>" +
     '<span class="fresh-value">' + ageText(newest) + "</span>" +
-    (stale ? '<span class="chip chip-stalled">' + esc(t("stale")) + "</span>" : "") +
     "</div>" +
-    '<div class="fresh-row small muted"><span>' + esc(t("readAt")) + ": " + boardReadLabel() + "</span></div>" +
     (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + boardReadLabel() + "</div>" : "") +
     "</section>";
 }
@@ -2204,6 +2235,16 @@ function onClick(event) {
   const target = event.target.closest("[data-act]");
   if (!target) return;
   const act = target.getAttribute("data-act");
+  if (act === "prov-toggle") {
+    const id = target.getAttribute("data-prov");
+    const detail = document.querySelector('[data-prov-detail="' + id + '"]');
+    if (!detail) return;
+    const willOpen = detail.hasAttribute("hidden");
+    if (willOpen) detail.removeAttribute("hidden"); else detail.setAttribute("hidden", "");
+    target.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    target.classList.toggle("is-open", willOpen);
+    return;
+  }
   if (act === "more") { state.moreOpen = !state.moreOpen; render(); return; }
   if (act === "lang") { setLang(state.lang === "ar" ? "en" : "ar"); return; }
   if (act === "sign-in") { signIn(); return; }
