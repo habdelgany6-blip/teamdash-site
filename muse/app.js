@@ -1,5 +1,10 @@
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbyeDFFy-dilkmLr84eYwLGXm3bsPiBwImy-rHWX2UtjlKfYQf9CwIrmfq51eesCyB8q/exec";
-const LOG_URL = "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json";
+const LOG_URLS = [
+  "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/log.json",
+  "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json",
+  "./log.json"
+];
+const ARM_MS = 10000;
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -31,7 +36,7 @@ const STR = {
     step: "Step", best: "Best", bestStep: "Best step", sessions: "Sessions", history: "History",
     epoch: "Epoch", trainLoss: "Train loss", valLoss: "Val loss", top1: "Top-1", top5: "Top-5",
     state: "State", started: "Started", minutes: "Minutes", resumed: "Resumed", yes: "Yes", no: "No",
-    runSmoke: "Smoke · 100", pickRun: "Run", checkNow: "Check",
+    runSmoke: "Smoke · 100", tapAgainSmoke: "Tap again to run smoke", pickRun: "Run", checkNow: "Check",
     gate: "Smoke gate", needHours: "Estimated length", hours: "h", recommended: "Recommended",
     startAnyway: "Start anyway", startOn: "Start on",
     tapAgainStart: "Tap again to start", starting: "Starting", startedOk: "Started",
@@ -103,7 +108,7 @@ const STR = {
     step: "الخطوة", best: "الأفضل", bestStep: "أفضل خطوة", sessions: "الجلسات", history: "السجل",
     epoch: "العصر", trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "Top-1", top5: "Top-5",
     state: "الحالة", started: "بدأ", minutes: "دقائق", resumed: "استُؤنف", yes: "نعم", no: "لا",
-    runSmoke: "اختبار · 100", pickRun: "التشغيلة", checkNow: "افحص",
+    runSmoke: "اختبار · 100", tapAgainSmoke: "اضغط تاني لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "افحص",
     gate: "بوابة الاختبار", needHours: "المدة التقديرية", hours: "ساعة", recommended: "موصى به",
     startAnyway: "ابدأ على أي حال", startOn: "ابدأ على",
     tapAgainStart: "اضغط تاني للبدء", starting: "جاري البدء", startedOk: "بدأ",
@@ -164,17 +169,63 @@ const state = {
   isOwner: null, board: null, boardReadAt: null, boardError: "", boardLoading: false,
   members: null, membersReadAt: null, membersError: "",
   screen: "board", search: "", chip: "all", sort: "newest", accountFilter: "",
-  openRunId: "", runDetail: null, runDetailError: "", runLoading: false,
+  openRunId: "", runDetail: null, runDetailError: "", runLoading: false, runDetailToken: 0,
   startRunId: "", pick: null, pickError: "", pickLoading: false, chosenAccount: "",
-  override: false, startArmed: false, startBusy: false, startResult: "", startError: "",
+  override: false, startArmed: false, startArmedTimer: null, startBusy: false, startResult: "", startError: "", smokeArmed: "", smokeArmedTimer: null, smokeBusy: false,
   queueForm: { runId: "", want: "auto", priority: "normal", deadline: "", note: "", startAnytime: false },
-  queueArmed: false, queueBusy: false, queueMsg: "", queueError: "",
+  queueArmed: false, queueArmedTimer: null, queueBusy: false, queueMsg: "", queueError: "",
   resume: null, resumeError: "", resumeMsg: "",
   doctorLink: null, doctorLinkError: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorKey: "", doctorKeyShown: false,
   log: null, logError: "", logLoading: false, logTried: false, compareIds: [],
   chat: [], chatBusy: false, chatError: "", toast: ""
 };
 function t(key) { return STR[state.lang][key] || STR.en[key] || key; }
+function disarmStart() {
+  state.startArmed = false;
+  if (state.startArmedTimer) { clearTimeout(state.startArmedTimer); state.startArmedTimer = null; }
+}
+function armStart() {
+  disarmStart();
+  state.startArmed = true;
+  state.startArmedTimer = setTimeout(() => { state.startArmed = false; state.startArmedTimer = null; render(); }, ARM_MS);
+}
+function disarmSmoke() {
+  state.smokeArmed = "";
+  if (state.smokeArmedTimer) { clearTimeout(state.smokeArmedTimer); state.smokeArmedTimer = null; }
+}
+function armSmoke(runId) {
+  disarmSmoke();
+  state.smokeArmed = runId;
+  state.smokeArmedTimer = setTimeout(() => { state.smokeArmed = ""; state.smokeArmedTimer = null; render(); }, ARM_MS);
+}
+function disarmQueue() {
+  state.queueArmed = false;
+  if (state.queueArmedTimer) { clearTimeout(state.queueArmedTimer); state.queueArmedTimer = null; }
+}
+function armQueue() {
+  disarmQueue();
+  state.queueArmed = true;
+  state.queueArmedTimer = setTimeout(() => { state.queueArmed = false; state.queueArmedTimer = null; render(); }, ARM_MS);
+}
+function mergeLogs(logs) {
+  const valid = (logs || []).filter((l) => l && Array.isArray(l.runs));
+  if (!valid.length) return null;
+  const sorted = valid.slice().sort((a, b) => String(a.generatedAt || "").localeCompare(String(b.generatedAt || "")));
+  const runsById = new Map();
+  const fieldsByKey = new Map();
+  sorted.forEach((log) => {
+    (log.fields || []).forEach((f) => { if (f && f.key) fieldsByKey.set(f.key, f); });
+    (log.runs || []).forEach((r) => {
+      if (!r || !r.runId) return;
+      const prev = runsById.get(r.runId);
+      if (!prev) { runsById.set(r.runId, Object.assign({}, r, { values: Object.assign({}, r.values || {}) })); return; }
+      const merged = Object.assign({}, prev, r, { values: Object.assign({}, prev.values || {}, r.values || {}) });
+      runsById.set(r.runId, merged);
+    });
+  });
+  const newest = sorted[sorted.length - 1];
+  return Object.assign({}, newest, { runs: Array.from(runsById.values()), fields: Array.from(fieldsByKey.values()) });
+}
 function allowedScreens() { return state.isOwner === true ? SCREENS : MEMBER_SCREENS; }
 function canOpenScreen(screen) { return allowedScreens().includes(screen); }
 function enforceScreen() {
@@ -242,8 +293,8 @@ function inAppBrowser() {
 }
 async function initAuth() {
   try {
-    const appMod = await import("../vendor/firebase-app.js");
-    const authMod = await import("../vendor/firebase-auth.js");
+    const appMod = await import("./vendor/firebase-app.js");
+    const authMod = await import("./vendor/firebase-auth.js");
     const app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
     state.auth = authMod.getAuth(app);
     state.authMod = authMod;
@@ -259,6 +310,7 @@ async function initAuth() {
       state.user = user;
       state.join = null;
       state.isOwner = null;
+      disarmStart(); disarmSmoke(); disarmQueue();
       if (user) await refreshJoin();
       render();
     });
@@ -305,7 +357,7 @@ async function signOutUser() {
   try { await state.authMod.signOut(state.auth); }
   catch (err) { toast(authErrorText(err)); }
 }
-async function refreshJoin() {
+async function refreshJoin(retried) {
   try {
     const res = await endpoint({ action: "joinstatus" });
     if (res && res.ok) {
@@ -319,10 +371,19 @@ async function refreshJoin() {
         await Promise.all([loadBoard(false), res.owner === false ? Promise.resolve() : loadMembers(false)]);
       }
       if (res.next === "waiting-probe") scheduleProbe();
+    } else if (!retried && state.join && state.join.next === "member") {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return refreshJoin(true);
     } else {
       state.joinError = (res && res.error) || t("endpointUnreachable");
     }
-  } catch (err) { state.joinError = t("endpointUnreachable"); }
+  } catch (err) {
+    if (!retried && state.join && state.join.next === "member") {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return refreshJoin(true);
+    }
+    state.joinError = t("endpointUnreachable");
+  }
   render();
 }
 function scheduleProbe() {
@@ -394,7 +455,7 @@ async function loadBoard(manual) {
   state.boardLoading = false;
   render();
 }
-async function loadMembers(manual) {
+async function loadMembers(manual, retried) {
   try {
     const res = await endpoint({ action: "memberlist" });
     if (res && res.ok) {
@@ -403,11 +464,21 @@ async function loadMembers(manual) {
       state.membersError = "";
       state.isOwner = true;
     } else {
-      state.isOwner = false;
-      state.membersError = (res && res.error) || "";
-      if (!state.members) state.members = null;
+      const msg = (res && res.error) || "";
+      const explicitNotOwner = /only the owner/i.test(msg);
+      if (explicitNotOwner && state.isOwner !== true) {
+        state.isOwner = false;
+      } else if (!retried) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        return loadMembers(manual, true);
+      }
+      state.membersError = msg;
     }
   } catch (err) {
+    if (!retried) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return loadMembers(manual, true);
+    }
     state.membersError = t("endpointUnreachable");
   }
   enforceScreen();
@@ -709,7 +780,7 @@ function boardHtml() {
       <option value="best" ${state.sort === "best" ? "selected" : ""}>${esc(t("sortBest"))}</option>
       <option value="name" ${state.sort === "name" ? "selected" : ""}>${esc(t("sortName"))}</option>
     </select>
-    ${state.isOwner === true && smoke.ready && smoke.runId ? `<button type="button" data-action="run-smoke" data-run="${esc(smoke.runId)}">${esc(t("runSmoke"))}</button>` : ""}
+    ${state.isOwner === true && smoke.ready && smoke.runId ? `<button type="button" data-action="run-smoke" data-run="${esc(smoke.runId)}" ${state.smokeBusy ? "disabled" : ""}>${esc(state.smokeBusy ? t("starting") : state.smokeArmed === smoke.runId ? t("tapAgainSmoke") + " " + smoke.runId : t("runSmoke"))}</button>` : ""}
   </div>
   ${runs.length === 0 ? `<div class="card">${esc(t("noRuns"))}</div>` : list.length === 0 ? `<div class="card">${esc(t("noMatch"))}</div>` : list.map(runRow).join("")}
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}`;
@@ -760,7 +831,7 @@ function startHtml() {
   <button type="button" class="primary" data-action="dispatch" ${startDisabled ? "disabled" : ""}>${esc(state.startBusy ? t("starting") : state.startArmed ? t("tapAgainStart") + " " + state.startRunId + " · " + state.chosenAccount : t("startOn") + " " + (state.chosenAccount || t("unknown")))}</button>` : ""}`;
 }
 async function loadPick() {
-  state.pickLoading = true; state.pickError = ""; state.startArmed = false; render();
+  state.pickLoading = true; state.pickError = ""; disarmStart(); render();
   try {
     const res = await endpoint({ action: "pick", runId: state.startRunId }, 45000);
     if (res && res.ok) {
@@ -918,9 +989,15 @@ async function loadLog() {
   state.logLoading = true;
   state.logTried = true;
   try {
-    const res = await fetch(LOG_URL);
-    if (!res.ok) throw new Error(String(res.status));
-    state.log = await res.json();
+    const logs = await Promise.all(LOG_URLS.map(async (url) => {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (err) { return null; }
+    }));
+    state.log = mergeLogs(logs);
+    if (!state.log) throw new Error("no log");
     state.logError = "";
   } catch (err) { state.logError = t("endpointUnreachable"); }
   state.logLoading = false;
@@ -1147,9 +1224,39 @@ function restoreFocus(action) {
   const el = document.querySelector(`[data-action="${action}"]`);
   if (el && !el.disabled) el.focus();
 }
+function snapshotInputs() {
+  const values = {};
+  document.querySelectorAll("input, textarea").forEach((el) => {
+    const key = el.id || el.name;
+    if (!key || ["password", "file", "checkbox", "radio", "hidden", "submit", "button"].includes(el.type)) return;
+    values[key] = { value: el.value };
+  });
+  const active = document.activeElement;
+  const focusKey = active && (active.id || active.name) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) ? (active.id || active.name) : "";
+  let selStart = null, selEnd = null;
+  try { selStart = active && active.selectionStart; selEnd = active && active.selectionEnd; } catch (err) {}
+  return { values: values, focusKey: focusKey, selStart: selStart, selEnd: selEnd };
+}
+function restoreInputs(snap) {
+  if (!snap) return;
+  document.querySelectorAll("input, textarea").forEach((el) => {
+    const key = el.id || el.name;
+    const saved = key ? snap.values[key] : null;
+    if (!saved || ["password", "file", "checkbox", "radio", "hidden", "submit", "button"].includes(el.type)) return;
+    if (el.value !== saved.value) el.value = saved.value;
+  });
+  if (snap.focusKey) {
+    const el = document.getElementById(snap.focusKey) || document.querySelector('[name="' + snap.focusKey + '"]');
+    if (el && !el.disabled) {
+      el.focus();
+      try { if (snap.selStart != null) el.setSelectionRange(snap.selStart, snap.selEnd); } catch (err) {}
+    }
+  }
+}
 function render() {
   const active = document.activeElement;
   const focusAction = active && active.dataset ? active.dataset.action : "";
+  const inputSnap = snapshotInputs();
   document.documentElement.lang = state.lang === "ar" ? "ar" : "en";
   document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
   const app = document.getElementById("app");
@@ -1157,19 +1264,22 @@ function render() {
   if (isDoctorPage) {
     app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">${brandHtml()}</div>${langButton()}</div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
     bind();
-    restoreFocus(focusAction);
+    restoreInputs(inputSnap);
+    if (!inputSnap.focusKey) restoreFocus(focusAction);
     return;
   }
   if (!state.user || !state.join || state.join.next !== "member") {
     app.innerHTML = authHtml() + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
     bind();
-    restoreFocus(focusAction);
+    restoreInputs(inputSnap);
+    if (!inputSnap.focusKey) restoreFocus(focusAction);
     return;
   }
   app.innerHTML = `<div class="shell">${navHtml()}<main class="main">${topbarHtml()}${screenHtml()}</main></div>
   ${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
   bind();
-  restoreFocus(focusAction);
+  restoreInputs(inputSnap);
+  if (!inputSnap.focusKey) restoreFocus(focusAction);
 }
 function readQueueForm(form) {
   state.queueForm = {
@@ -1248,14 +1358,14 @@ function bind() {
   const startRun = document.getElementById("start-run");
   if (startRun) startRun.addEventListener("change", () => {
     state.startRunId = startRun.value; state.pick = null; state.chosenAccount = "";
-    state.override = false; state.startArmed = false; state.startResult = ""; state.startError = "";
+    state.override = false; disarmStart(); state.startResult = ""; state.startError = "";
     render();
   });
   document.querySelectorAll("input[name=account]").forEach((radio) => {
-    radio.addEventListener("change", () => { state.chosenAccount = radio.value; state.startArmed = false; render(); });
+    radio.addEventListener("change", () => { state.chosenAccount = radio.value; disarmStart(); render(); });
   });
   const override = document.getElementById("override");
-  if (override) override.addEventListener("change", () => { state.override = override.checked; state.startArmed = false; render(); });
+  if (override) override.addEventListener("change", () => { state.override = override.checked; disarmStart(); render(); });
   document.querySelectorAll("[data-compare]").forEach((box) => {
     box.addEventListener("change", () => {
       const id = box.dataset.compare;
@@ -1294,21 +1404,31 @@ function bind() {
 async function openRun(runId) {
   state.openRunId = state.openRunId === runId ? "" : runId;
   state.runDetailError = "";
-  if (!state.openRunId) { render(); return; }
+  state.runDetail = null;
+  const token = ++state.runDetailToken;
+  if (!state.openRunId) { state.runLoading = false; render(); return; }
   state.runLoading = true;
   render();
   try {
     const res = await endpoint({ action: "run", runId: runId }, 45000);
-    if (res && res.ok) state.runDetail = res.run;
+    if (token !== state.runDetailToken || state.openRunId !== runId) return;
+    if (res && res.ok && res.run && res.run.runId === runId) state.runDetail = res.run;
+    else if (res && res.ok) state.runDetailError = t("endpointUnreachable");
     else state.runDetailError = (res && res.error) || t("endpointUnreachable");
-  } catch (err) { state.runDetailError = t("endpointUnreachable"); }
+  } catch (err) {
+    if (token !== state.runDetailToken || state.openRunId !== runId) return;
+    state.runDetailError = t("endpointUnreachable");
+  }
+  if (token !== state.runDetailToken) return;
   state.runLoading = false;
   render();
   const detail = document.getElementById("run-detail");
   if (detail) detail.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function doDispatch() {
-  if (!state.startArmed) { state.startArmed = true; render(); return; }
+  if (state.startBusy) return;
+  if (!state.startArmed) { armStart(); render(); return; }
+  disarmStart();
   state.startBusy = true; state.startError = ""; state.startResult = ""; render();
   try {
     const gate = state.pick && state.pick.gate;
@@ -1320,23 +1440,32 @@ async function doDispatch() {
     } else state.startError = (res && res.error) || t("endpointUnreachable");
   } catch (err) { state.startError = t("endpointUnreachable"); }
   state.startBusy = false;
-  state.startArmed = false;
+  disarmStart();
   render();
 }
 async function doSmoke(runId) {
+  if (state.smokeBusy) return;
+  if (state.smokeArmed !== runId) { armSmoke(runId); render(); return; }
+  disarmSmoke();
+  state.smokeBusy = true;
+  render();
   try {
     const pickRes = await endpoint({ action: "pick", runId: runId }, 45000);
     const rec = pickRes && pickRes.pick && pickRes.pick.recommended;
-    if (!rec) { toast(t("noAccount")); return; }
+    if (!rec) { state.smokeBusy = false; toast(t("noAccount")); return; }
     const res = await dispatchRun(runId, rec.kaggle, false);
     if (res && res.ok) { toast(t("startedOk") + ": " + (res.kernel || "")); await loadBoard(true); }
     else toast((res && res.error) || t("endpointUnreachable"));
   } catch (err) { toast(t("endpointUnreachable")); }
+  state.smokeBusy = false;
+  render();
 }
 async function submitQueue(event) {
   event.preventDefault();
   readQueueForm(event.target);
-  if (!state.queueArmed) { state.queueArmed = true; render(); return; }
+  if (state.queueBusy) return;
+  if (!state.queueArmed) { armQueue(); render(); return; }
+  disarmQueue();
   state.queueBusy = true; state.queueError = ""; state.queueMsg = ""; render();
   const f = state.queueForm;
   try {
@@ -1351,7 +1480,7 @@ async function submitQueue(event) {
     } else state.queueError = (res && res.error) || t("endpointUnreachable");
   } catch (err) { state.queueError = t("endpointUnreachable"); }
   state.queueBusy = false;
-  state.queueArmed = false;
+  disarmQueue();
   render();
 }
 async function cancelQueue(id) {
