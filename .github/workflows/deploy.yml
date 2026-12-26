@@ -69,7 +69,7 @@ jobs:
           CHANNEL="$(printf '%s' "$BRANCH" | tr 'A-Z/' 'a-z-' | tr -cd 'a-z0-9-')"
           echo "channel: $CHANNEL"
           firebase hosting:channel:deploy "$CHANNEL" \
-            --only hosting --project teamdash-934a0 --expires 30d --non-interactive \
+            --project teamdash-934a0 --expires 30d --non-interactive \
             --json > "$RUNNER_TEMP/channel.json" || {
               cat "$RUNNER_TEMP/channel.json" || true; exit 1; }
           URL="$(jq -r '.result | to_entries[0].value.url // empty' "$RUNNER_TEMP/channel.json")"
