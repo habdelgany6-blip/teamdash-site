@@ -9,6 +9,8 @@ const FIREBASE_CONFIG = {
   appId: "1:977796914848:web:668760b1ddef420cc933c5"
 };
 const SCREENS = ["board", "start", "queue", "resume", "ops", "experiments", "chat", "members", "doctor"];
+const MEMBER_SCREENS = ["board"];
+const OWNER_ACTIONS = ["goto-start", "goto-queue", "load-pick", "dispatch", "run-smoke", "queue-cancel", "resume-mode", "member-approve", "member-reject", "chat-example", "reload-log", "copy-doctor", "revoke-doctor"];
 const STR = {
   en: {
     board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
@@ -59,7 +61,8 @@ const STR = {
     popupBlocked: "Popup blocked", unauthorizedDomain: "Domain not authorized",
     signInFailed: "Sign-in failed", authUnavailable: "Sign-in unavailable",
     endpointUnreachable: "Offline", lastGood: "·",
-    quotaWarning: "Quota warning", of: "of", updated: "Updated", exitCode: "Exit code",
+    quotaWarning: "Quota warning", myQuota: "My GPU quota", gpuQuota: "GPU quota", total: "Total",
+    of: "of", updated: "Updated", exitCode: "Exit code",
     targetSteps: "Target steps", epochs: "Epochs", stepsLost: "Steps redone",
     showKey: "Show", hideKey: "Hide", gateAtAdd: "Gate when queued", ready: "Ready",
     lastRead: "Last read", billed: "Supervisor billed", gap: "Gap", cpu: "CPU",
@@ -119,7 +122,8 @@ const STR = {
     popupBlocked: "النافذة اتحظرت", unauthorizedDomain: "الدومين غير مسموح",
     signInFailed: "فشل تسجيل الدخول", authUnavailable: "تسجيل الدخول غير متاح",
     endpointUnreachable: "غير متصل", lastGood: "·",
-    quotaWarning: "تحذير حصة", of: "من", updated: "حُدّث", exitCode: "كود الخروج",
+    quotaWarning: "تحذير حصة", myQuota: "حصة GPU بتاعتي", gpuQuota: "حصة GPU", total: "الإجمالي",
+    of: "من", updated: "حُدّث", exitCode: "كود الخروج",
     targetSteps: "خطوات الهدف", epochs: "العصور", stepsLost: "خطوات أُعيدت",
     showKey: "إظهار", hideKey: "إخفاء", gateAtAdd: "البوابة وقت الإضافة", ready: "جاهز",
     lastRead: "آخر قراءة", billed: "فوترة المشرف", gap: "الفجوة", cpu: "CPU",
@@ -149,6 +153,16 @@ const state = {
   chat: [], chatBusy: false, chatError: "", toast: ""
 };
 function t(key) { return STR[state.lang][key] || STR.en[key] || key; }
+function allowedScreens() { return state.isOwner === true ? SCREENS : MEMBER_SCREENS; }
+function canOpenScreen(screen) { return allowedScreens().includes(screen); }
+function enforceScreen() {
+  if (state.isOwner !== false || state.screen === "board") return;
+  state.screen = "board";
+  const hash = location.hash.replace("#/", "").split("?")[0];
+  if (SCREENS.includes(hash) && hash !== "board") {
+    history.replaceState(null, "", location.pathname + location.search + "#/board");
+  }
+}
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -261,7 +275,13 @@ async function refreshJoin() {
     if (res && res.ok) {
       state.join = res;
       state.joinError = "";
-      if (res.next === "member") { await Promise.all([loadBoard(false), loadMembers(false)]); }
+      if (res.owner === true) state.isOwner = true;
+      if (res.owner === false) state.isOwner = false;
+      if (res.kaggle) localStorage.setItem("teamdash-kaggle", res.kaggle);
+      enforceScreen();
+      if (res.next === "member") {
+        await Promise.all([loadBoard(false), res.owner === false ? Promise.resolve() : loadMembers(false)]);
+      }
       if (res.next === "waiting-probe") scheduleProbe();
     } else {
       state.joinError = (res && res.error) || t("endpointUnreachable");
@@ -302,6 +322,7 @@ async function submitJoin(event) {
   try {
     const res = await endpoint({ action: "kaggle", username: username, token: token }, 45000);
     form.token.value = "";
+    if (res && res.ok && username) localStorage.setItem("teamdash-kaggle", username);
     if (res && res.ok) { state.probeTries = 0; await refreshJoin(); }
     else {
       state.joinError = (res && res.error) || t("endpointUnreachable");
@@ -352,6 +373,7 @@ async function loadMembers(manual) {
   } catch (err) {
     state.membersError = t("endpointUnreachable");
   }
+  enforceScreen();
   if (manual) render();
 }
 async function memberAction(action, email) {
@@ -379,7 +401,8 @@ function langButton() {
   return `<button type="button" class="langbtn" data-action="lang">${state.lang === "en" ? "عربي" : "EN"}</button>`;
 }
 function navHtml() {
-  const links = SCREENS.map((s) => `<a href="#/${s}" class="${state.screen === s ? "active" : ""}">${esc(t(s))}</a>`).join("");
+  const active = canOpenScreen(state.screen) ? state.screen : "board";
+  const links = allowedScreens().map((s) => `<a href="#/${s}" class="${active === s ? "active" : ""}">${esc(t(s))}</a>`).join("");
   return `<aside class="side"><div class="brand">Team<span>dash</span></div><nav class="nav">${links}</nav></aside>
   <nav class="bottomnav">${links}</nav>`;
 }
@@ -389,25 +412,59 @@ function topbarHtml() {
 function bannerHtml(kind, text) {
   return text ? `<div class="banner ${kind}" role="status">${esc(text)}</div>` : "";
 }
-function quotaCard(m) {
+function ownQuotaMember() {
+  const members = quotaMembers();
+  const kaggle = (state.join && state.join.kaggle) || localStorage.getItem("teamdash-kaggle") || "";
+  if (kaggle) {
+    const mine = members.find((m) => String(m.kaggle || "").toLowerCase() === String(kaggle).toLowerCase());
+    if (mine) return mine;
+  }
+  return members.length === 1 ? members[0] : null;
+}
+function quotaRing(m, prominent) {
   const quota = state.board.quota || {};
-  const total = isNum(m.hoursTotal) ? m.hoursTotal : quota.limitH;
-  const pct = isNum(m.usedPct) ? Math.min(100, Math.max(0, m.usedPct)) : null;
-  const barClass = isNum(m.level) && m.level >= 0.9 ? "bar bad" : isNum(m.level) && m.level >= 0.7 ? "bar warn" : "bar";
+  const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
+  const measured = m.measured && isNum(m.usedH);
+  const pct = measured ? Math.min(100, Math.max(0, isNum(m.usedPct) ? m.usedPct : total > 0 ? m.usedH / total * 100 : 0)) : 0;
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const dash = circumference * pct / 100;
+  const ringClass = !measured ? "quota-ring unknown" : isNum(m.level) && m.level >= 0.9 ? "quota-ring bad" : isNum(m.level) && m.level >= 0.7 ? "quota-ring warn" : "quota-ring";
+  const center = measured && isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) : t("unknown");
+  const label = measured ? t("hours") + " " + t("left") : t("notCounted");
+  return `<div class="${ringClass}${prominent ? " prominent" : ""}" role="img" aria-label="${esc(t("gpuQuota"))}: ${esc(center)} ${esc(label)}">
+    <svg viewBox="0 0 128 128" aria-hidden="true">
+      <circle class="quota-ring-track" cx="64" cy="64" r="${radius}"></circle>
+      <circle class="quota-ring-value" cx="64" cy="64" r="${radius}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}"></circle>
+    </svg>
+    <div class="quota-ring-center"><strong class="num">${esc(center)}</strong><span>${esc(label)}</span></div>
+  </div>`;
+}
+function quotaCard(m, prominent) {
+  const quota = state.board.quota || {};
+  const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
   const reset = quota.window ? (quota.window.resetLocal || fmtTime(quota.window.resetAt)) : t("unknown");
   const readAt = m.panel ? (m.panel.readAtLocal || fmtTime(m.panel.readAt)) : (quota.panelReadAtLocal || fmtTime(quota.panelReadAt));
   const running = m.running ? `${esc(m.running.title || m.running.runId)} · ${esc(t("step"))} ${isNum(m.running.step) ? fmtNum(m.running.step, 0) : esc(t("noStep"))}` : esc(t("free"));
-  return `<div class="card">
+  const measured = m.measured && isNum(m.usedH);
+  return `<div class="card quota-card${prominent ? " quota-prominent" : ""}">
     <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : "done"}">${esc(m.running ? t("busy") : t("free"))}</span></div>
-    ${m.measured && isNum(m.usedH) ? `<div class="big num">${fmtNum(m.hoursLeft)} ${esc(t("hours"))} <span class="small muted">${esc(t("left"))}</span></div>
-    <div class="${barClass}"><i style="width:${pct == null ? 0 : pct}%"></i></div>
-    <div class="meta"><span>${fmtNum(m.usedH)} ${esc(t("hours"))} ${esc(t("used"))} ${esc(t("of"))} ${fmtNum(total, 0)}</span><span>${esc(t("reset"))}: ${esc(reset)}</span></div>
-    <div class="meta"><span>${esc(t("source"))}: ${esc(m.usedFrom || t("unknown"))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>`
-    : `<div class="big">${esc(t("notCounted"))}</div><div class="meta"><span>${esc(t("reset"))}: ${esc(reset)}</span><span>${esc(t("lastRead"))}: ${esc(readAt)}</span></div>`}
-    <div class="meta"><span>${esc(t("runningNow"))}: ${running}</span>
-    ${isNum(m.billedH) ? `<span>${esc(t("billed"))}: ${fmtNum(m.billedH)} ${esc(t("hours"))}</span>` : ""}
-    ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}</div>
-    <button type="button" class="small ghost" data-action="account-filter" data-account="${esc(m.kaggle || "")}">${esc(t("account"))}</button>
+    <div class="quota-layout">
+      ${quotaRing(m, prominent)}
+      <div class="quota-stats">
+        <div class="kv quota-kv">
+          <div class="card"><div class="k">${esc(t("used"))}</div><div class="v num">${measured ? fmtNum(m.usedH) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+          <div class="card"><div class="k">${esc(t("left"))}</div><div class="v num">${measured && isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+          <div class="card"><div class="k">${esc(t("total"))}</div><div class="v num">${fmtNum(total, 0)} ${esc(t("hours"))}</div></div>
+          <div class="card"><div class="k">${esc(t("reset"))}</div><div class="v">${esc(reset)}</div></div>
+        </div>
+        <div class="meta"><span>${esc(t("source"))}: ${esc(m.usedFrom || t("unknown"))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
+        <div class="meta"><span>${esc(t("runningNow"))}: ${running}</span>
+        ${isNum(m.billedH) ? `<span>${esc(t("billed"))}: ${fmtNum(m.billedH)} ${esc(t("hours"))}</span>` : ""}
+        ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}</div>
+      </div>
+    </div>
+    ${prominent ? "" : `<button type="button" class="small ghost" data-action="account-filter" data-account="${esc(m.kaggle || "")}">${esc(t("account"))}</button>`}
   </div>`;
 }
 function freshnessHtml() {
@@ -421,7 +478,8 @@ function freshnessHtml() {
   if (stale) html += bannerHtml("", t("stale") + " · " + t("lastMoved") + " " + ageText(newestAge));
   html += `<div class="meta"><span>${esc(t("readAt"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span>
   <span>${esc(t("supervisorSeen"))}: ${esc(sup.lastTickLocal || fmtTime(sup.lastTickAt))} (${ageText(sup.lastTickAgeMin)})</span></div>`;
-  const warned = quotaMembers().filter((m) => isNum(m.level) && m.level >= 0.7);
+  const visibleQuota = state.isOwner === true ? quotaMembers() : [ownQuotaMember()].filter(Boolean);
+  const warned = visibleQuota.filter((m) => isNum(m.level) && m.level >= 0.7);
   warned.forEach((m) => {
     html += bannerHtml(m.level >= 0.9 ? "bad" : "", t("quotaWarning") + ": " + (m.kaggle || "") + " " + fmtNum(m.usedPct, 1) + "% " + t("used") + ", " + fmtNum(m.hoursLeft) + " " + t("hours") + " " + t("left"));
   });
@@ -484,8 +542,8 @@ function runDetailHtml(run) {
     ${bannerHtml("bad", state.runDetailError)}
     ${sessions ? `<h3>${esc(t("sessions"))}</h3><div class="tablewrap"><table><thead><tr><th>${esc(t("session"))}</th><th>${esc(t("account"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("resumed"))}</th><th>${esc(t("started"))}</th><th>${esc(t("minutes"))}</th></tr></thead><tbody>${sessions}</tbody></table></div>` : ""}
     ${history ? `<h3>${esc(t("history"))}</h3><div class="tablewrap"><table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th>${esc(t("top1"))}</th><th>${esc(t("top5"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table></div>` : ""}
-    <div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
-    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button></div>
+    ${state.isOwner === true ? `<div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
+    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button></div>` : ""}
   </section>`;
 }
 function boardHtml() {
@@ -500,10 +558,13 @@ function boardHtml() {
   }).join("");
   const list = filteredRuns();
   const smoke = state.board.smoke || {};
+  const ownQuota = ownQuotaMember();
+  const quotaSection = state.isOwner === true
+    ? `<h2>${esc(t("accounts"))}</h2><div class="grid quota-grid">${quotaMembers().map((m) => quotaCard(m, false)).join("") || `<div class="card">${esc(t("unknown"))}</div>`}</div>`
+    : `<h2>${esc(t("myQuota"))}</h2>${ownQuota ? quotaCard(ownQuota, true) : `<div class="card">${esc(t("unknown"))}</div>`}`;
   return `<h1>${esc(t("board"))}</h1>
   ${freshnessHtml()}
-  <h2>${esc(t("accounts"))}</h2>
-  <div class="grid">${quotaMembers().map(quotaCard).join("") || `<div class="card">${esc(t("unknown"))}</div>`}</div>
+  ${quotaSection}
   ${state.accountFilter ? `<div class="toolbar"><span>${esc(t("account"))}: ${esc(state.accountFilter)}</span><button type="button" class="small" data-action="clear-account">${esc(t("clearFilter"))}</button></div>` : ""}
   <div class="toolbar">
     <input class="search" type="search" id="run-search" placeholder="${esc(t("searchRuns"))}" value="${esc(state.search)}" aria-label="${esc(t("searchRuns"))}">
@@ -513,7 +574,7 @@ function boardHtml() {
       <option value="best" ${state.sort === "best" ? "selected" : ""}>${esc(t("sortBest"))}</option>
       <option value="name" ${state.sort === "name" ? "selected" : ""}>${esc(t("sortName"))}</option>
     </select>
-    ${smoke.ready && smoke.runId ? `<button type="button" data-action="run-smoke" data-run="${esc(smoke.runId)}">${esc(t("runSmoke"))}</button>` : ""}
+    ${state.isOwner === true && smoke.ready && smoke.runId ? `<button type="button" data-action="run-smoke" data-run="${esc(smoke.runId)}">${esc(t("runSmoke"))}</button>` : ""}
   </div>
   ${runs.length === 0 ? `<div class="card">${esc(t("noRuns"))}</div>` : list.length === 0 ? `<div class="card">${esc(t("noMatch"))}</div>` : list.map(runRow).join("")}
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}`;
@@ -914,6 +975,7 @@ function authHtml() {
   </div></div>`;
 }
 function screenHtml() {
+  if (!canOpenScreen(state.screen)) return boardHtml();
   if (state.screen === "start") return startHtml();
   if (state.screen === "queue") return queueHtml();
   if (state.screen === "resume") return resumeHtml();
@@ -957,6 +1019,12 @@ function bind() {
   document.querySelectorAll("[data-action]").forEach((el) => {
     el.addEventListener("click", async () => {
       const action = el.dataset.action;
+      const isDoctorPage = location.pathname.endsWith("doctor.html");
+      if (state.isOwner !== true && (OWNER_ACTIONS.includes(action) || (action === "doctor-refresh" && !isDoctorPage))) {
+        state.screen = "board";
+        render();
+        return;
+      }
       if (action === "lang") {
         state.lang = state.lang === "en" ? "ar" : "en";
         localStorage.setItem("teamdash-lang", state.lang);
@@ -1028,9 +1096,9 @@ function bind() {
   const joinForm = document.getElementById("join-form");
   if (joinForm) joinForm.addEventListener("submit", submitJoin);
   const queueForm = document.getElementById("queue-form");
-  if (queueForm) queueForm.addEventListener("submit", submitQueue);
+  if (queueForm && state.isOwner === true) queueForm.addEventListener("submit", submitQueue);
   const resumeForm = document.getElementById("resume-form");
-  if (resumeForm) resumeForm.addEventListener("submit", (event) => {
+  if (resumeForm && state.isOwner === true) resumeForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
     saveResume({
@@ -1040,11 +1108,11 @@ function bind() {
     });
   });
   const chatForm = document.getElementById("chat-form");
-  if (chatForm) chatForm.addEventListener("submit", submitChat);
+  if (chatForm && state.isOwner === true) chatForm.addEventListener("submit", submitChat);
   const doctorLinkForm = document.getElementById("doctor-link-form");
-  if (doctorLinkForm) doctorLinkForm.addEventListener("submit", mintDoctor);
+  if (doctorLinkForm && state.isOwner === true) doctorLinkForm.addEventListener("submit", mintDoctor);
   const doctorForm = document.getElementById("doctor-form");
-  if (doctorForm) doctorForm.addEventListener("submit", (event) => {
+  if (doctorForm && (state.isOwner === true || location.pathname.endsWith("doctor.html"))) doctorForm.addEventListener("submit", (event) => {
     event.preventDefault();
     loadDoctor(event.target.k.value.trim());
     event.target.k.value = "";
@@ -1155,7 +1223,12 @@ async function revokeDoctor(id) {
 }
 function route() {
   const hash = location.hash.replace("#/", "").split("?")[0];
-  if (SCREENS.includes(hash)) state.screen = hash;
+  if (SCREENS.includes(hash)) {
+    if (state.isOwner === false && hash !== "board") {
+      state.screen = "board";
+      history.replaceState(null, "", location.pathname + location.search + "#/board");
+    } else state.screen = hash;
+  }
   render();
 }
 function readDoctorFragment() {
@@ -1163,6 +1236,13 @@ function readDoctorFragment() {
   const match = hash.match(/k=([^&]+)/);
   if (match) {
     const key = decodeURIComponent(match[1]);
+    const isDoctorPage = location.pathname.endsWith("doctor.html");
+    if (!isDoctorPage && state.isOwner !== true) {
+      history.replaceState(null, "", location.pathname + location.search + "#/board");
+      state.screen = "board";
+      render();
+      return true;
+    }
     history.replaceState(null, "", location.pathname + location.search);
     state.screen = "doctor";
     loadDoctor(key);
@@ -1183,7 +1263,7 @@ setInterval(() => {
   if (document.visibilityState !== "visible") return;
   if (!state.user || !state.join || state.join.next !== "member") return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
-  if (state.screen === "members" || state.screen === "board" || state.screen === "ops") loadMembers(false).then(render);
+  if (state.isOwner === true && (state.screen === "members" || state.screen === "board" || state.screen === "ops")) loadMembers(false).then(render);
 }, 30000);
 (async function init() {
   const isDoctorPage = location.pathname.endsWith("doctor.html");

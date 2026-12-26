@@ -53,6 +53,26 @@ h3{font-size:15px;margin:16px 0 8px}
 .bar i{display:block;height:100%;background:var(--accent)}
 .bar.warn i{background:var(--warn)}
 .bar.bad i{background:var(--bad)}
+.quota-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.quota-card{overflow:hidden}
+.quota-prominent{border-color:var(--accent);padding:20px}
+.quota-layout{display:flex;align-items:center;gap:18px;margin-top:14px}
+.quota-ring{position:relative;width:132px;height:132px;flex:0 0 132px}
+.quota-ring.prominent{width:168px;height:168px;flex-basis:168px}
+.quota-ring svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.quota-ring circle{fill:none;stroke-width:11;stroke-linecap:round}
+.quota-ring-track{stroke:#12291c}
+.quota-ring-value{stroke:var(--accent2)}
+.quota-ring.warn .quota-ring-value{stroke:var(--warn)}
+.quota-ring.bad .quota-ring-value{stroke:var(--bad)}
+.quota-ring.unknown .quota-ring-value{stroke:var(--muted)}
+.quota-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
+.quota-ring-center strong{font-size:30px;line-height:1}
+.quota-ring.prominent .quota-ring-center strong{font-size:38px}
+.quota-ring-center span{color:var(--muted);font-size:12px;margin-top:5px}
+.quota-stats{flex:1;min-width:0}
+.quota-kv{grid-template-columns:repeat(2,minmax(110px,1fr));margin:0 0 8px}
+.quota-kv .card{background:var(--panel2)}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
 .toolbar .search{flex:1;min-width:180px}
 .toolbar select{width:auto}
@@ -99,6 +119,10 @@ tr:last-child td{border-bottom:0}
 .bottomnav a{flex:1 0 auto;text-align:center;padding:12px 10px;color:var(--muted);text-decoration:none;font-size:12px;min-height:52px}
 .bottomnav a.active{color:var(--accent2);font-weight:700}
 .msg{max-width:96%}
+.quota-grid{grid-template-columns:1fr}
+.quota-layout{flex-direction:column;align-items:stretch}
+.quota-ring,.quota-ring.prominent{margin:0 auto}
+.quota-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .boot-spinner{animation:boot-spin .8s linear infinite}
 @keyframes boot-spin{to{transform:rotate(360deg)}}
