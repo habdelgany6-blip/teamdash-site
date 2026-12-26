@@ -13,9 +13,9 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "977796914848",
   appId: "1:977796914848:web:668760b1ddef420cc933c5"
 };
-const SCREENS = ["board", "start", "queue", "resume", "ops", "experiments", "chat", "members", "doctor"];
+const SCREENS = ["board", "start", "queue", "resume", "ops", "experiments", "chat", "members"];
 const MEMBER_SCREENS = ["board"];
-const OWNER_ACTIONS = ["goto-start", "goto-queue", "load-pick", "dispatch", "run-smoke", "queue-cancel", "resume-mode", "member-approve", "member-reject", "chat-example", "reload-log", "copy-doctor", "revoke-doctor"];
+const OWNER_ACTIONS = ["goto-start", "goto-queue", "load-pick", "dispatch", "run-smoke", "queue-cancel", "resume-mode", "member-approve", "member-reject", "chat-example", "reload-log", "copy-doctor", "revoke-doctor", "stop-run"];
 const STR = {
   en: {
     board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
@@ -87,7 +87,7 @@ const STR = {
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
     chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
-    suggest: "suggest", restart: "restart", none: "none"
+    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable: backend has no stop action", reason: "Reason", clearFilters: "Clear filters", filters: "Filters"
   },
   ar: {
     board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
@@ -159,7 +159,7 @@ const STR = {
     nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
     candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
     chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
-    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء"
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط تاني للإيقاف", stopping: "جاري الإيقاف", stopUnavailable: "الإيقاف غير متاح: الباك إند ما فيهوش أكشن إيقاف", reason: "السبب", clearFilters: "امسح الفلاتر", filters: "الفلاتر"
   }
 };
 const state = {
@@ -173,7 +173,7 @@ const state = {
   startRunId: "", pick: null, pickError: "", pickLoading: false, chosenAccount: "",
   override: false, startArmed: false, startArmedTimer: null, startBusy: false, startResult: "", startError: "", smokeArmed: "", smokeArmedTimer: null, smokeBusy: false,
   queueForm: { runId: "", want: "auto", priority: "normal", deadline: "", note: "", startAnytime: false },
-  queueArmed: false, queueArmedTimer: null, queueBusy: false, queueMsg: "", queueError: "",
+  queueArmed: false, queueArmedTimer: null, queueArmedForm: null, queueBusy: false, queueMsg: "", queueError: "", stopArmed: "", stopArmedTimer: null, stopBusy: false, nowMs: Date.now(),
   resume: null, resumeError: "", resumeMsg: "",
   doctorLink: null, doctorLinkError: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorKey: "", doctorKeyShown: false,
   log: null, logError: "", logLoading: false, logTried: false, compareIds: [],
@@ -198,14 +198,35 @@ function armSmoke(runId) {
   state.smokeArmed = runId;
   state.smokeArmedTimer = setTimeout(() => { state.smokeArmed = ""; state.smokeArmedTimer = null; render(); }, ARM_MS);
 }
+function queueSnapshot(form) {
+  const f = form || state.queueForm;
+  return { runId: f.runId, want: f.want, priority: f.priority, deadline: f.deadline, note: f.note, startAnytime: !!f.startAnytime };
+}
+function queueFormChanged(a, b) {
+  return JSON.stringify(queueSnapshot(a)) !== JSON.stringify(queueSnapshot(b));
+}
+function queueBannerText(f) {
+  return f.runId + " · " + (f.want === "auto" ? t("auto") : accountLabel(f.want)) + " · " + statusText(f.priority) + (f.deadline ? " · " + f.deadline : "") + (f.note ? " · " + f.note : "");
+}
 function disarmQueue() {
   state.queueArmed = false;
+  state.queueArmedForm = null;
   if (state.queueArmedTimer) { clearTimeout(state.queueArmedTimer); state.queueArmedTimer = null; }
 }
-function armQueue() {
+function armQueue(form) {
   disarmQueue();
   state.queueArmed = true;
-  state.queueArmedTimer = setTimeout(() => { state.queueArmed = false; state.queueArmedTimer = null; render(); }, ARM_MS);
+  state.queueArmedForm = queueSnapshot(form);
+  state.queueArmedTimer = setTimeout(() => { state.queueArmed = false; state.queueArmedForm = null; state.queueArmedTimer = null; render(); }, ARM_MS);
+}
+function disarmStop() {
+  state.stopArmed = "";
+  if (state.stopArmedTimer) { clearTimeout(state.stopArmedTimer); state.stopArmedTimer = null; }
+}
+function armStop(runId) {
+  disarmStop();
+  state.stopArmed = runId;
+  state.stopArmedTimer = setTimeout(() => { state.stopArmed = ""; state.stopArmedTimer = null; render(); }, ARM_MS);
 }
 function mergeLogs(logs) {
   const valid = (logs || []).filter((l) => l && Array.isArray(l.runs));
@@ -256,6 +277,23 @@ function ageText(minutes) {
   if (minutes < 60) return fmtNum(Math.round(minutes), 0) + (ar ? " د" : " min");
   if (minutes < 1440) return fmtNum(minutes / 60, 1) + (ar ? " س" : " h");
   return fmtNum(minutes / 1440, 1) + (ar ? " يوم" : " d");
+}
+function liveAgeMin(iso, fallbackAgeMin, payloadAt) {
+  const now = state.nowMs || Date.now();
+  const at = iso ? new Date(iso).getTime() : NaN;
+  if (Number.isFinite(at)) return Math.max(0, (now - at) / 60000);
+  if (isNum(fallbackAgeMin)) {
+    const base = payloadAt ? new Date(payloadAt).getTime() : NaN;
+    const extra = Number.isFinite(base) ? Math.max(0, (now - base) / 60000) : 0;
+    return fallbackAgeMin + extra;
+  }
+  return null;
+}
+function whyChip(why) {
+  const text = String(why || "").trim();
+  if (!text) return "";
+  const short = text.length > 140 ? text.slice(0, 137) + "…" : text;
+  return `<span class="chip" title="${esc(text)}">${esc(t("reason"))}: ${esc(short)}</span>`;
 }
 function toast(message) {
   state.toast = message;
@@ -364,25 +402,29 @@ async function refreshJoin(retried) {
       state.join = res;
       state.joinError = "";
       if (res.owner === true) state.isOwner = true;
-      if (res.owner === false) state.isOwner = false;
+      if (res.owner === false && state.isOwner !== true) state.isOwner = false;
       if (res.kaggle) localStorage.setItem("teamdash-kaggle", res.kaggle);
       enforceScreen();
       if (res.next === "member") {
         await Promise.all([loadBoard(false), res.owner === false ? Promise.resolve() : loadMembers(false)]);
       }
       if (res.next === "waiting-probe") scheduleProbe();
-    } else if (!retried && state.join && state.join.next === "member") {
+    } else if (!retried && ((state.join && state.join.next === "member") || state.board)) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       return refreshJoin(true);
     } else {
       state.joinError = (res && res.error) || t("endpointUnreachable");
+      if (state.board && (!state.join || state.join.next !== "member")) state.join = { next: "member", owner: state.isOwner === true };
+      if (state.join && state.join.next === "member") loadBoard(false);
     }
   } catch (err) {
-    if (!retried && state.join && state.join.next === "member") {
+    if (!retried && ((state.join && state.join.next === "member") || state.board)) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       return refreshJoin(true);
     }
     state.joinError = t("endpointUnreachable");
+    if (state.board && (!state.join || state.join.next !== "member")) state.join = { next: "member", owner: state.isOwner === true };
+    if (state.join && state.join.next === "member") loadBoard(false);
   }
   render();
 }
@@ -439,7 +481,7 @@ async function loadBoard(manual) {
     const res = await endpoint({ action: "runs" }, 45000);
     if (res && res.ok) {
       state.board = res;
-      state.boardReadAt = new Date();
+      state.boardReadAt = res.at && !Number.isNaN(new Date(res.at).getTime()) ? new Date(res.at) : new Date();
       state.boardError = "";
       const firstSpec = dedupedSpecs()[0];
       if (!state.startRunId && firstSpec) state.startRunId = firstSpec.runId;
@@ -621,7 +663,7 @@ function ownQuotaMember() {
     const mine = members.find((m) => String(m.kaggle || "").toLowerCase() === String(kaggle).toLowerCase());
     if (mine) return mine;
   }
-  return members.length === 1 ? members[0] : null;
+  return null;
 }
 function quotaRing(m, prominent) {
   const quota = (state.board && state.board.quota) || {};
@@ -676,14 +718,14 @@ function quotaCard(m, prominent) {
 function freshnessHtml() {
   const board = state.board;
   const runs = board.runs || [];
-  const ages = runs.map((r) => r.heartbeatAgeMin).filter(isNum);
+  const ages = runs.map((r) => liveAgeMin(r.heartbeatAt || r.updatedAt, r.heartbeatAgeMin, board.at)).filter(isNum);
   const newestAge = ages.length ? Math.min.apply(null, ages) : null;
   const stale = newestAge != null && newestAge >= 20;
   const sup = board.supervisor || {};
   let html = "";
   if (stale) html += bannerHtml("", t("stale") + " · " + t("lastMoved") + " " + ageText(newestAge));
   html += `<div class="meta"><span>${esc(t("readAt"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span>
-  <span>${esc(t("supervisorSeen"))}: ${esc(fmtLocal(sup.lastTickAt, sup.lastTickLocal))} (${ageText(sup.lastTickAgeMin)})</span></div>`;
+  <span>${esc(t("supervisorSeen"))}: ${esc(fmtLocal(sup.lastTickAt, sup.lastTickLocal))} (${ageText(liveAgeMin(sup.lastTickAt, sup.lastTickAgeMin, board.at))})</span></div>`;
   const visibleQuota = state.isOwner === true ? quotaMembers() : [ownQuotaMember()].filter(Boolean);
   const warned = visibleQuota.filter((m) => isNum(m.level) && m.level >= 0.7);
   warned.forEach((m) => {
@@ -715,22 +757,42 @@ function runRow(run) {
   return `<button type="button" class="runrow" data-action="open-run" data-run="${esc(run.runId)}">
     <span class="run-main"><span class="title">${esc(run.title || run.runId)}</span> <span class="muted small">${esc(run.runId)}</span>
     <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))} ${esc(step)} / ${esc(target)}</span>
-    <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span><span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))} (${ageText(run.heartbeatAgeMin)})</span></span>
+    <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span><span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))} (${ageText(liveAgeMin(run.heartbeatAt || run.updatedAt, run.heartbeatAgeMin, state.board && state.board.at))})</span>${run.phaseWhy ? whyChip(run.phaseWhy) : ""}</span>
     ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}</span>
     <span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
   </button>`;
 }
-function sparkline(points) {
-  const pts = (points || []).filter((p) => Array.isArray(p) && isNum(p[1]));
+function sparklineCoords(points) {
+  const pts = (points || []).filter((p) => Array.isArray(p) && isNum(p[1])).map((p) => {
+    const raw = p[0];
+    const time = isNum(raw) ? raw : new Date(raw).getTime();
+    return { time: Number.isFinite(time) ? time : null, value: p[1] };
+  });
   if (pts.length < 2) return "";
-  const max = Math.max.apply(null, pts.map((p) => p[1]));
-  const min = Math.min.apply(null, pts.map((p) => p[1]));
+  const timed = pts.every((p) => p.time != null);
+  if (timed) pts.sort((a, b) => a.time - b.time);
+  const max = Math.max.apply(null, pts.map((p) => p.value));
+  const min = Math.min.apply(null, pts.map((p) => p.value));
   const range = max - min || 1;
-  const coords = pts.map((p, i) => (i / (pts.length - 1) * 100).toFixed(1) + "," + (88 - (p[1] - min) / range * 76).toFixed(1)).join(" ");
+  const t0 = timed ? pts[0].time : 0;
+  const t1 = timed ? pts[pts.length - 1].time : pts.length - 1;
+  const span = t1 - t0 || 1;
+  return pts.map((p, i) => (((timed ? p.time - t0 : i) / span) * 100).toFixed(1) + "," + (88 - (p.value - min) / range * 76).toFixed(1)).join(" ");
+}
+function sparkline(points) {
+  const coords = sparklineCoords(points);
+  if (!coords) return "";
   return `<svg class="spark" viewBox="0 0 100 92" preserveAspectRatio="none" role="img"><polyline points="${coords}" fill="none" stroke="#34d399" stroke-width="1.6"/></svg>`;
+}
+function stopHtml(run) {
+  if (state.isOwner !== true) return "";
+  const supported = !!(state.board && state.board.capabilities && state.board.capabilities.stop === true);
+  if (!supported) return `<button type="button" class="danger" disabled title="${esc(t("stopUnavailable"))}">${esc(t("stop"))}</button><span class="chip">${esc(t("stopUnavailable"))}</span>`;
+  return `<button type="button" class="danger" data-action="stop-run" data-run="${esc(run.runId)}" ${state.stopBusy ? "disabled" : ""}>${esc(state.stopBusy ? t("stopping") : state.stopArmed === run.runId ? t("tapAgainStop") + " " + run.runId : t("stop"))}</button>`;
 }
 function runDetailHtml(run) {
   if (!run) return "";
+  if (state.openRunId && run.runId !== state.openRunId) return `<section class="card" id="run-detail">${bannerHtml("info", t("loading"))}</section>`;
   const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(s.memberLabel || s.member))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
   const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? fmtNum(h.top1 * 100, 2) + "%" : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? fmtNum(h.top5 * 100, 2) + "%" : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
   return `<section class="card" id="run-detail">
@@ -743,13 +805,14 @@ function runDetailHtml(run) {
       <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
     </div>
+    ${run.phaseWhy ? `<div class="meta">${whyChip(run.phaseWhy)}</div>` : ""}
     ${sparkline(run.points)}
     ${state.runLoading ? bannerHtml("info", t("loading")) : ""}
     ${bannerHtml("bad", state.runDetailError)}
     ${sessions ? `<h3>${esc(t("sessions"))}</h3><div class="tablewrap"><table><thead><tr><th>${esc(t("session"))}</th><th>${esc(t("account"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("resumed"))}</th><th>${esc(t("started"))}</th><th>${esc(t("minutes"))}</th></tr></thead><tbody>${sessions}</tbody></table></div>` : ""}
     ${history ? `<h3>${esc(t("history"))}</h3><div class="tablewrap"><table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th>${esc(t("top1"))}</th><th>${esc(t("top5"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table></div>` : ""}
     ${state.isOwner === true ? `<div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
-    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button></div>` : ""}
+    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button>${stopHtml(run)}</div>` : ""}
   </section>`;
 }
 function boardHtml() {
@@ -820,6 +883,7 @@ function startHtml() {
   <button type="button" class="primary" data-action="load-pick" ${state.pickLoading ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
   ${bannerHtml("bad", state.pickError)}
   ${pick ? `<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2>
+  ${gate && gate.why ? `<div class="meta">${whyChip(gate.why)}</div>` : ""}
   <div class="meta"><span>${esc(t("needHours"))}: ${pick.pick && isNum(pick.pick.needH) ? fmtNum(pick.pick.needH) + " " + esc(t("hours")) : esc(t("unknown"))}</span>
   <span>${esc(t("checkedAt"))}: ${esc(fmtTime(pick.pick && pick.pick.at))}</span></div>
   <h2>${esc(t("chooseAccount"))}</h2>
@@ -831,15 +895,17 @@ function startHtml() {
   <button type="button" class="primary" data-action="dispatch" ${startDisabled ? "disabled" : ""}>${esc(state.startBusy ? t("starting") : state.startArmed ? t("tapAgainStart") + " " + state.startRunId + " · " + state.chosenAccount : t("startOn") + " " + (state.chosenAccount || t("unknown")))}</button>` : ""}`;
 }
 async function loadPick() {
+  const requestedRunId = state.startRunId;
   state.pickLoading = true; state.pickError = ""; disarmStart(); render();
   try {
-    const res = await endpoint({ action: "pick", runId: state.startRunId }, 45000);
-    if (res && res.ok) {
+    const res = await endpoint({ action: "pick", runId: requestedRunId }, 45000);
+    if (state.startRunId !== requestedRunId) { state.pickLoading = false; render(); return; }
+    if (res && res.ok && res.runId === requestedRunId) {
       state.pick = res;
       const rec = res.pick && res.pick.recommended;
       state.chosenAccount = rec ? rec.kaggle : "";
     } else state.pickError = (res && res.error) || t("endpointUnreachable");
-  } catch (err) { state.pickError = t("endpointUnreachable"); }
+  } catch (err) { if (state.startRunId === requestedRunId) state.pickError = t("endpointUnreachable"); }
   state.pickLoading = false;
   render();
 }
@@ -860,6 +926,8 @@ function queueEntriesHtml(queue) {
       <span>${esc(t("gateAtAdd"))}: ${esc(e.gateAtAdd && e.gateAtAdd.state ? statusText(e.gateAtAdd.state) : t("unknown"))}</span>
       <span>${esc(t("ready"))}: ${e.ready == null ? esc(t("unknown")) : esc(e.ready ? t("yes") : t("no"))}</span>
     </div>
+    ${e.waitingWhy ? `<div class="meta">${whyChip(e.waitingWhy)}</div>` : ""}
+    ${e.gateAtAdd && e.gateAtAdd.why ? `<div class="meta">${whyChip(e.gateAtAdd.why)}</div>` : ""}
     ${e.note ? `<div class="meta"><span>${esc(e.note)}</span></div>` : ""}
     ${state.isOwner && e.state === "waiting" ? `<button type="button" class="small danger" data-action="queue-cancel" data-id="${esc(e.id)}">${esc(t("cancel"))}</button>` : ""}
   </div>`).join("");
@@ -890,7 +958,7 @@ function queueHtml() {
     <div class="field"><label for="q-deadline">${esc(t("deadline"))}</label><input id="q-deadline" name="deadline" type="datetime-local" value="${esc(f.deadline)}"></div>
     <div class="field"><label for="q-note">${esc(t("note"))}</label><input id="q-note" name="note" maxlength="200" value="${esc(f.note)}"></div>
     <label class="checkline"><input type="checkbox" name="startAnytime" ${f.startAnytime ? "checked" : ""}><span>${esc(t("startAnytime"))}</span></label>
-    ${state.queueArmed ? `<div class="banner info">${esc(f.runId)} · ${esc(f.want === "auto" ? t("auto") : accountLabel(f.want))} · ${esc(statusText(f.priority))}${f.deadline ? " · " + esc(f.deadline) : ""}</div>` : ""}
+    ${state.queueArmed && state.queueArmedForm ? `<div class="banner info" id="queue-confirm-banner">${esc(queueBannerText(state.queueArmedForm))}</div>` : ""}
     ${bannerHtml("ok", state.queueMsg)}${bannerHtml("bad", state.queueError)}
     <button type="submit" class="primary" ${state.queueBusy ? "disabled" : ""}>${esc(state.queueArmed ? t("confirmQueue") : t("reviewQueue"))}</button>
   </form>` : bannerHtml("info", t("ownerOnly"))}`;
@@ -902,7 +970,7 @@ function resumeHtml() {
   const modes = [["off", t("modeOff")], ["suggest", t("modeSuggest")], ["auto", t("modeAuto")]];
   const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${esc(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(state.lang === "ar" && row.lastWhy ? statusText(row.lastWhy) : (row.lastWhy || ""))}</td></tr>`).join("");
   const candidates = resumeCandidates();
-  const candidateHtml = candidates.length ? candidates.map(({ run, action, account }) => {
+  const candidateHtml = candidates.length ? candidates.map(({ run, action, account, why }) => {
     const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, Math.max(0, run.step / run.targetSteps * 100)) : null;
     return `<div class="card resume-candidate">
       <div class="row"><strong class="grow">${esc(run.title || run.runId)}</strong><span class="muted small">${esc(run.runId)}</span><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
@@ -910,7 +978,7 @@ function resumeHtml() {
       <span>${esc(t("step"))} ${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))} / ${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</span>
       <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</span>
-      ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}</div>
+      ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}${why ? whyChip(why) : run.phaseWhy ? whyChip(run.phaseWhy) : ""}</div>
       ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}
     </div>`;
   }).join("") : state.board ? `<div class="card">${esc(t("noCandidates"))}</div>` : bannerHtml("info", t("loading"));
@@ -968,8 +1036,6 @@ function opsHtml() {
   ${needs.length ? needs.map(runRow).join("") : `<div class="card">${esc(t("unknown"))}</div>`}
   <h2>${esc(t("accounts"))}</h2>
   <div class="tablewrap"><table><thead><tr><th>${esc(t("account"))}</th><th>${esc(t("used"))}</th><th>${esc(t("left"))}</th><th>${esc(t("runningNow"))}</th><th>${esc(t("tokenOnFile"))}</th><th>${esc(t("source"))}</th></tr></thead><tbody>${accountRows}</tbody></table></div>
-  <h2>${esc(t("board"))}</h2>
-  ${filteredRuns().map(runRow).join("") || `<div class="card">${esc(t("noMatch"))}</div>`}
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
   <h2>${esc(t("events"))}</h2>
   ${events.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>
@@ -1153,7 +1219,7 @@ async function loadDoctor(key) {
     const res = await endpoint({ action: "doctor", k: key });
     if (res && res.ok) {
       state.doctorData = res;
-      state.doctorReadAt = new Date().toISOString();
+      state.doctorReadAt = res.at || new Date().toISOString();
       state.doctorError = "";
     } else {
       state.doctorError = doctorErrorText(res && res.error);
@@ -1216,7 +1282,6 @@ function screenHtml() {
   if (state.screen === "experiments") return experimentsHtml();
   if (state.screen === "chat") return chatHtml();
   if (state.screen === "members") return membersHtml();
-  if (state.screen === "doctor") return doctorHtml();
   return boardHtml();
 }
 function restoreFocus(action) {
@@ -1268,7 +1333,7 @@ function render() {
     if (!inputSnap.focusKey) restoreFocus(focusAction);
     return;
   }
-  if (!state.user || !state.join || state.join.next !== "member") {
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) {
     app.innerHTML = authHtml() + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
     bind();
     restoreInputs(inputSnap);
@@ -1325,8 +1390,10 @@ function bind() {
       else if (action === "account-filter") { state.accountFilter = el.dataset.account; state.screen = "board"; render(); }
       else if (action === "clear-account") { state.accountFilter = ""; render(); }
       else if (action === "open-run") openRun(el.dataset.run);
-      else if (action === "goto-start") { state.startRunId = el.dataset.run; state.pick = null; location.hash = "#/start"; }
-      else if (action === "goto-queue") { state.queueForm.runId = el.dataset.run; location.hash = "#/queue"; }
+      else if (action === "clear-filters") { state.search = ""; state.chip = "all"; state.accountFilter = ""; state.sort = "newest"; render(); }
+      else if (action === "goto-start") { if (el.dataset.run !== state.openRunId) { render(); return; } state.startRunId = el.dataset.run; state.pick = null; disarmStart(); location.hash = "#/start"; }
+      else if (action === "goto-queue") { if (el.dataset.run !== state.openRunId) { render(); return; } state.queueForm.runId = el.dataset.run; disarmQueue(); location.hash = "#/queue"; }
+      else if (action === "stop-run") doStop(el.dataset.run);
       else if (action === "load-pick") loadPick();
       else if (action === "dispatch") doDispatch();
       else if (action === "run-smoke") doSmoke(el.dataset.run);
@@ -1379,7 +1446,18 @@ function bind() {
   const joinForm = document.getElementById("join-form");
   if (joinForm) joinForm.addEventListener("submit", submitJoin);
   const queueForm = document.getElementById("queue-form");
-  if (queueForm && state.isOwner === true) queueForm.addEventListener("submit", submitQueue);
+  if (queueForm && state.isOwner === true) {
+    queueForm.addEventListener("submit", submitQueue);
+    const syncQueue = () => {
+      readQueueForm(queueForm);
+      if (!state.queueArmed) return;
+      state.queueArmedForm = queueSnapshot(state.queueForm);
+      const banner = document.getElementById("queue-confirm-banner");
+      if (banner) banner.textContent = queueBannerText(state.queueArmedForm);
+    };
+    queueForm.addEventListener("input", syncQueue);
+    queueForm.addEventListener("change", syncQueue);
+  }
   const resumeForm = document.getElementById("resume-form");
   if (resumeForm && state.isOwner === true) resumeForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1395,7 +1473,7 @@ function bind() {
   const doctorLinkForm = document.getElementById("doctor-link-form");
   if (doctorLinkForm && state.isOwner === true) doctorLinkForm.addEventListener("submit", mintDoctor);
   const doctorForm = document.getElementById("doctor-form");
-  if (doctorForm && (state.isOwner === true || location.pathname.endsWith("doctor.html"))) doctorForm.addEventListener("submit", (event) => {
+  if (doctorForm && location.pathname.endsWith("doctor.html")) doctorForm.addEventListener("submit", (event) => {
     event.preventDefault();
     loadDoctor(event.target.k.value.trim());
     event.target.k.value = "";
@@ -1427,6 +1505,7 @@ async function openRun(runId) {
 }
 async function doDispatch() {
   if (state.startBusy) return;
+  if (!state.pick || state.pick.runId !== state.startRunId) { disarmStart(); state.startError = t("endpointUnreachable"); render(); return; }
   if (!state.startArmed) { armStart(); render(); return; }
   disarmStart();
   state.startBusy = true; state.startError = ""; state.startResult = ""; render();
@@ -1460,14 +1539,29 @@ async function doSmoke(runId) {
   state.smokeBusy = false;
   render();
 }
+async function doStop(runId) {
+  if (state.stopBusy || runId !== state.openRunId) return;
+  if (!(state.board && state.board.capabilities && state.board.capabilities.stop === true)) return;
+  if (state.stopArmed !== runId) { armStop(runId); render(); return; }
+  disarmStop();
+  state.stopBusy = true; render();
+  try {
+    const res = await endpoint({ action: "stop", runId: runId }, 45000);
+    if (res && res.ok) { toast(t("saved")); await loadBoard(false); }
+    else toast((res && res.error) || t("endpointUnreachable"));
+  } catch (err) { toast(t("endpointUnreachable")); }
+  state.stopBusy = false;
+  render();
+}
 async function submitQueue(event) {
   event.preventDefault();
   readQueueForm(event.target);
   if (state.queueBusy) return;
-  if (!state.queueArmed) { armQueue(); render(); return; }
+  if (!state.queueArmed || !state.queueArmedForm) { armQueue(state.queueForm); render(); return; }
+  if (queueFormChanged(state.queueForm, state.queueArmedForm)) { armQueue(state.queueForm); render(); return; }
+  const f = queueSnapshot(state.queueArmedForm);
   disarmQueue();
   state.queueBusy = true; state.queueError = ""; state.queueMsg = ""; render();
-  const f = state.queueForm;
   try {
     const res = await endpoint({
       action: "queueadd", runId: f.runId, want: f.want, priority: f.priority,
@@ -1525,7 +1619,10 @@ async function revokeDoctor(id) {
 }
 function route() {
   const hash = location.hash.replace("#/", "").split("?")[0];
-  if (SCREENS.includes(hash)) {
+  if (hash === "doctor" && !location.pathname.endsWith("doctor.html")) {
+    state.screen = "board";
+    history.replaceState(null, "", location.pathname + location.search + "#/board");
+  } else if (SCREENS.includes(hash)) {
     if (state.isOwner === false && hash !== "board") {
       state.screen = "board";
       history.replaceState(null, "", location.pathname + location.search + "#/board");
@@ -1539,14 +1636,13 @@ function readDoctorFragment() {
   if (match) {
     const key = decodeURIComponent(match[1]);
     const isDoctorPage = location.pathname.endsWith("doctor.html");
-    if (!isDoctorPage && state.isOwner !== true) {
+    if (!isDoctorPage) {
       history.replaceState(null, "", location.pathname + location.search + "#/board");
       state.screen = "board";
       render();
       return true;
     }
     history.replaceState(null, "", location.pathname + location.search);
-    state.screen = "doctor";
     loadDoctor(key);
     return true;
   }
@@ -1564,13 +1660,20 @@ window.addEventListener("hashchange", () => {
 });
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
-  if (!state.user || !state.join || state.join.next !== "member") return;
+  state.nowMs = Date.now();
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
+  render();
+}, 30000);
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
   loadBoard(false);
 }, 60000);
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
-  if (!state.user || !state.join || state.join.next !== "member") return;
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
   if (state.isOwner === true && (state.screen === "members" || state.screen === "board" || state.screen === "ops")) loadMembers(false).then(render);
 }, 30000);
