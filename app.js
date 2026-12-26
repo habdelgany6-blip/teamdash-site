@@ -87,7 +87,7 @@ const STR = {
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
     chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
-    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable: backend has no stop action", reason: "Reason", clearFilters: "Clear filters", filters: "Filters"
+    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable: backend has no stop action", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Theme", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle panel reading for this account yet, so the quota is not counted", quotaNoRecordReason: "No quota record matched your Kaggle account yet", historical: "historical record", checked: "Checked"
   },
   ar: {
     board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
@@ -159,11 +159,11 @@ const STR = {
     nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
     candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
     chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
-    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط تاني للإيقاف", stopping: "جاري الإيقاف", stopUnavailable: "الإيقاف غير متاح: الباك إند ما فيهوش أكشن إيقاف", reason: "السبب", clearFilters: "امسح الفلاتر", filters: "الفلاتر"
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط تاني للإيقاف", stopping: "جاري الإيقاف", stopUnavailable: "الإيقاف غير متاح: الباك إند ما فيهوش أكشن إيقاف", reason: "السبب", clearFilters: "امسح الفلاتر", filters: "الفلاتر", theme: "الثيم", lightTheme: "فاتح", darkTheme: "غامق", switchTheme: "بدّل الثيم", runActivityOld: "آخر نشاط للرنز من", dataFresh: "البيانات مقروءة", dataStale: "البيانات قديمة", quotaUnknownReason: "لسه مفيش قراءة من لوحة Kaggle للحساب ده، فالحصة غير محسوبة", quotaNoRecordReason: "لسه مفيش سجل حصة مطابق لحساب Kaggle بتاعك", historical: "سجل قديم", checked: "اتفحص"
   }
 };
 const state = {
-  lang: localStorage.getItem("teamdash-lang") || "en",
+  lang: localStorage.getItem("teamdash-lang") || "en", theme: localStorage.getItem("teamdash-theme") === "light" ? "light" : "dark",
   user: null, auth: null, authError: "", authRedirect: false, signingIn: false, signInCancelled: false,
   join: null, joinError: "", probeTimer: null, probeTries: 0,
   isOwner: null, board: null, boardReadAt: null, boardError: "", boardLoading: false,
@@ -339,13 +339,31 @@ function reasonText(value) {
 }
 function fmtNum(value, digits) {
   if (!isNum(value)) return t("unknown");
-  return value.toLocaleString(state.lang === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: digits == null ? 2 : digits });
+  return value.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-US", { maximumFractionDigits: digits == null ? 2 : digits });
 }
 function fmtTime(value) {
   if (!value) return t("notRecorded");
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleString(state.lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }) + " EET";
+}
+function pctText(value, digits) {
+  return isNum(value) ? fmtNum(value, digits == null ? 1 : digits) + "%" : t("unknown");
+}
+function bestValue(run) {
+  if (isNum(run.bestNum)) return run.bestNum;
+  const m = String(run.best || "").match(/-?[\d.]+/);
+  return m ? Number(m[0]) : null;
+}
+function bestHtml(run) {
+  const v = bestValue(run);
+  return v == null ? esc(t("noResult")) : `<bdi class="num" dir="ltr">${esc(pctText(v, 1))}</bdi>`;
+}
+function sessionStateText(run, session) {
+  const label = statusText(session && session.state);
+  const runLive = ["running", "starting"].includes(String(run && (run.phase || run.state) || ""));
+  const sessRunning = String(session && session.state || "").toLowerCase() === "running";
+  return sessRunning && !runLive ? label + " (" + t("historical") + ")" : label;
 }
 function ageText(minutes) {
   if (!isNum(minutes)) return t("unknown");
@@ -732,6 +750,10 @@ function logoMark() {
 function brandHtml() {
   return `<div class="brand-lockup">${logoMark()}<span>Team<span>dash</span></span></div>`;
 }
+function themeButton() {
+  const toLight = state.theme !== "light";
+  return `<button type="button" class="langbtn" data-action="theme" aria-label="${esc(t("switchTheme"))}" aria-pressed="${state.theme === "light" ? "true" : "false"}">${esc(t("theme"))}: ${esc(toLight ? t("lightTheme") : t("darkTheme"))}</button>`;
+}
 function langButton() {
   const toArabic = state.lang === "en";
   return `<button type="button" class="langbtn" data-action="lang" lang="${toArabic ? "ar" : "en"}" aria-label="${esc(t("switchLang"))}">${toArabic ? "عربي" : "EN"}</button>`;
@@ -743,7 +765,7 @@ function navHtml() {
   <nav class="bottomnav">${links}</nav>`;
 }
 function topbarHtml() {
-  return `<div class="topbar"><div class="who">${esc(state.user ? state.user.email : "")}</div><div class="row">${langButton()}<button type="button" data-action="refresh">${esc(t("refresh"))}</button><button type="button" data-action="signout">${esc(t("signOut"))}</button></div></div>`;
+  return `<div class="topbar"><div class="who">${esc(state.user ? state.user.email : "")}</div><div class="row">${themeButton()}${langButton()}<button type="button" data-action="refresh">${esc(t("refresh"))}</button><button type="button" data-action="signout">${esc(t("signOut"))}</button></div></div>`;
 }
 function bannerHtml(kind, text) {
   if (!text) return "";
@@ -826,6 +848,7 @@ function quotaCard(m, prominent) {
           <div class="card"><div class="k">${esc(t("reset"))}</div><div class="v">${esc(reset)}</div></div>
         </div>
         <div class="meta"><span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
+        ${measured ? "" : `<div class="meta"><span>${esc(t("reason"))}: ${esc(t("quotaUnknownReason"))}</span><span>${esc(t("checked"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span></div>`}
         <div class="meta"><span>${esc(runningLabel)}: ${running}</span>
         ${isNum(m.billedH) ? `<span>${esc(t("billed"))}: ${fmtNum(m.billedH)} ${esc(t("hours"))}</span>` : ""}
         ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}</div>
@@ -839,16 +862,21 @@ function freshnessHtml() {
   const runs = board.runs || [];
   const ages = runs.map((r) => liveAgeMin(r.heartbeatAt || r.updatedAt, r.heartbeatAgeMin, board.at)).filter(isNum);
   const newestAge = ages.length ? Math.min.apply(null, ages) : null;
-  const stale = newestAge != null && newestAge >= 20;
   const sup = board.supervisor || {};
+  const supAge = liveAgeMin(sup.lastTickAt, sup.lastTickAgeMin, board.at);
+  const readAge = state.boardReadAt ? Math.max(0, ((state.nowMs || Date.now()) - state.boardReadAt.getTime()) / 60000) : null;
+  const dataAge = isNum(supAge) ? supAge : readAge;
+  const dataStale = isNum(dataAge) && dataAge >= 20;
+  const readText = state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown");
   let html = "";
-  if (stale) html += bannerHtml("", t("stale") + " · " + t("lastMoved") + " " + ageText(newestAge));
-  html += `<div class="meta"><span>${esc(t("readAt"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span>
-  <span>${esc(t("supervisorSeen"))}: ${esc(fmtLocal(sup.lastTickAt, sup.lastTickLocal))} (${ageText(liveAgeMin(sup.lastTickAt, sup.lastTickAgeMin, board.at))})</span></div>`;
+  if (dataStale) html += bannerHtml("", t("stale") + " · " + t("dataStale") + " · " + t("readAt") + ": " + readText + " · " + t("supervisorSeen") + ": " + fmtLocal(sup.lastTickAt, sup.lastTickLocal));
+  else if (newestAge != null && newestAge >= 20) html += bannerHtml("info", t("runActivityOld") + " " + ageText(newestAge) + " · " + t("dataFresh") + ": " + readText + " · " + t("supervisorSeen") + ": " + fmtLocal(sup.lastTickAt, sup.lastTickLocal));
+  html += `<div class="meta"><span>${esc(t("readAt"))}: ${esc(readText)}</span>
+  <span>${esc(t("supervisorSeen"))}: ${esc(fmtLocal(sup.lastTickAt, sup.lastTickLocal))} (${ageText(supAge)})</span></div>`;
   const visibleQuota = state.isOwner === true ? quotaMembers() : [ownQuotaMember()].filter(Boolean);
   const warned = visibleQuota.filter((m) => isNum(m.level) && m.level >= 0.7);
   warned.forEach((m) => {
-    html += bannerHtml(m.level >= 0.9 ? "bad" : "", t("quotaWarning") + ": " + (m.kaggle || "") + " " + fmtNum(m.usedPct, 1) + "% " + t("used") + ", " + fmtNum(m.hoursLeft) + " " + t("hours") + " " + t("left"));
+    html += bannerHtml(m.level >= 0.9 ? "bad" : "", t("quotaWarning") + ": " + (m.kaggle || "") + " " + pctText(m.usedPct, 1) + " " + t("used") + ", " + fmtNum(m.hoursLeft) + " " + t("hours") + " " + t("left"));
   });
   if (state.boardError) {
     html += bannerHtml("bad", state.boardError + (state.boardReadAt ? " " + t("lastGood") + " " + fmtTime(state.boardReadAt.toISOString()) : ""));
@@ -864,7 +892,7 @@ function filteredRuns() {
     runs = runs.filter((r) => ((r.title || "") + " " + r.runId + " " + (r.memberLabel || "")).toLowerCase().includes(q));
   }
   const sorted = runs.slice();
-  if (state.sort === "best") sorted.sort((a, b) => (isNum(b.bestNum) ? b.bestNum : -1) - (isNum(a.bestNum) ? a.bestNum : -1));
+  if (state.sort === "best") sorted.sort((a, b) => { const av = bestValue(a), bv = bestValue(b); if (av == null && bv == null) return String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")); if (av == null) return 1; if (bv == null) return -1; return bv - av || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")); });
   else if (state.sort === "name") sorted.sort((a, b) => String(a.title || a.runId).localeCompare(String(b.title || b.runId)));
   else sorted.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
   return sorted;
@@ -876,7 +904,7 @@ function runRow(run) {
   return `<button type="button" class="runrow" data-action="open-run" data-run="${esc(run.runId)}">
     <span class="run-main"><span class="title">${esc(run.title || run.runId)}</span> <span class="muted small">${esc(run.runId)}</span>
     <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))} ${esc(step)} / ${esc(target)}</span>
-    <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span><span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))} (${ageText(liveAgeMin(run.heartbeatAt || run.updatedAt, run.heartbeatAgeMin, state.board && state.board.at))})</span>${run.phaseWhy ? whyChip(run.phaseWhy) : ""}</span>
+    <span>${esc(t("best"))}: ${bestHtml(run)}</span><span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))} (${ageText(liveAgeMin(run.heartbeatAt || run.updatedAt, run.heartbeatAgeMin, state.board && state.board.at))})</span>${run.phaseWhy ? whyChip(run.phaseWhy) : ""}</span>
     ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}</span>
     <span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
   </button>`;
@@ -912,14 +940,14 @@ function stopHtml(run) {
 function runDetailHtml(run) {
   if (!run) return "";
   if (state.openRunId && run.runId !== state.openRunId) return `<section class="card" id="run-detail">${bannerHtml("info", t("loading"))}</section>`;
-  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(sessionAccount(run, s)))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
-  const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? fmtNum(h.top1 * 100, 2) + "%" : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? fmtNum(h.top5 * 100, 2) + "%" : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
+  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(sessionAccount(run, s)))}</td><td>${esc(sessionStateText(run, s))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
+  const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? `<bdi class="num" dir="ltr">${esc(pctText(h.top1 * 100, 2))}</bdi>` : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? `<bdi class="num" dir="ltr">${esc(pctText(h.top5 * 100, 2))}</bdi>` : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
   return `<section class="card" id="run-detail">
     <div class="row"><h2 class="grow" style="margin:0">${esc(run.title || run.runId)}</h2><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
     <div class="kv">
       <div class="card"><div class="k">${esc(t("step"))}</div><div class="v num">${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))}</div></div>
       <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</div></div>
-      <div class="card"><div class="k">${esc(t("best"))}</div><div class="v">${esc(run.best || t("noResult"))}</div></div>
+      <div class="card"><div class="k">${esc(t("best"))}</div><div class="v">${bestHtml(run)}</div></div>
       <div class="card"><div class="k">${esc(t("account"))}</div><div class="v">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
       <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
@@ -949,7 +977,7 @@ function boardHtml() {
   const ownQuota = ownQuotaMember();
   const quotaSection = state.isOwner === true
     ? `<h2>${esc(t("accounts"))}</h2><div class="grid quota-grid">${quotaMembers().map((m) => quotaCard(m, false)).join("") || `<div class="card">${esc(t("unknown"))}</div>`}</div>`
-    : `<h2>${esc(t("myQuota"))}</h2>${ownQuota ? quotaCard(ownQuota, true) : `<div class="card">${esc(t("unknown"))}</div>`}`;
+    : `<h2>${esc(t("myQuota"))}</h2>${ownQuota ? quotaCard(ownQuota, true) : `<div class="card"><div class="meta"><span>${esc(t("unknown"))} · ${esc(t("notCounted"))}</span><span>${esc(t("reason"))}: ${esc(t("quotaNoRecordReason"))}</span><span>${esc(t("checked"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span></div></div>`}`;
   return `<h1>${esc(t("board"))}</h1>
   ${freshnessHtml()}
   ${quotaSection}
@@ -1095,7 +1123,7 @@ function resumeHtml() {
       <div class="row"><strong class="grow">${esc(run.title || run.runId)}</strong><span class="muted small">${esc(run.runId)}</span><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
       <div class="meta"><span>${esc(accountLabel(account || run.memberLabel || run.member))}</span>
       <span>${esc(t("step"))} ${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))} / ${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</span>
-      <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span>
+      <span>${esc(t("best"))}: ${bestHtml(run)}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</span>
       ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}${why ? whyChip(why) : run.phaseWhy ? whyChip(run.phaseWhy) : ""}</div>
       ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}
@@ -1136,7 +1164,7 @@ function opsHtml() {
   const runs = state.board.runs || [];
   const needs = runs.filter((r) => ["failed", "not_advancing", "paused"].includes(r.phase));
   const events = [];
-  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, session: s.session, state: s.state, step: s.step, at: s.at, member: sessionAccount(r, s) })));
+  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, phase: r.phase, session: s.session, state: s.state, step: s.step, at: s.at, member: sessionAccount(r, s) })));
   events.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const memberByKaggle = {};
   (state.members || []).forEach((m) => { if (m.kaggle) memberByKaggle[m.kaggle] = m; });
@@ -1158,7 +1186,7 @@ function opsHtml() {
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
   <h2>${esc(t("events"))}</h2>
   ${events.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>
-  ${events.slice(0, 30).map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(statusText(e.state))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : esc(t("noStep"))}</td><td>${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}
+  ${events.slice(0, 30).map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(sessionStateText(e, e))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : esc(t("noStep"))}</td><td>${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}
   </tbody></table></div>` : `<div class="card">${esc(t("unknown"))}</div>`}
   <h2>${esc(t("doctor"))}</h2>
   ${bannerHtml("bad", state.doctorLinkError)}
@@ -1308,7 +1336,7 @@ function doctorHtml() {
       <div class="row"><strong class="grow">${esc(r.title || r.runId)}</strong><span class="chip">${esc(statusText(r.state))}</span></div>
       <div class="meta"><span>${esc(accountLabel(r.account))}</span>
       <span>${esc(t("step"))}: ${isNum(r.step) ? fmtNum(r.step, 0) : esc(t("noStep"))} / ${isNum(r.totalSteps) ? fmtNum(r.totalSteps, 0) : esc(t("planUnknown"))}</span>
-      <span>${esc(t("best"))}: ${esc(r.best || t("noResult"))}</span>
+      <span>${esc(t("best"))}: ${bestHtml(r)}</span>
       <span>${esc(t("sessions"))}: ${r.sessions == null ? esc(t("unknown")) : esc(r.sessions)}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtTime(r.updatedAt))}</span></div>
       ${sparkline(r.points)}
@@ -1387,7 +1415,7 @@ function authHtml() {
     inner = `<h1 class="auth-brand">${brandHtml()}</h1>${bannerHtml("info", t("loading"))}`;
   }
   return `<div class="center"><div class="authbox">
-    <div class="row" style="justify-content:flex-end;margin-bottom:12px">${langButton()}
+    <div class="row" style="justify-content:flex-end;margin-bottom:12px">${themeButton()}${langButton()}
     ${state.user ? `<button type="button" data-action="signout">${esc(t("signOut"))}</button>` : ""}</div>
     ${inner}
   </div></div>`;
@@ -1442,11 +1470,13 @@ function render() {
   const focusAction = active && active.dataset ? active.dataset.action : "";
   const inputSnap = snapshotInputs();
   document.documentElement.lang = state.lang === "ar" ? "ar" : "en";
+  if (document.documentElement.dataset) document.documentElement.dataset.theme = state.theme;
+  if (document.documentElement.style) document.documentElement.style.colorScheme = state.theme;
   document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
   const app = document.getElementById("app");
   const isDoctorPage = location.pathname.endsWith("doctor.html");
   if (isDoctorPage) {
-    app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">${brandHtml()}</div>${langButton()}</div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
+    app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">${brandHtml()}</div><div class="row">${themeButton()}${langButton()}</div></div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
     bind();
     restoreInputs(inputSnap);
     if (!inputSnap.focusKey) restoreFocus(focusAction);
@@ -1485,7 +1515,11 @@ function bind() {
         render();
         return;
       }
-      if (action === "lang") {
+      if (action === "theme") {
+        state.theme = state.theme === "light" ? "dark" : "light";
+        localStorage.setItem("teamdash-theme", state.theme);
+        render();
+      } else if (action === "lang") {
         state.lang = state.lang === "en" ? "ar" : "en";
         localStorage.setItem("teamdash-lang", state.lang);
         render();
@@ -1771,6 +1805,11 @@ function readDoctorFragment() {
   return false;
 }
 window.addEventListener("storage", (event) => {
+  if (event.key === "teamdash-theme") {
+    const nextTheme = event.newValue === "light" ? "light" : "dark";
+    if (nextTheme !== state.theme) { state.theme = nextTheme; render(); }
+    return;
+  }
   if (event.key !== "teamdash-lang") return;
   const next = event.newValue === "ar" ? "ar" : event.newValue === "en" ? "en" : "";
   if (!next || next === state.lang) return;

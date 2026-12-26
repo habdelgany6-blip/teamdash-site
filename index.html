@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>Teamdash</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="app"><div class="boot-loading" role="status" aria-live="polite" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#07110d;color:#e8f5ee;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;padding:24px"><div style="font-size:24px;font-weight:800">Team<span style="color:#34d399">dash</span></div><div class="boot-spinner" aria-hidden="true" style="width:36px;height:36px;border-radius:50%;border:4px solid #1d3a2b;border-top-color:#10b981"></div><div data-boot-text style="color:#9db8a9;font-size:14px">Loading…</div></div></div>
-<script>try{var l=localStorage.getItem("teamdash-lang");if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";var e=document.querySelector("[data-boot-text]");if(e)e.textContent="جاري التحميل…";}}catch(e){}</script>
+<script>try{var l=localStorage.getItem("teamdash-lang");var th=localStorage.getItem("teamdash-theme");if(th==="light"){document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light"};if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";var e=document.querySelector("[data-boot-text]");if(e)e.textContent="جاري التحميل…";}}catch(e){}</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
