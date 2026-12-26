@@ -1,0 +1,93 @@
+# AUDIT — the antigravity build
+
+Written 26 December 2026 against `antigravity/` on branch `antigravity`, four files:
+`index.html`, `doctor.html`, `app.js`, `styles.css`. The spec is `docs/antigravity-spec.md`,
+the addendum `docs/teamdash-addendum.md`, the build rules `docs/antigravity-csp.md`.
+
+Two kinds of claim appear below and they are kept apart: **verified** means I saw it happen
+(harness with the captured payloads, the live preview in a real browser, or the CI run);
+**unverified** means it needs a signed-in owner session, which I could not have.
+
+## What was checked, and how
+
+- A harness drives the real `app.js` in a headless DOM with the endpoint stubbed from
+  `docs/kit/examples/` and `docs/kit/reference/log.json`: every screen, both languages, every
+  control, the failure states. Result: no raw keys, no `undefined`, no `NaN`, no blank screens.
+- The deployed preview was opened in a real browser at 360×780: sign-in, the build line from the
+  live endpoint, the language toggle, `doctor.html` with no sign-in, console empty.
+- CI (`.github/workflows/antigravity-checks.yml`) runs the A1 gates on every push: syntax, secrets,
+  console and comments, inline code, the four files serving the exact commit, and a rendered-markup
+  prose scan.
+
+## 12.2 acceptance checks
+
+| Check | Result |
+| --- | --- |
+| A1 no comments in the code | Pass. One file header and `// ---- section ----` separators only; the CI scan fails on anything else. |
+| A2 every control wired | Pass. Every `data-act` and `data-form` in the harness ran without throwing, and each maps to an action, a filter or a route. |
+| A3 every state designed | Pass for the states a stub can produce: loading, empty, error with the last good reading, unknown, stale, partial, unauthorized, rate limited, offline. The join flow's five states were each rendered from a `joinstatus` fixture. |
+| A4 each screen walks end to end | Partly verified. Signed-out, board, run detail, start gate, queue add/cancel, auto-resume save, operations, experiments compare, chat, members, doctor all walked against fixtures. Sign-in, join with a real Kaggle key, approve/decline and dispatch need an owner session: **unverified**. |
+| A5 every number traceable | Pass. Each figure renders from a field the endpoint sent, with `usedFrom`/`panelReadAt`/`updatedAt`/`heartbeatAgeMin` beside it; unknowns read "not counted", "no step recorded", "plan unknown", "no result", "not recorded". |
+| A6 clean console | Pass on the preview and in the harness. No errors, no failed asset loads. |
+| A7 accessible basics | Pass as far as a machine can see: every input labelled, every control a `<button>`/`<a>`, visible focus, colour never the only carrier (every chip carries its word). Not screen-reader tested: **unverified**. |
+| A8 phone first, 360px | Pass. One column, no horizontal page scroll, tables scroll in their own box, tap targets 44px, bottom tab bar. |
+| A9 sign-in on the deployed domain | **Unverified.** The domain is authorized and the sign-in screen loads, but the sign-in itself needs the owner's Google account. |
+
+## 9 design
+
+Dark emerald palette exactly as 9.1, sidebar 220px with brand, build line, nine screens, language
+toggle, signed-in address and sign out; content capped at 1240px; mobile bottom tab bar at 820px
+and below; system font stack only; tabular numbers; sparkline from `points`; quota bar with the
+0.7/0.9 colours; chips that always carry their word. Every one of these was seen on the preview at
+360px and in the harness at desktop width.
+
+## 10 security
+
+No secret in the browser beyond the documented Firebase web config, which appears exactly once in
+`app.js` (the CI scan enforces that). No email address anywhere in the shipped files. The Kaggle key
+is cleared from the field on submit and never stored. The doctor key is read from the fragment and
+stripped with `history.replaceState` before any render. No direct database write, no Firestore, no
+Kaggle or Hugging Face call except the public `log.json`. No inline script, no inline handler, no
+`eval`, no `new Function`, no style block, no inline style attribute: the loading shell is class-based
+in `styles.css`.
+
+## 11 read budget
+
+`runs` at most once a minute, only while the tab is visible and no input is focused. `memberlist`
+every 30s on Board, Operations and Members only. `run` only when a row opens. `pick` only when asked.
+`probe` every 15s, at most 8 tries, then a retry control. One retry after one second on `busy: true`
+and nothing else retries.
+
+## Judgment calls, and where I deviated
+
+1. **9.9's inline styles vs the CSP rule.** 9.9 asks for inline styles in the loading shell; the CSP
+   build rule forbids inline styles. I followed the CSP rule. The stylesheet is render-blocking, so
+   inline styles could not have painted earlier anyway.
+2. **5.5's name field.** The join form has no name input: no action accepts a name, so it would be a
+   control that does nothing (9.12). The address is the identity and is shown read-only.
+3. **Asset URLs are versioned** (`app.js?v=1`, `styles.css?v=1`). `firebase.json` marks js and css
+   immutable for a year and may not be touched, so without this a reader keeps the old build after a
+   deploy. **Every change to `app.js` or `styles.css` must bump the number in both HTML files.**
+4. **A4's security headers are not applied.** They belong in `firebase.json`, which the start document
+   puts outside this build. Applying them is the owner's step.
+5. **A2's permanent preview hostname** is the owner's step. Until it is set, the sign-in screen names
+   the missing domain instead of retrying.
+
+## Score
+
+Scored on the whole app, as A6 asks: this front end, plus the endpoint in the section below.
+
+| Category | Score | Why not higher |
+| --- | --- | --- |
+| Security (front end) | 9 | Nothing left to fix in the browser; the missing point is that the strict CSP is not applied yet, which is the owner's edit to `firebase.json`. |
+| Correctness | 8 | Every screen renders from the documented fields and the harness catches regressions, but the signed-in paths (join, approve, dispatch, chat as a member) have not run against the live backend. |
+| Error handling | 9 | Every failure shape in 3.6 has a state, the last good reading is kept with its time, and the busy lock retries once. Untested: what the page does when the endpoint returns a shape the kit never documented. |
+| Performance and read budget | 9 | Cadence matches section 11. The one open risk is many tabs open at once, which is a backend snapshot question, not a page question. |
+| Maintainability | 8 | One file per concern, one table component, no dead code, no comments; the cost is a single 2,000-line `app.js` rather than modules, because 2.6 forbids a build step. |
+| Design | 9 | Matches 9.1–9.11 and reads well at 360px. Arabic typography is the weakest part: the fallback stack has no Arabic-specific tuning. |
+| Honest data | 9 | No invented number anywhere, every figure carries its source and read time, unknowns are words not zeros. The missing point is that `usedPct` is displayed from the endpoint without a second check. |
+
+**Front end: 8.7 / 10.** The remaining 1.3 is one real session on the deployed domain, not more code.
+
+**Backend: 6 / 10** — see `docs/backend-plan/README.md`, which lists every gap that costs a point,
+its fix, and whether the fix is safe while runs are live.
