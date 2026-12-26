@@ -79,7 +79,7 @@ const STR = {
     missing: "missing", targetSteps: "Target steps", epochs: "Epochs", stepsLost: "Steps redone",
     exitCode: "Exit code", lastMoved: "Last moved", dispatchedAt: "Dispatched", heartbeat: "Record age",
     openRun: "Open", close: "Close", runFailed: "This run could not be read", loadingRun: "Reading the run",
-    chart: "Steps", chartEmpty: "No points recorded for this run.", history: "History", epoch: "Epoch",
+    chart: "Steps", chartEmpty: "No points recorded for this run.", chartPeak: "Peak", unsaved: "Not saved yet", history: "History", epoch: "Epoch",
     trainLoss: "Train loss", valLoss: "Val loss", top1: "Top-1", top5: "Top-5", from: "From",
     sessions: "Sessions", session: "Session", state: "State", started: "Started", minutes: "Minutes",
     resumed: "Resumed", kernelStart: "Kernel start", kernelEnd: "Kernel end", bestStep: "Best step",
@@ -197,7 +197,7 @@ const STR = {
     missing: "مفقود", targetSteps: "الخطوات المستهدفة", epochs: "الحقب", stepsLost: "خطوات معادة",
     exitCode: "رمز الخروج", lastMoved: "آخر حركة", dispatchedAt: "أُرسل", heartbeat: "عمر السجل",
     openRun: "فتح", close: "إغلاق", runFailed: "تعذر قراءة هذا التشغيل", loadingRun: "جاري قراءة التشغيل",
-    chart: "الخطوات", chartEmpty: "لا نقاط مسجلة لهذا التشغيل.", history: "السجل", epoch: "الحقبة",
+    chart: "الخطوات", chartEmpty: "لا نقاط مسجلة لهذا التشغيل.", chartPeak: "الذروة", unsaved: "لم يُحفظ بعد", history: "السجل", epoch: "الحقبة",
     trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "الأول", top5: "الخمسة", from: "من",
     sessions: "الجلسات", session: "الجلسة", state: "الحالة", started: "البداية", minutes: "الدقائق",
     resumed: "مستأنفة", kernelStart: "بداية النواة", kernelEnd: "نهاية النواة", bestStep: "أفضل خطوة",
@@ -271,7 +271,7 @@ const state = {
   version: "", versionError: "",
   join: null, joinError: "", joinBusy: false, probeTries: 0, probeTimer: null, showKey: false,
   isOwner: null, ownerChecked: false,
-  board: null, boardReadAt: null, boardError: "", boardLoading: false, boardStale: false,
+  board: null, boardAt: "", boardReadAt: null, boardError: "", boardLoading: false, boardStale: false,
   members: null, membersReadAt: null, membersError: "", membersLoading: false, memberBusy: "",
   search: "", chip: "all", sort: "newest", accountFilter: "",
   openRunId: "", runDetail: null, runDetailError: "", runLoading: false,
@@ -364,6 +364,36 @@ function minutesSince(iso) {
 function readTime(date) {
   if (!date) return esc(t("neverRead"));
   return stamp(date.toISOString ? date.toISOString() : date);
+}
+
+function boardReadLabel() {
+  const at = state.board && state.board.at;
+  return at ? stamp(at) : esc(t("notRecorded"));
+}
+
+function staleBannerHtml() {
+  if (!state.boardError) return "";
+  return '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(t("lastGood")) + " " + boardReadLabel() +
+    ' <button type="button" class="btn btn-quiet btn-small" data-act="reload-board">' + esc(t("retry")) + "</button></div>";
+}
+
+async function refreshOpenRun() {
+  const id = state.openRunId;
+  if (!id) return;
+  try {
+    const res = await callEndpoint({ action: "run", runId: id });
+    if (state.openRunId !== id) return;
+    if (res && res.ok) state.runDetail = res.run;
+  } catch (err) {
+    state.runDetailError = fail(null, err);
+  }
+  render();
+}
+
+function smallNum(value, digits) {
+  if (!isNum(value)) return esc(t("unknown"));
+  if (value !== 0 && Math.abs(value) < 0.01) return L(value.toPrecision(2));
+  return num(value, digits);
 }
 
 function toast(message) {
@@ -676,8 +706,10 @@ async function loadBoard(manual) {
     const res = await callEndpoint({ action: "runs" });
     if (res && res.ok) {
       state.board = res;
+      state.boardAt = res.at || "";
       state.boardReadAt = new Date();
       state.boardError = "";
+      if (state.openRunId && !state.runLoading) refreshOpenRun();
       if (!state.startRunId && res.specs && res.specs.length) state.startRunId = res.specs[0].runId;
       if (!state.queueForm.runId && res.specs && res.specs.length) state.queueForm.runId = res.specs[0].runId;
       if (res.resume && res.resume.settings && !state.resumeDraft) state.resumeDraft = Object.assign({}, res.resume.settings);
@@ -821,6 +853,15 @@ function quotaReadTime(m) {
   return "";
 }
 
+function quotaSourceTime(m) {
+  const src = String(m.usedFrom || "");
+  if (/bill/i.test(src)) {
+    if (m.billedToLocal) return L(m.billedToLocal);
+    if (m.billedTo) return stamp(m.billedTo);
+  }
+  return quotaReadTime(m);
+}
+
 function quotaNumbers(m) {
   const readAt = quotaReadTime(m);
   if (!m.measured || !readAt) {
@@ -832,7 +873,7 @@ function quotaNumbers(m) {
   const total = isNum(m.limitH) ? num(m.limitH, 0) : (state.board && state.board.quota && isNum(state.board.quota.limitH) ? num(state.board.quota.limitH, 0) : esc(t("unknown")));
   const source = m.usedFrom ? esc(m.usedFrom) : esc(t("notRecorded"));
   return '<div class="quota-line">' + used + " " + esc(t("h")) + " " + esc(t("used")) + " · " + left + " " + esc(t("h")) + " " + esc(t("left")) + " " + esc(t("of")) + " " + total + "</div>" +
-    '<div class="small muted">' + esc(t("source")) + ": " + source + " · " + esc(t("panelReadAt")) + ": " + readAt +
+    '<div class="small muted">' + esc(t("source")) + ": " + source + " · " + esc(t("readAt")) + ": " + quotaSourceTime(m) +
     (m.panel && isNum(m.panel.ageH) && m.panel.ageH >= 1 ? " · " + esc(t("readingOld")) + " " + num(m.panel.ageH, 1) + " " + esc(t("h")) : "") + "</div>";
 }
 
@@ -912,8 +953,8 @@ function freshnessHtml() {
     '<span class="fresh-value">' + ageText(newest) + "</span>" +
     (stale ? '<span class="chip chip-stalled">' + esc(t("stale")) + "</span>" : "") +
     "</div>" +
-    '<div class="fresh-row small muted"><span>' + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</span></div>" +
-    (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + readTime(state.boardReadAt) + "</div>" : "") +
+    '<div class="fresh-row small muted"><span>' + esc(t("readAt")) + ": " + boardReadLabel() + "</span></div>" +
+    (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + boardReadLabel() + "</div>" : "") +
     "</section>";
 }
 
@@ -1011,7 +1052,8 @@ function probeSentence(m) {
 
 function chipOf(run) {
   const chip = run.chip || "waiting";
-  return '<span class="chip chip-' + esc(chip) + '">' + esc(chip) + "</span>";
+  const label = run.phaseLabel || run.phase || chip;
+  return '<span class="chip chip-' + esc(chip) + '">' + esc(label) + "</span>";
 }
 
 function stepText(run) {
@@ -1089,7 +1131,7 @@ function runsToolbarHtml() {
       (state.smokeArmed ? '<div class="small why">' + esc(t("smokeWillRun")) + " " + L(smokeRun.runId) + (smokeWho ? " · " + L(smokeWho) : "") + "</div>" : "")
     : "";
   const recordLine = '<div class="small muted">' + num((state.board && state.board.runs ? state.board.runs.length : 0), 0) + " " + esc(t("runsWithRecords")) +
-    " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + (rawSpecCount() !== specList().length ? " (" + num(rawSpecCount(), 0) + " " + esc(t("includingDuplicates")) + ")" : "") + " · " + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</div>";
+    " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + (rawSpecCount() !== specList().length ? " (" + num(rawSpecCount(), 0) + " " + esc(t("includingDuplicates")) + ")" : "") + " · " + esc(t("readAt")) + ": " + boardReadLabel() + "</div>";
   return recordLine + '<div class="toolbar">' +
     '<input class="input" type="search" data-field="search" data-focus="search" placeholder="' + esc(t("searchRuns")) + '" value="' + esc(state.search) + '" aria-label="' + esc(t("searchRuns")) + '">' +
     '<div class="chips">' + chips + "</div>" +
@@ -1116,17 +1158,26 @@ function runRowHtml(run) {
 }
 
 function sparkline(points) {
-  if (!points || !points.length) return '<div class="small muted">' + esc(t("chartEmpty")) + "</div>";
+  const pts = (points || []).filter((p) => p && p[0] && isNum(p[1]));
+  if (!pts.length) return '<div class="small muted">' + esc(t("chartEmpty")) + "</div>";
+  const times = pts.map((p) => Date.parse(p[0])).filter((t) => !Number.isNaN(t));
   let maxStep = 0;
-  points.forEach((p) => { if (isNum(p[1]) && p[1] > maxStep) maxStep = p[1]; });
+  pts.forEach((p) => { if (p[1] > maxStep) maxStep = p[1]; });
   if (!maxStep) maxStep = 1;
-  const stepX = points.length > 1 ? 100 / (points.length - 1) : 0;
-  const coords = points.map((p, i) => {
-    const y = 40 - ((isNum(p[1]) ? p[1] : 0) / maxStep) * 38;
-    return (i * stepX).toFixed(2) + "," + y.toFixed(2);
+  const t0 = times.length ? Math.min.apply(null, times) : 0;
+  const t1 = times.length ? Math.max.apply(null, times) : 0;
+  const span = t1 > t0 ? t1 - t0 : 1;
+  const coords = pts.map((p) => {
+    const t = Date.parse(p[0]);
+    const x = times.length && !Number.isNaN(t) ? ((t - t0) / span) * 100 : 0;
+    const y = 40 - (p[1] / maxStep) * 38;
+    return x.toFixed(2) + "," + y.toFixed(2);
   }).join(" ");
+  const from = times.length ? stamp(new Date(t0).toISOString()) : "";
+  const to = times.length ? stamp(new Date(t1).toISOString()) : "";
   return '<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="' + esc(t("chart")) + '">' +
-    '<polyline class="spark-line" points="' + coords + '" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke"></polyline></svg>';
+    '<polyline class="spark-line" points="' + coords + '" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke"></polyline></svg>' +
+    '<div class="spark-axis small muted"><span>' + from + "</span><span>" + esc(t("chartPeak")) + " " + num(maxStep, 0) + "</span><span>" + to + "</span></div>";
 }
 
 function historyTable(run) {
@@ -1169,6 +1220,7 @@ function runDetailHtml(run) {
   const full = detail || run;
   return '<div class="run-detail">' +
     '<div class="small muted why">' + esc(full.phaseWhy || "") + "</div>" +
+    '<div class="small muted">' + esc(t("readAt")) + ": " + boardReadLabel() + "</div>" +
     '<div class="meta-grid">' +
     '<div><span class="meta-label">' + esc(t("targetSteps")) + "</span>" + (isNum(full.targetSteps) ? num(full.targetSteps, 0) : '<span class="muted">' + esc(t("planUnknown")) + "</span>") + "</div>" +
     '<div><span class="meta-label">' + esc(t("epochs")) + "</span>" + (isNum(full.epochs) ? num(full.epochs, 0) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</div>" +
@@ -1382,7 +1434,7 @@ function queueHtml() {
   const head = queue ? '<div class="queue-head">' +
     '<div class="small">' + esc(t("nightWindow")) + ": " + nightText(queue.night) + "</div>" +
     '<div class="small muted">' + esc(t("freeAccounts")) + ": " + ((queue.freeAccounts || []).length ? (queue.freeAccounts || []).map((k) => L(k)).join(" · ") : esc(t("unknown"))) + "</div>" +
-    '<div class="small muted">' + esc(t("waiting")) + ": " + num(queue.waiting, 0) + " · " + esc(t("longRun")) + ": " + (isNum(queue.longRunH) ? num(queue.longRunH, 1) + " " + esc(t("h")) : esc(t("unknown"))) + " · " + (queue.checkedAt ? esc(t("checkedAt")) + ": " + stamp(queue.checkedAt) : esc(t("readAt")) + ": " + readTime(state.boardReadAt)) + "</div>" +
+    '<div class="small muted">' + esc(t("waiting")) + ": " + num(queue.waiting, 0) + " · " + esc(t("longRun")) + ": " + (isNum(queue.longRunH) ? num(queue.longRunH, 1) + " " + esc(t("h")) : esc(t("unknown"))) + " · " + (queue.checkedAt ? esc(t("checkedAt")) + ": " + stamp(queue.checkedAt) : esc(t("readAt")) + ": " + boardReadLabel()) + "</div>" +
     "</div>" : "";
   const specs = specList();
   const form = specs.length ? queueFormHtml(specs) : '<div class="small muted">' + esc(t("noSpecs")) + "</div>";
@@ -1489,12 +1541,15 @@ function resumeLog() {
 function resumeHtml() {
   const settings = resumeSettings();
   if (!settings) return '<section class="card"><h2>' + esc(t("resumePanel")) + '</h2><div class="small muted">' + esc(t("readingBoard")) + "</div></section>";
+  const savedSettings = (state.board && state.board.resume && state.board.resume.settings) || null;
+  const savedMode = savedSettings ? savedSettings.mode : null;
   const modes = ["off", "suggest", "auto"].map((mode) =>
-    '<button type="button" class="mode-btn' + (settings.mode === mode ? " is-active" : "") + '" data-act="resume-mode" data-mode="' + mode + '">' + esc(t("mode" + mode.charAt(0).toUpperCase() + mode.slice(1))) + "</button>").join("");
+    '<button type="button" class="mode-btn' + (savedMode === mode ? " is-active" : "") + '" data-act="resume-mode" data-mode="' + mode + '">' + esc(t("mode" + mode.charAt(0).toUpperCase() + mode.slice(1))) + "</button>").join("");
   const log = resumeLog();
   const logRows = log.length ? log.map((row) => "<tr><td>" + L(row.runId) + "</td><td>" + num(row.attempts, 0) + "</td><td>" + (row.lastAt ? stamp(row.lastAt) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td><td>" + esc(row.lastWhy || "") + "</td><td>" + L(row.lastMember || "—") + "</td><td>" + esc(row.lastMode || "") + "</td></tr>").join("") : "";
   return '<section class="card"><h2>' + esc(t("resumePanel")) + "</h2>" +
     '<div class="modes">' + modes + "</div>" +
+    (state.resumeDraft && savedMode && state.resumeDraft.mode !== savedMode ? '<div class="small why">' + esc(t("unsaved")) + ": " + esc(t("mode" + state.resumeDraft.mode.charAt(0).toUpperCase() + state.resumeDraft.mode.slice(1))) + "</div>" : "") +
     '<div class="why">' + esc(t("mode" + settings.mode.charAt(0).toUpperCase() + settings.mode.slice(1) + "Why")) + "</div>" +
     '<div class="resume-caps">' +
     '<label class="field-label">' + esc(t("maxPerDay")) + '<input class="input" type="number" min="0" max="10" data-field="maxPerDay" data-focus="maxPerDay" value="' + esc(settings.maxPerDay) + '" aria-label="' + esc(t("maxPerDay")) + '"></label>' +
@@ -1525,9 +1580,11 @@ async function saveResume() {
       state.resumeDraft = Object.assign({}, res.settings);
     } else {
       state.resumeError = fail(res, null);
+      state.resumeDraft = null;
     }
   } catch (err) {
     state.resumeError = fail(null, err);
+    state.resumeDraft = null;
   }
   state.resumeBusy = false;
   render();
@@ -1684,7 +1741,7 @@ async function loadLog(force) {
 function logCell(run, key) {
   const cell = run.values ? run.values[key] : null;
   if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return '<span class="muted">' + esc(t("missing")) + "</span>";
-  const value = typeof cell.v === "number" ? num(cell.v, 4) : L(cell.v);
+  const value = typeof cell.v === "number" ? smallNum(cell.v, 4) : L(cell.v);
   return value + (cell.src ? '<span class="cell-src">' + esc(cell.src) + "</span>" : "");
 }
 
@@ -2040,11 +2097,14 @@ function queuePanelHtml() {
 function resumePanelHtml() {
   const settings = resumeSettings();
   if (!settings) return "";
+  const savedSettings = (state.board && state.board.resume && state.board.resume.settings) || null;
+  const savedMode = savedSettings ? savedSettings.mode : null;
   const modes = ["off", "suggest", "auto"].map((mode) =>
-    '<button type="button" class="mode-btn' + (settings.mode === mode ? " is-active" : "") + '" data-act="resume-mode" data-mode="' + mode + '">' + esc(t("mode" + mode.charAt(0).toUpperCase() + mode.slice(1))) + "</button>").join("");
+    '<button type="button" class="mode-btn' + (savedMode === mode ? " is-active" : "") + '" data-act="resume-mode" data-mode="' + mode + '">' + esc(t("mode" + mode.charAt(0).toUpperCase() + mode.slice(1))) + "</button>").join("");
   const log = resumeLog();
   return '<section class="card"><h2>' + esc(t("resumePanel")) + "</h2>" +
     '<div class="modes">' + modes + "</div>" +
+    (state.resumeDraft && savedMode && state.resumeDraft.mode !== savedMode ? '<div class="small why">' + esc(t("unsaved")) + ": " + esc(t("mode" + state.resumeDraft.mode.charAt(0).toUpperCase() + state.resumeDraft.mode.slice(1))) + "</div>" : "") +
     '<div class="why">' + esc(t("mode" + settings.mode.charAt(0).toUpperCase() + settings.mode.slice(1) + "Why")) + "</div>" +
     '<div class="resume-caps">' +
     '<label class="field-label">' + esc(t("maxPerDay")) + '<input class="input" type="number" min="0" max="10" data-field="maxPerDay" data-focus="maxPerDay" value="' + esc(settings.maxPerDay) + '" aria-label="' + esc(t("maxPerDay")) + '"></label>' +
@@ -2057,6 +2117,12 @@ function resumePanelHtml() {
 }
 
 function screenBody() {
+  const body = screenBodyInner();
+  if (state.screen === "board") return body;
+  return staleBannerHtml() + body;
+}
+
+function screenBodyInner() {
   if (state.screen === "board") return boardHtml();
   if (state.screen === "start") return startHtml();
   if (state.screen === "queue") return queueHtml();
