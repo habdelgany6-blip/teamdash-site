@@ -4,7 +4,10 @@
 // ---- config ----
 
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbyeDFFy-dilkmLr84eYwLGXm3bsPiBwImy-rHWX2UtjlKfYQf9CwIrmfq51eesCyB8q/exec";
-const LOG_URL = "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json";
+const LOG_URLS = [
+  "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/log.json",
+  "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json"
+];
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -115,6 +118,7 @@ const STR = {
     endpointUnreachable: "The endpoint could not be reached.", endpointTimeout: "The endpoint did not answer in time.",
     signInFailed: "Sign-in failed", authUnavailable: "Sign-in could not load. Check the connection and retry.",
     popupBlocked: "The sign-in popup was blocked. Allow popups for this site and try again.",
+    signInWaiting: "Still waiting for Google. If no window opened, allow popups for this site and press the button again.",
     unauthorizedDomain: "This domain is not in the Firebase authorized domains yet: it is added by the owner in Firebase Authentication.",
     inAppBrowser: "Google sign-in is blocked inside in-app browsers such as WhatsApp and Instagram. Open this page in Chrome or Safari.",
     verificationNeeded: "This Google account needs verification before it can sign in.",
@@ -122,6 +126,7 @@ const STR = {
     build: "Backend build", buildUnknown: "build not read",
     label: "Label", readingMore: "Reading", yes: "Yes", no: "No",
     runsWithRecords: "runs with records", inStore: "in the store", noReadTime: "no read time for this account", minFew: "", hFew: "", dFew: "",
+    includingDuplicates: "with duplicates", readingOld: "reading is",
     ownAccount: "your account", specsNoRecord: "Specs with no record yet", noRecordYet: "no record yet",
     nightWindowText: "night window",
     priority_low: "Low", priority_normal: "Normal", priority_high: "High", langToggle: "عربي", nav: "Screens",
@@ -226,6 +231,7 @@ const STR = {
     endpointUnreachable: "تعذر الوصول إلى نقطة النهاية.", endpointTimeout: "لم تجب نقطة النهاية في الوقت المحدد.",
     signInFailed: "فشل تسجيل الدخول", authUnavailable: "تعذر تحميل تسجيل الدخول. تحقق من الاتصال وأعد المحاولة.",
     popupBlocked: "حجب المتصفح نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.",
+    signInWaiting: "ما زلنا بانتظار Google. إذا لم تُفتح نافذة، اسمح بالنوافذ المنبثقة ثم اضغط الزر مرة أخرى.",
     unauthorizedDomain: "هذا النطاق ليس في نطاقات Firebase المصرح بها بعد: يضيفه المالك في Firebase Authentication.",
     inAppBrowser: "تسجيل الدخول بجوجل محجوب داخل متصفحات التطبيقات مثل واتساب وإنستجرام. افتح الصفحة في Chrome أو Safari.",
     verificationNeeded: "هذا الحساب يحتاج تحققا قبل تسجيل الدخول.",
@@ -233,6 +239,7 @@ const STR = {
     build: "نسخة الخادم", buildUnknown: "لم تُقرأ النسخة",
     label: "الاسم", readingMore: "جاري القراءة", yes: "نعم", no: "لا",
     runsWithRecords: "تشغيلات لها سجلات", inStore: "في المخزن", noReadTime: "لا وقت قراءة لهذا الحساب",
+    includingDuplicates: "منها مكرر", readingOld: "القراءة عمرها",
     ownAccount: "حسابك", specsNoRecord: "مواصفات بلا سجل بعد", noRecordYet: "لا سجل بعد",
     nightWindowText: "نافذة الليل",
     priority_low: "منخفضة", priority_normal: "عادية", priority_high: "عالية", langToggle: "EN", nav: "الشاشات",
@@ -500,7 +507,13 @@ async function signIn() {
   if (inAppBrowser()) { state.authError = t("inAppBrowser"); render(); return; }
   state.signingIn = true;
   state.authError = "";
+  state.authWait = false;
   render();
+  const waitTimer = setTimeout(() => {
+    if (!state.signingIn) return;
+    state.authWait = true;
+    render();
+  }, 20000);
   try {
     await state.authMod.signInWithPopup(state.auth, new state.authMod.GoogleAuthProvider());
   } catch (err) {
@@ -514,7 +527,9 @@ async function signIn() {
       state.authError = authErrorText(err);
     }
   } finally {
+    clearTimeout(waitTimer);
     state.signingIn = false;
+    state.authWait = false;
     render();
   }
 }
@@ -750,8 +765,10 @@ function quotaBar(m) {
 }
 
 function quotaReadTime(m) {
+  if (state.lang === "ar" && m.panel && m.panel.readAt) return stamp(m.panel.readAt);
   if (m.panel && m.panel.readAtLocal) return L(m.panel.readAtLocal);
   if (m.panel && m.panel.readAt) return stamp(m.panel.readAt);
+  if (state.lang === "ar" && m.panelReadAt) return stamp(m.panelReadAt);
   if (m.panelReadAtLocal) return L(m.panelReadAtLocal);
   if (m.panelReadAt) return stamp(m.panelReadAt);
   if (m.billedToLocal) return L(m.billedToLocal);
@@ -770,7 +787,8 @@ function quotaNumbers(m) {
   const total = isNum(m.limitH) ? num(m.limitH, 0) : (state.board && state.board.quota && isNum(state.board.quota.limitH) ? num(state.board.quota.limitH, 0) : esc(t("unknown")));
   const source = m.usedFrom ? esc(m.usedFrom) : esc(t("notRecorded"));
   return '<div class="quota-line">' + used + " " + esc(t("h")) + " " + esc(t("used")) + " · " + left + " " + esc(t("h")) + " " + esc(t("left")) + " " + esc(t("of")) + " " + total + "</div>" +
-    '<div class="small muted">' + esc(t("source")) + ": " + source + " · " + esc(t("panelReadAt")) + ": " + readAt + "</div>";
+    '<div class="small muted">' + esc(t("source")) + ": " + source + " · " + esc(t("panelReadAt")) + ": " + readAt +
+    (m.panel && isNum(m.panel.ageH) && m.panel.ageH >= 1 ? " · " + esc(t("readingOld")) + " " + num(m.panel.ageH, 1) + " " + esc(t("h")) : "") + "</div>";
 }
 
 function quotaExtras(m) {
@@ -850,7 +868,7 @@ function freshnessHtml() {
     (stale ? '<span class="chip chip-stalled">' + esc(t("stale")) + "</span>" : "") +
     "</div>" +
     '<div class="fresh-row small muted"><span>' + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</span></div>" +
-    (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(state.boardError) + ". " + esc(t("lastGood")) + " " + readTime(state.boardReadAt) + "</div>" : "") +
+    (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + readTime(state.boardReadAt) + "</div>" : "") +
     "</section>";
 }
 
@@ -976,7 +994,7 @@ function runsToolbarHtml() {
     ? '<button type="button" class="btn btn-quiet btn-small" data-act="smoke">' + esc(t("smokeRun")) + "</button>"
     : "";
   const recordLine = '<div class="small muted">' + num((state.board && state.board.runs ? state.board.runs.length : 0), 0) + " " + esc(t("runsWithRecords")) +
-    " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + " · " + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</div>";
+    " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + (rawSpecCount() !== specList().length ? " (" + num(rawSpecCount(), 0) + " " + esc(t("includingDuplicates")) + ")" : "") + " · " + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</div>";
   return recordLine + '<div class="toolbar">' +
     '<input class="input" type="search" data-field="search" data-focus="search" placeholder="' + esc(t("searchRuns")) + '" value="' + esc(state.search) + '" aria-label="' + esc(t("searchRuns")) + '">' +
     '<div class="chips">' + chips + "</div>" +
@@ -1074,7 +1092,18 @@ function runDetailHtml(run) {
 // ---- start ----
 
 function specList() {
-  return (state.board && state.board.specs) || [];
+  const specs = (state.board && state.board.specs) || [];
+  const seen = {};
+  return specs.filter((spec) => {
+    if (!spec || !spec.runId) return false;
+    if (seen[spec.runId]) return false;
+    seen[spec.runId] = true;
+    return true;
+  });
+}
+
+function rawSpecCount() {
+  return ((state.board && state.board.specs) || []).length;
 }
 
 function startHtml() {
@@ -1249,7 +1278,7 @@ function queueHtml() {
   const head = queue ? '<div class="queue-head">' +
     '<div class="small">' + esc(t("nightWindow")) + ": " + nightText(queue.night) + "</div>" +
     '<div class="small muted">' + esc(t("freeAccounts")) + ": " + ((queue.freeAccounts || []).length ? (queue.freeAccounts || []).map((k) => L(k)).join(" · ") : esc(t("unknown"))) + "</div>" +
-    '<div class="small muted">' + esc(t("waiting")) + ": " + num(queue.waiting, 0) + " · " + esc(t("longRun")) + ": " + (isNum(queue.longRunH) ? num(queue.longRunH, 1) + " " + esc(t("h")) : esc(t("unknown"))) + " · " + esc(t("checkedAt")) + ": " + stamp(queue.checkedAt) + "</div>" +
+    '<div class="small muted">' + esc(t("waiting")) + ": " + num(queue.waiting, 0) + " · " + esc(t("longRun")) + ": " + (isNum(queue.longRunH) ? num(queue.longRunH, 1) + " " + esc(t("h")) : esc(t("unknown"))) + " · " + (queue.checkedAt ? esc(t("checkedAt")) + ": " + stamp(queue.checkedAt) : esc(t("readAt")) + ": " + readTime(state.boardReadAt)) + "</div>" +
     "</div>" : "";
   const specs = specList();
   const form = specs.length ? queueFormHtml(specs) : '<div class="small muted">' + esc(t("noSpecs")) + "</div>";
@@ -1523,10 +1552,22 @@ async function loadLog(force) {
   state.logTried = true;
   render();
   try {
-    const res = await fetch(LOG_URL + "?cb=" + Date.now(), { cache: "reload" });
-    if (!res.ok) throw new Error("http " + res.status);
-    const data = await res.json();
-    state.log = data;
+    const stamp = Date.now();
+    const copies = await Promise.all(LOG_URLS.map(async (url) => {
+      try {
+        const res = await fetch(url + "?cb=" + stamp, { cache: "reload" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        data.sourceUrl = url;
+        return data;
+      } catch (err) {
+        return null;
+      }
+    }));
+    const usable = copies.filter((c) => c && c.generatedAt);
+    if (!usable.length) throw new Error("no copy");
+    usable.sort((a, b) => new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime());
+    state.log = usable[0];
     state.logError = "";
   } catch (err) {
     state.logError = t("logFailed");
@@ -1558,7 +1599,8 @@ function experimentsHtml() {
     const body = fields.map((f) => "<tr><td>" + esc(f.label || f.key) + "</td>" + runs.map((r) => "<td>" + logCell(r, f.key) + "</td>").join("") + "</tr>").join("");
     return '<div class="sub-block"><h3>' + esc(group) + '</h3><div class="table-scroll"><table class="table">' + head + body + "</table></div></div>";
   }).join("");
-  return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="small muted">' + esc(t("logGenerated")) + ": " + stamp(log.generatedAt) + "</div>" +
+  const logName = log.sourceUrl ? log.sourceUrl.split("/teamdash-public/resolve/main/")[1] : "";
+  return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="small muted">' + esc(t("logGenerated")) + ": " + stamp(log.generatedAt) + (logName ? " · " + L(logName) : "") + "</div>" +
     '<div class="sub-block"><h3>' + esc(t("selectRuns")) + "</h3>" + picker + "</div>" +
     compareHtml(runs) + groups + "</section>";
 }
@@ -1655,7 +1697,7 @@ function membersHtml() {
       "<td data-label=\"" + esc(t("savedAt")) + "\">" + (m.savedAt ? stamp(m.savedAt) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
       '<td class="row-actions">' +
       (isOwnAddress(m.email) ? '<span class="small muted">' + esc(t("ownAccount")) + "</span>" :
-        (m.approved && !m.pending ? '<span class="small muted">' + esc(t("approved")) + "</span>" :
+        (m.approved ? '<span class="small muted">' + esc(t("approved")) + "</span>" :
           '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>" +
           '<button type="button" class="btn btn-quiet btn-small" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("decline")) + "</button>")) +
       "</td></tr>";
@@ -1764,6 +1806,7 @@ function authHtml() {
     '<div class="brand brand-lg">Team<span class="brand-accent">dash</span></div>' +
     '<h1>' + esc(t("signInTitle")) + "</h1>" +
     (state.authError ? '<div class="banner banner-bad">' + esc(state.authError) + "</div>" : "") +
+    (state.authWait ? '<div class="banner banner-warn">' + esc(t("signInWaiting")) + "</div>" : "") +
     '<button type="button" class="btn btn-primary btn-wide" data-act="sign-in"' + (state.signingIn ? " disabled" : "") + ">" + esc(state.signingIn ? t("signingIn") : t("signIn")) + "</button>" +
     (behind ? '<div class="banner banner-warn">' + esc(t("deploymentBehind")) + "</div>" : "") +
     '<div class="small muted">' + esc(t("build")) + ": " + build + "</div>" +
