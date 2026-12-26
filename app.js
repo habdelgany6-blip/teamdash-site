@@ -1,13 +1,10 @@
-// Teamdash front end. Four files, no build step, one HTTPS endpoint.
-// Sections: config, strings, state, helpers, endpoint, auth, join, board, start, queue, resume, operations, experiments, chat, members, doctor, render, router, boot.
-
-// ---- config ----
-
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbyeDFFy-dilkmLr84eYwLGXm3bsPiBwImy-rHWX2UtjlKfYQf9CwIrmfq51eesCyB8q/exec";
 const LOG_URLS = [
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/log.json",
-  "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json"
+  "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json",
+  "./log.json"
 ];
+const ARM_MS = 10000;
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -16,492 +13,302 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "977796914848",
   appId: "1:977796914848:web:668760b1ddef420cc933c5"
 };
-const SCREENS = ["board", "start", "queue", "resume", "ops", "experiments", "chat", "members", "doctor"];
-const HEAVY = { runs: 45000, run: 45000, pick: 45000, dispatch: 45000, kaggle: 45000, chat: 45000 };
-const LANG_KEY = "teamdash-lang";
-
-// ---- strings ----
-
+const SCREENS = ["board", "start", "queue", "resume", "ops", "experiments", "chat", "members"];
+const MEMBER_SCREENS = ["board"];
+const OWNER_ACTIONS = ["goto-start", "goto-queue", "load-pick", "dispatch", "run-smoke", "queue-cancel", "resume-mode", "member-approve", "member-reject", "chat-example", "reload-log", "copy-doctor", "revoke-doctor", "stop-run"];
 const STR = {
   en: {
-    brand: "Teamdash", loading: "Loading Teamdash", loadingDoctor: "Loading Doctor",
-    board: "Board", training: "Training", more: "More", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
-    experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor",
-    signInTitle: "Sign in to Teamdash",
-    checkingSession: "Checking your session",
-    signIn: "Continue with Google", signingIn: "Signing in", signOut: "Sign out",
-    signedInAs: "Signed in as", retry: "Retry", refresh: "Refresh", refreshStatus: "Refresh my status",
-    joinTitle: "Join the board", name: "Name", email: "Email", kaggleUser: "Kaggle username",
-    kaggleKey: "Kaggle key", join: "Send to the owner", joining: "Checking the key with Kaggle",
-    showKey: "Show", hideKey: "Hide", keyHint: "A kaggle.json file pasted here is accepted.",
-    joinKeyEmpty: "The key field is empty.",
-    waitingProbeTitle: "Waiting for the test kernel",
-    waitingProbe: "Kaggle accepted the key. A small test kernel is running on your account.",
-    waitingApprovalTitle: "Waiting for the owner",
-    waitingApproval: "The test kernel finished. The owner is looking at the result.",
-    rejectedTitle: "Not approved",
-    rejected: "The owner did not approve this account.",
-    probeRunning: "The probe is running", probeFailed: "The probe failed", probeOkSentence: "Kaggle accepted the key and this account ran a real kernel at",
-    probeCheckAgain: "Check the probe again", probeStopped: "Stopped checking after a few minutes.",
-    readingBoard: "Reading the board", boardEmpty: "No runs in the store.",
-    boardFailed: "The board could not be read.", lastGood: "Showing the last good reading from",
-    neverRead: "Nothing read yet.", supervisorSeen: "Supervisor last seen", dataAge: "Newest run record",
-    stale: "STALE", readAt: "Read", ago: "ago", min: "min", h: "h", d: "d",
-    provFresh: "fresh", provStale: "stale", provTap: "Where this comes from",
-    provBoard: "board payload", provTick: "supervisor tick", provDaily: "a daily panel reading",
-    quota: "GPU quota", quotaWarn: "Quota warning", of: "of", left: "left", used: "used",
-    reset: "Reset", resetIn: "resets in", notCounted: "not counted", notMeasuredWhy: "no reading for this account this week",
-    source: "Source", panelReadAt: "Panel read", panelWeek: "Kaggle Quotas panel", billed: "Supervisor billed",
-    billedSource: "Supervisor billing", gap: "Gap", cpu: "CPU", hand: "Hand counted",
-    free: "Free", busy: "Busy", runningNow: "Running now", account: "Account", accounts: "Accounts",
-    unassigned: "unassigned", lastWeek: "Last week", kernelsInWindow: "Kernels this week",
-    joiners: "Waiting for you", noJoiners: "Nobody is waiting.",
-    queuePanel: "Queue", queueEmpty: "Nothing is waiting in the queue.", position: "Position",
-    waitingFor: "Waiting for", priority: "Priority", low: "Low", normal: "Normal", high: "High",
-    deadline: "Deadline", note: "Note", wantAccount: "Account", auto: "Auto", startAnytime: "Start anytime, skip the night window",
-    reviewQueue: "Review", confirmQueue: "Tap again to queue", queued: "Queued", cancel: "Cancel",
-    cancelling: "Cancelling", nightWindow: "Night window", freeAccounts: "Free accounts",
-    longRun: "Long run threshold", checkedAt: "Checked", gateAtAdd: "Gate when queued", ready: "Ready",
-    notReady: "Not ready", readingRunList: "Reading the run list", noSpecs: "No run specs in the store.",
-    queueFormTitle: "Queue a run", runSpec: "Run", queueAdd: "Queue it", queueWillQueue: "Will queue",
-    resumePanel: "Auto-resume", modeOff: "Off", modeSuggest: "Suggest only", modeAuto: "Restart automatically",
-    modeOffWhy: "Nothing is restarted and nothing is suggested.",
-    modeSuggestWhy: "The supervisor reports a stopped run and suggests a restart.",
-    modeAutoWhy: "The supervisor restarts a stopped run on its own, inside the caps.",
+    board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
+    experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor", switchLang: "Switch to Arabic",
+    signIn: "Continue with Google", signOut: "Sign out", signingIn: "Signing in",
+    joinTitle: "Join Teamdash", name: "Name", email: "Email", kaggleUser: "Kaggle username",
+    kaggleKey: "Kaggle key", join: "Join", joining: "Checking the key",
+    waitingProbe: "Probe running", waitingApproval: "Waiting approval",
+    rejected: "Rejected", refreshStatus: "Refresh", probeRetry: "Check again", refresh: "Refresh", retry: "Retry",
+    loading: "Loading", readingBoard: "Loading", readingRunList: "Loading",
+    unknown: "unknown", notRecorded: "not recorded", noResult: "no result", notCounted: "not counted",
+    noStep: "no step recorded", planUnknown: "plan unknown", missing: "missing",
+    stale: "STALE", lastMoved: "Last moved", supervisorSeen: "Supervisor last seen",
+    readAt: "Read", source: "Source", used: "used", left: "left", reset: "Reset",
+    free: "Free", busy: "Busy", runningNow: "Running now", account: "Account",
+    searchRuns: "Search runs", all: "All", sortNewest: "Newest", sortBest: "Best", sortName: "Name",
+    noRuns: "No runs", noMatch: "No matches", clearFilter: "All accounts",
+    step: "Step", best: "Best", bestStep: "Best step", sessions: "Sessions", history: "History",
+    epoch: "Epoch", trainLoss: "Train loss", valLoss: "Val loss", top1: "Top-1", top5: "Top-5",
+    state: "State", started: "Started", minutes: "Minutes", resumed: "Resumed", yes: "Yes", no: "No",
+    runSmoke: "Smoke · 100", tapAgainSmoke: "Tap again to run smoke", pickRun: "Run", checkNow: "Check",
+    gate: "Smoke gate", needHours: "Estimated length", hours: "h", recommended: "Recommended",
+    startAnyway: "Start anyway", startOn: "Start on",
+    tapAgainStart: "Tap again to start", starting: "Starting", startedOk: "Started",
+    noAccount: "No account", chooseAccount: "Account",
+    priority: "Priority", low: "Low", normal: "Normal", high: "High", deadline: "Deadline",
+    note: "Note", wantAccount: "Account", auto: "Auto", startAnytime: "Anytime",
+    reviewQueue: "Review", confirmQueue: "Tap again", queued: "Queued", queueEmpty: "Queue empty", position: "Position", waitingFor: "Waiting for",
+    cancel: "Cancel", nightWindow: "Night window", freeAccounts: "Free accounts",
+    modeOff: "Off", modeSuggest: "Suggest only", modeAuto: "Restart automatically",
     maxPerDay: "Max restarts per run per day", minQuota: "Minimum hours left on an account",
-    save: "Save", saved: "Saved", saveFailed: "Could not save", attempts: "Recent attempts",
-    noAttempts: "No attempts yet.", day: "Day", reason: "Reason", attemptsWord: "attempts",
-    runs: "Runs", run: "Run", runsWord: "runs", specsWord: "specs", searchRuns: "Search runs",
-    all: "All", running: "Running", waiting: "Waiting", paused: "Paused", done: "Done", stalled: "Stalled",
-    failed: "Failed", sortNewest: "Newest", sortBest: "Best", sortName: "Name",
-    noMatch: "No run matches this filter.", noRunsInState: "No runs in this state.",
-    showEveryAccount: "Show every account", noRunsOnAccount: "No runs on this account.",
-    clear: "Clear", filterBy: "Account filter", step: "Step", best: "Best", noResult: "no result",
-    noStep: "no step recorded", planUnknown: "plan unknown", unknown: "unknown", notRecorded: "not recorded",
-    missing: "missing", targetSteps: "Target steps", epochs: "Epochs", stepsLost: "Steps redone",
-    exitCode: "Exit code", lastMoved: "Last moved", dispatchedAt: "Dispatched", heartbeat: "Record age",
-    openRun: "Open", close: "Close", runFailed: "This run could not be read", loadingRun: "Reading the run",
-    chart: "Steps", chartEmpty: "No points recorded for this run.", chartPeak: "Peak", unsaved: "Not saved yet", history: "History", epoch: "Epoch",
-    trainLoss: "Train loss", valLoss: "Val loss", top1: "Top-1", top5: "Top-5", from: "From",
-    sessions: "Sessions", session: "Session", state: "State", started: "Started", minutes: "Minutes",
-    resumed: "Resumed", kernelStart: "Kernel start", kernelEnd: "Kernel end", bestStep: "Best step",
-    phaseWhy: "Why this state", startPanel: "Start", startPanelTitle: "Start this run",
-    checkGate: "Check gate and accounts", readingGate: "Reading the gate and accounts",
-    gateNotRead: "The gate has not been read yet.", gate: "Smoke gate", gateFailed: "The gate could not be read",
-    needHours: "Estimated length", recommended: "Recommended", noRecommendation: "No account can take this run.",
-    chooseAccount: "Account", startAnyway: "Start anyway without a passing smoke",
-    startOn: "Start on", tapAgainStart: "Tap again to start", starting: "Starting", startedOk: "Started",
-    startFailed: "The start was refused", kernel: "Kernel", gateBypassed: "Override used",
-    smokeRun: "Run the 100-step smoke", smokeNone: "There is no smoke spec in the store.",
-    opsNeedsYou: "Needs you", opsNeedsYouEmpty: "Nothing needs a decision.", needsYouWhy: "Stopped and will not come back on its own.",
-    events: "Events", eventsEmpty: "No events recorded yet.", supervisor: "Supervisor",
-    lastTick: "Last tick", everyMinutes: "Every", smokeReady: "Smoke ready", smokeNotReady: "No smoke run",
-    doctorLinkTitle: "Doctor link", doctorLabel: "Link label", mint: "New doctor link", minting: "Minting",
-    mintedOnce: "This link is shown once. The old link is dead now.", copy: "Copy", copied: "Copied",
-    revoke: "Revoke link", revoked: "Revoked", revokeFailed: "Could not revoke",
-    tapAgainSmoke: "Tap again to run the smoke", smokeWillRun: "The smoke starts on",
-    smokeNoAccount: "No account is recorded for the smoke run, so nothing was started.",
-    tapAgainRemove: "Tap again to remove", tapAgainMint: "Tap again to replace the live link",
-    tapAgainRevoke: "Tap again to kill the link",
-    ownerOnly: "This screen is for the owner.", notOwner: "Only the owner can read this.",
-    experimentsTitle: "Experiment log", logFailed: "The experiment log could not be read.",
-    logGenerated: "Log generated", selectRuns: "Select 2 to 4 runs", compare: "Compare",
-    pickMore: "Pick one more to compare", nothingDiffers: "Nothing differs",
-    fieldsDiffer: "compared fields differ", ofWord: "of", comparedFields: "compared fields",
-    noLogRuns: "The log has no runs.", field: "Field", group: "Group", value: "Value", fromFile: "From",
-    groupModel: "Model and data", groupTraining: "Training", groupHarness: "Harness", groupLaunch: "Launch", groupResult: "Result",
-    chatTitle: "Ask about the board",
-    ask: "Ask", question: "Question", thinking: "Thinking", answeredFrom: "Answered from",
-    chatEmpty: "No question yet.", example1: "Why is flow-001 paused?",
-    example2: "Which account has the most GPU time left?", example3: "What is the best result so far?",
-    membersTitle: "Members", membersEmpty: "No member records yet.", member: "Member",
-    approved: "Approved", pending: "Pending", rejectedWord: "Rejected", mode: "Mode", keySaved: "Key saved",
-    keyNotSaved: "No key yet", probe: "Probe", kaggleAcceptedAt: "Kaggle accepted the key at",
-    approve: "Approve", decline: "Decline", approving: "Approving", declining: "Declining",
-    savedAt: "Saved", approvedAt: "Approved at", rejectedAt: "Rejected at", membersReading: "Reading the members",
-    doctorTitle: "Teamdash Doctor", doctorKey: "Doctor key", open: "Open", checkingLink: "Checking the link",
-    doctorInvalid: "This link is not valid any more.", doctorKeyRequired: "Enter the doctor key first, then press Open.", doctorEmpty: "No runs in this link.",
-    doctorFailed: "The link could not be read",
-    endpointUnreachable: "The endpoint could not be reached.", endpointTimeout: "The endpoint did not answer in time.",
-    signInFailed: "Sign-in failed", authUnavailable: "Sign-in could not load. Check the connection and retry.",
-    popupBlocked: "The sign-in popup was blocked. Allow popups for this site and try again.",
-    signInWaiting: "Still waiting for Google. If no window opened, allow popups for this site and press the button again.",
-    unauthorizedDomain: "This domain is not in the Firebase authorized domains yet: it is added by the owner in Firebase Authentication.",
-    inAppBrowser: "Google sign-in is blocked inside in-app browsers such as WhatsApp and Instagram. Open this page in Chrome or Safari.",
-    verificationNeeded: "This Google account needs verification before it can sign in.",
-    deploymentBehind: "The deployed backend is behind: its build has no +probefirst, so joining may be refused.",
-    build: "Backend build", buildUnknown: "build not read",
-    label: "Label", readingMore: "Reading", yes: "Yes", no: "No",
-    runsWithRecords: "runs with records", inStore: "in the store", noReadTime: "no read time for this account", minFew: "", hFew: "", dFew: "",
-    includingDuplicates: "with duplicates", readingOld: "reading is",
-    ownAccount: "your account", specsNoRecord: "Specs with no record yet", noRecordYet: "no record yet",
-    nightWindowText: "night window",
-    priority_low: "Low", priority_normal: "Normal", priority_high: "High", langToggle: "عربي", nav: "Screens",
-    busyEndpoint: "The endpoint is busy. Try again in a moment.", tooMany: "Too many attempts. Wait a few minutes and try again.",
-    required: "This field is required.", deadlineInvalid: "That deadline is not a date the queue can read.",
-    noteTooLong: "The note is cut to 200 characters.", cancel: "Cancel", close: "Close",
-    offline: "This page cannot reach the endpoint.", youAreOffline: "No network.",
-    notAMember: "Join the board first.", loadingMore: "Reading", partialRows: "Some rows are older than others."
+    attempts: "Attempts", noAttempts: "No attempts", save: "Save", saved: "Saved",
+    needsYou: "Needs you", accounts: "Accounts", events: "Events", newDoctorLink: "New doctor link",
+    doctorLabel: "Link label", copy: "Copy", copied: "Copied", revoke: "Revoke link",
+    ownerOnly: "Owner only", ask: "Ask", question: "Question",
+    thinking: "Thinking", runsWord: "runs", specsWord: "specs",
+    approve: "Approve", decline: "Decline", approved: "Approved", pending: "Pending",
+    rejectedWord: "Rejected", mode: "Mode", keySaved: "Key saved", probe: "Probe",
+    kaggleAcceptedAt: "Accepted", noKeyYet: "No key",
+    probeRunning: "Probe running", probeFailed: "Probe failed", probeOk: "Probe ok",
+    membersEmpty: "No members", compare: "Compare", pickMore: "Pick 1 more",
+    pickRuns: "Select 2 to 4 runs", nothingDiffers: "Nothing differs",
+    fieldsDiffer: "compared fields differ", generatedAt: "Log generated",
+    doctorInvalid: "Invalid link", checkingLink: "Checking",
+    doctorKey: "Doctor key", openDoctor: "Open", label: "Label",
+    doctorKeyRequired: "Key required",
+    inAppBrowser: "Open in Chrome / Safari",
+    popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
+    signInFailed: "Sign-in failed", authUnavailable: "Sign-in unavailable",
+    endpointUnreachable: "Offline", lastGood: "·",
+    quotaWarning: "Quota warning", myQuota: "My GPU quota", gpuQuota: "GPU quota", total: "Total",
+    of: "of", updated: "Updated", exitCode: "Exit code",
+    targetSteps: "Target steps", epochs: "Epochs", stepsLost: "Steps redone",
+    showKey: "Show", hideKey: "Hide", gateAtAdd: "Gate when queued", ready: "Ready",
+    lastRead: "Last read", billed: "Supervisor billed", gap: "Gap", cpu: "CPU",
+    attemptsDay: "Day", lastWhy: "Reason", kernel: "Kernel", session: "Session",
+    field: "Field", group: "Group", value: "Value", fromFile: "From",
+    example1: "Why is flow-001 paused?", example2: "Which account has the most GPU time left?",
+    example3: "What is the best result so far?", readOnlyChat: "Read-only",
+    tokenOnFile: "Token on file", remove: "Remove", waitingCount: "Waiting",
+    longRun: "Long run", checkedAt: "Checked",
+    unassigned: "unassigned", teamAccount: "team account",
+    statusRunning: "running", statusWaiting: "waiting", statusWaitingToStart: "waiting to start",
+    statusStarting: "starting", statusPaused: "paused", statusPausedBetween: "paused between sessions",
+    statusDone: "done", statusFinished: "finished", statusFailed: "failed", statusStalled: "stalled",
+    statusNotAdvancing: "not advancing", statusQueued: "queued", statusDispatched: "dispatched",
+    statusCancelled: "cancelled", statusComplete: "complete",
+    gatePass: "pass", gateFail: "fail", gateSelf: "self",
+    nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
+    candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
+    chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
+    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable: backend has no stop action", reason: "Reason", clearFilters: "Clear filters", filters: "Filters"
   },
   ar: {
-    brand: "Teamdash", loading: "جاري تحميل Teamdash", loadingDoctor: "جاري تحميل صفحة الطبيب",
-    board: "اللوحة", training: "التدريب", more: "المزيد", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
-    experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "الطبيب",
-    signInTitle: "الدخول إلى Teamdash",
-    checkingSession: "جارٍ التحقق من الجلسة",
-    signIn: "المتابعة بحساب Google", signingIn: "جاري الدخول", signOut: "تسجيل الخروج",
-    signedInAs: "الداخل", retry: "إعادة المحاولة", refresh: "تحديث", refreshStatus: "تحديث حالتي",
-    joinTitle: "الانضمام إلى اللوحة", name: "الاسم", email: "البريد", kaggleUser: "اسم مستخدم Kaggle",
-    kaggleKey: "مفتاح Kaggle", join: "إرسال إلى المالك", joining: "جاري التحقق من المفتاح عند Kaggle",
-    showKey: "إظهار", hideKey: "إخفاء", keyHint: "يمكن لصق ملف kaggle.json كامل هنا.",
-    joinKeyEmpty: "خانة المفتاح فارغة.",
-    waitingProbeTitle: "بانتظار نواة الاختبار",
-    waitingProbe: "قبل Kaggle المفتاح. هناك نواة اختبار صغيرة تعمل على حسابك.",
-    waitingApprovalTitle: "بانتظار المالك",
-    waitingApproval: "انتهت نواة الاختبار. المالك ينظر في النتيجة.",
-    rejectedTitle: "غير معتمد",
-    rejected: "المالك لم يعتمد هذا الحساب.",
-    probeRunning: "الاختبار يعمل", probeFailed: "فشل الاختبار", probeOkSentence: "قبل Kaggle المفتاح وشغّل هذا الحساب نواة حقيقية في",
-    probeCheckAgain: "تحقق من الاختبار مرة أخرى", probeStopped: "توقف التحقق بعد بضع دقائق.",
-    readingBoard: "جاري قراءة اللوحة", boardEmpty: "لا توجد تشغيلات في المخزن.",
-    boardFailed: "تعذر قراءة اللوحة.", lastGood: "آخر قراءة سليمة من",
-    neverRead: "لم تُقرأ بعد.", supervisorSeen: "آخر ظهور للمشرف", dataAge: "أحدث سجل تشغيل",
-    stale: "قديم", readAt: "قراءة", ago: "منذ", min: "دقيقة", minFew: "دقائق", h: "ساعة", hFew: "ساعات", d: "يوم", dFew: "أيام",
-    provFresh: "حديث", provStale: "قديم", provTap: "من أين جاءت",
-    provBoard: "بيانات اللوحة", provTick: "نبضة المشرف", provDaily: "قراءة لوحة يومية",
-    quota: "حصة GPU", quotaWarn: "تحذير الحصة", of: "من", left: "متبقية", used: "مستخدمة",
-    reset: "التصفير", resetIn: "تصفر بعد", notCounted: "غير محسوبة", notMeasuredWhy: "لا توجد قراءة لهذا الحساب هذا الأسبوع",
-    source: "المصدر", panelReadAt: "قراءة اللوحة", panelWeek: "لوحة حصص Kaggle", billed: "محسوبة بالمشرف",
-    billedSource: "فوترة المشرف", gap: "الفرق", cpu: "CPU", hand: "محسوبة يدويا",
-    free: "متاح", busy: "مشغول", runningNow: "يعمل الآن", account: "الحساب", accounts: "الحسابات",
-    unassigned: "غير معيّن", lastWeek: "الأسبوع الماضي", kernelsInWindow: "الأنوية هذا الأسبوع",
-    joiners: "بانتظار قرارك", noJoiners: "لا أحد ينتظر.",
-    queuePanel: "قائمة الانتظار", queueEmpty: "لا شيء ينتظر في القائمة.", position: "الترتيب",
-    waitingFor: "ينتظر", priority: "الأولوية", low: "منخفضة", normal: "عادية", high: "عالية",
-    deadline: "الموعد النهائي", note: "ملاحظة", wantAccount: "الحساب", auto: "تلقائي", startAnytime: "ابدأ في أي وقت، وتجاوز نافذة الليل",
-    reviewQueue: "مراجعة", confirmQueue: "اضغط مرة أخرى للإضافة", queued: "أُضيفت", cancel: "إلغاء",
-    cancelling: "جاري الإلغاء", nightWindow: "نافذة الليل", freeAccounts: "الحسابات المتاحة",
-    longRun: "حد التشغيل الطويل", checkedAt: "تم الفحص", gateAtAdd: "البوابة عند الإضافة", ready: "جاهز",
-    notReady: "غير جاهز", readingRunList: "جاري قراءة قائمة التشغيلات", noSpecs: "لا توجد مواصفات تشغيل في المخزن.",
-    queueFormTitle: "إضافة تشغيل إلى القائمة", runSpec: "التشغيل", queueAdd: "أضف إلى القائمة", queueWillQueue: "سيُضاف",
-    resumePanel: "الاستئناف التلقائي", modeOff: "إيقاف", modeSuggest: "اقتراح فقط", modeAuto: "إعادة التشغيل تلقائيا",
-    modeOffWhy: "لا شيء يُعاد تشغيله ولا شيء يُقترح.",
-    modeSuggestWhy: "المشرف يبلّغ عن التشغيل المتوقف ويقترح إعادة التشغيل.",
-    modeAutoWhy: "المشرف يعيد تشغيل التشغيل المتوقف بنفسه ضمن الحدود.",
-    maxPerDay: "أقصى إعادات لكل تشغيل في اليوم", minQuota: "أقل ساعات متبقية على الحساب",
-    save: "حفظ", saved: "تم الحفظ", saveFailed: "تعذر الحفظ", attempts: "المحاولات الأخيرة",
-    noAttempts: "لا محاولات بعد.", day: "اليوم", reason: "السبب", attemptsWord: "محاولات",
-    runs: "التشغيلات", run: "تشغيل", runsWord: "تشغيلات", specsWord: "مواصفات", searchRuns: "ابحث في التشغيلات",
-    all: "الكل", running: "يعمل", waiting: "ينتظر", paused: "متوقف مؤقتا", done: "منته", stalled: "متعطل",
-    failed: "فشل", sortNewest: "الأحدث", sortBest: "الأفضل", sortName: "الاسم",
-    noMatch: "لا تشغيل يطابق هذا الفلتر.", noRunsInState: "لا تشغيلات في هذه الحالة.",
-    showEveryAccount: "اعرض كل الحسابات", noRunsOnAccount: "لا تشغيلات على هذا الحساب.",
-    clear: "مسح", filterBy: "فلتر الحساب", step: "الخطوة", best: "الأفضل", noResult: "لا نتيجة",
-    noStep: "لا خطوة مسجلة", planUnknown: "الخطة غير معروفة", unknown: "غير معروف", notRecorded: "غير مسجل",
-    missing: "مفقود", targetSteps: "الخطوات المستهدفة", epochs: "الحقب", stepsLost: "خطوات معادة",
-    exitCode: "رمز الخروج", lastMoved: "آخر حركة", dispatchedAt: "أُرسل", heartbeat: "عمر السجل",
-    openRun: "فتح", close: "إغلاق", runFailed: "تعذر قراءة هذا التشغيل", loadingRun: "جاري قراءة التشغيل",
-    chart: "الخطوات", chartEmpty: "لا نقاط مسجلة لهذا التشغيل.", chartPeak: "الذروة", unsaved: "لم يُحفظ بعد", history: "السجل", epoch: "الحقبة",
-    trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "الأول", top5: "الخمسة", from: "من",
-    sessions: "الجلسات", session: "الجلسة", state: "الحالة", started: "البداية", minutes: "الدقائق",
-    resumed: "مستأنفة", kernelStart: "بداية النواة", kernelEnd: "نهاية النواة", bestStep: "أفضل خطوة",
-    phaseWhy: "سبب هذه الحالة", startPanel: "بدء", startPanelTitle: "ابدأ هذا التشغيل",
-    checkGate: "افحص البوابة والحسابات", readingGate: "جاري قراءة البوابة والحسابات",
-    gateNotRead: "لم تُقرأ البوابة بعد.", gate: "بوابة الاختبار", gateFailed: "تعذر قراءة البوابة",
-    needHours: "المدة المتوقعة", recommended: "الموصى به", noRecommendation: "لا حساب يمكنه أخذ هذا التشغيل.",
-    chooseAccount: "الحساب", startAnyway: "ابدأ رغم عدم نجاح الاختبار",
-    startOn: "ابدأ على", tapAgainStart: "اضغط مرة أخرى للبدء", starting: "جاري البدء", startedOk: "بدأ",
-    startFailed: "رُفض البدء", kernel: "النواة", gateBypassed: "تم التجاوز",
-    smokeRun: "شغّل اختبار الـ100 خطوة", smokeNone: "لا توجد مواصفة اختبار في المخزن.",
-    opsNeedsYou: "يحتاج قرارك", opsNeedsYouEmpty: "لا شيء يحتاج قرارا.", needsYouWhy: "توقف ولن يعود من نفسه.",
-    events: "الأحداث", eventsEmpty: "لا أحداث مسجلة بعد.", supervisor: "المشرف",
-    lastTick: "آخر دورة", everyMinutes: "كل", smokeReady: "الاختبار جاهز", smokeNotReady: "لا تشغيل اختبار",
-    doctorLinkTitle: "رابط الطبيب", doctorLabel: "اسم الرابط", mint: "رابط طبيب جديد", minting: "جاري الإنشاء",
-    mintedOnce: "يظهر هذا الرابط مرة واحدة. الرابط القديم أصبح ميتا.", copy: "نسخ", copied: "تم النسخ",
-    revoke: "إبطال الرابط", revoked: "أُبطل", revokeFailed: "تعذر الإبطال",
-    tapAgainSmoke: "اضغط مرة أخرى لتشغيل الاختبار", smokeWillRun: "سيبدأ الاختبار على",
-    smokeNoAccount: "لا يوجد حساب مسجل لتشغيل الاختبار، لذلك لم يبدأ شيء.",
-    tapAgainRemove: "اضغط مرة أخرى للإزالة", tapAgainMint: "اضغط مرة أخرى لاستبدال الرابط الحالي",
-    tapAgainRevoke: "اضغط مرة أخرى لإبطال الرابط",
-    ownerOnly: "هذه الشاشة للمالك.", notOwner: "المالك فقط يمكنه قراءة هذا.",
-    experimentsTitle: "سجل التجارب", logFailed: "تعذر قراءة سجل التجارب.",
-    logGenerated: "أُنشئ السجل", selectRuns: "اختر من 2 إلى 4 تشغيلات", compare: "قارن",
-    pickMore: "اختر واحدا آخر للمقارنة", nothingDiffers: "لا اختلاف",
-    fieldsDiffer: "حقول مقارنة تختلف", ofWord: "من", comparedFields: "حقول مقارنة",
-    noLogRuns: "لا تشغيلات في السجل.", field: "الحقل", group: "المجموعة", value: "القيمة", fromFile: "من",
-    groupModel: "النموذج والبيانات", groupTraining: "التدريب", groupHarness: "الأدوات", groupLaunch: "التشغيل", groupResult: "النتيجة",
-    chatTitle: "اسأل عن اللوحة",
-    ask: "اسأل", question: "السؤال", thinking: "جاري التفكير", answeredFrom: "الإجابة من",
-    chatEmpty: "لا سؤال بعد.", example1: "لماذا flow-001 متوقف؟",
-    example2: "أي حساب لديه أكثر وقت GPU متبقٍ؟", example3: "ما أفضل نتيجة حتى الآن؟",
-    membersTitle: "الأعضاء", membersEmpty: "لا سجلات أعضاء بعد.", member: "العضو",
-    approved: "معتمد", pending: "معلّق", rejectedWord: "مرفوض", mode: "النمط", keySaved: "المفتاح محفوظ",
-    keyNotSaved: "لا مفتاح بعد", probe: "الاختبار", kaggleAcceptedAt: "قبل Kaggle المفتاح في",
-    approve: "اعتماد", decline: "رفض", approving: "جاري الاعتماد", declining: "جاري الرفض",
-    savedAt: "حُفظ", approvedAt: "اعتُمد", rejectedAt: "رُفض", membersReading: "جاري قراءة الأعضاء",
-    doctorTitle: "طبيب Teamdash", doctorKey: "مفتاح الطبيب", open: "افتح", checkingLink: "جاري فحص الرابط",
-    doctorInvalid: "هذا الرابط لم يعد صالحا.", doctorKeyRequired: "أدخل مفتاح الطبيب أولا ثم اضغط افتح.", doctorEmpty: "لا تشغيلات في هذا الرابط.",
-    doctorFailed: "تعذر قراءة الرابط",
-    endpointUnreachable: "تعذر الوصول إلى نقطة النهاية.", endpointTimeout: "لم تجب نقطة النهاية في الوقت المحدد.",
-    signInFailed: "فشل تسجيل الدخول", authUnavailable: "تعذر تحميل تسجيل الدخول. تحقق من الاتصال وأعد المحاولة.",
-    popupBlocked: "حجب المتصفح نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.",
-    signInWaiting: "ما زلنا بانتظار Google. إذا لم تُفتح نافذة، اسمح بالنوافذ المنبثقة ثم اضغط الزر مرة أخرى.",
-    unauthorizedDomain: "هذا النطاق ليس في نطاقات Firebase المصرح بها بعد: يضيفه المالك في Firebase Authentication.",
-    inAppBrowser: "تسجيل الدخول بجوجل محجوب داخل متصفحات التطبيقات مثل واتساب وإنستجرام. افتح الصفحة في Chrome أو Safari.",
-    verificationNeeded: "هذا الحساب يحتاج تحققا قبل تسجيل الدخول.",
-    deploymentBehind: "النسخة المنشورة من الخادم أقدم: لا تحتوي على +probefirst، لذا قد يُرفض الانضمام.",
-    build: "نسخة الخادم", buildUnknown: "لم تُقرأ النسخة",
-    label: "الاسم", readingMore: "جاري القراءة", yes: "نعم", no: "لا",
-    runsWithRecords: "تشغيلات لها سجلات", inStore: "في المخزن", noReadTime: "لا وقت قراءة لهذا الحساب",
-    includingDuplicates: "منها مكرر", readingOld: "القراءة عمرها",
-    ownAccount: "حسابك", specsNoRecord: "مواصفات بلا سجل بعد", noRecordYet: "لا سجل بعد",
-    nightWindowText: "نافذة الليل",
-    priority_low: "منخفضة", priority_normal: "عادية", priority_high: "عالية", langToggle: "EN", nav: "الشاشات",
-    busyEndpoint: "نقطة النهاية مشغولة. أعد المحاولة بعد لحظة.", tooMany: "محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.",
-    required: "هذا الحقل مطلوب.", deadlineInvalid: "هذا الموعد ليس تاريخا يمكن لقائمة الانتظار قراءته.",
-    noteTooLong: "تُقص الملاحظة إلى 200 حرف.", offline: "هذه الصفحة لا تصل إلى نقطة النهاية.", youAreOffline: "لا شبكة.",
-    notAMember: "انضم إلى اللوحة أولا.", loadingMore: "جاري القراءة", partialRows: "بعض الصفوف أقدم من غيرها."
+    board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
+    experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "التشخيص", switchLang: "Switch to English",
+    signIn: "المتابعة بجوجل", signOut: "تسجيل الخروج", signingIn: "جاري تسجيل الدخول",
+    joinTitle: "الانضمام إلى Teamdash", name: "الاسم", email: "البريد", kaggleUser: "يوزر Kaggle",
+    kaggleKey: "مفتاح Kaggle", join: "انضم", joining: "جاري فحص المفتاح",
+    waitingProbe: "الاختبار شغال", waitingApproval: "منتظر الموافقة",
+    rejected: "مرفوض", refreshStatus: "تحديث", probeRetry: "افحص تاني", refresh: "تحديث", retry: "حاول تاني",
+    loading: "جاري التحميل", readingBoard: "جاري التحميل", readingRunList: "جاري التحميل",
+    unknown: "غير معروف", notRecorded: "غير مسجل", noResult: "لا نتيجة", notCounted: "غير محسوب",
+    noStep: "لا خطوة مسجلة", planUnknown: "الخطة غير معروفة", missing: "مفقود",
+    stale: "قديمة", lastMoved: "آخر حركة", supervisorSeen: "المشرف آخر مرة",
+    readAt: "قُرئ", source: "المصدر", used: "مستخدم", left: "متبقي", reset: "التجديد",
+    free: "فاضي", busy: "مشغول", runningNow: "شغال دلوقتي", account: "الحساب",
+    searchRuns: "ابحث في التشغيلات", all: "الكل", sortNewest: "الأحدث", sortBest: "الأفضل", sortName: "الاسم",
+    noRuns: "لا تشغيلات", noMatch: "لا نتائج", clearFilter: "كل الحسابات",
+    step: "الخطوة", best: "الأفضل", bestStep: "أفضل خطوة", sessions: "الجلسات", history: "السجل",
+    epoch: "العصر", trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "Top-1", top5: "Top-5",
+    state: "الحالة", started: "بدأ", minutes: "دقائق", resumed: "استُؤنف", yes: "نعم", no: "لا",
+    runSmoke: "اختبار · 100", tapAgainSmoke: "اضغط تاني لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "افحص",
+    gate: "بوابة الاختبار", needHours: "المدة التقديرية", hours: "ساعة", recommended: "موصى به",
+    startAnyway: "ابدأ على أي حال", startOn: "ابدأ على",
+    tapAgainStart: "اضغط تاني للبدء", starting: "جاري البدء", startedOk: "بدأ",
+    noAccount: "لا حساب", chooseAccount: "الحساب",
+    priority: "الأولوية", low: "منخفضة", normal: "عادية", high: "عالية", deadline: "الموعد النهائي",
+    note: "ملاحظة", wantAccount: "الحساب", auto: "تلقائي", startAnytime: "أي وقت",
+    reviewQueue: "مراجعة", confirmQueue: "اضغط تاني", queued: "في الانتظار", queueEmpty: "الانتظار فاضي", position: "الموضع", waitingFor: "منتظر",
+    cancel: "إلغاء", nightWindow: "نافذة الليل", freeAccounts: "الحسابات الفاضية",
+    modeOff: "مقفول", modeSuggest: "اقتراح بس", modeAuto: "إعادة تشغيل تلقائي",
+    maxPerDay: "أقصى إعادة لكل تشغيلة في اليوم", minQuota: "أقل ساعات متبقية في الحساب",
+    attempts: "المحاولات", noAttempts: "لا محاولات", save: "حفظ", saved: "اتحفظ",
+    needsYou: "محتاجك", accounts: "الحسابات", events: "الأحداث", newDoctorLink: "رابط تشخيص جديد",
+    doctorLabel: "اسم الرابط", copy: "انسخ", copied: "اتنسخ", revoke: "الغ الرابط",
+    ownerOnly: "للمالك بس", ask: "اسأل", question: "السؤال",
+    thinking: "بيفكر", runsWord: "تشغيلة", specsWord: "مواصفة",
+    approve: "وافق", decline: "ارفض", approved: "معتمد", pending: "منتظر",
+    rejectedWord: "مرفوض", mode: "الوضع", keySaved: "المفتاح محفوظ", probe: "الاختبار",
+    kaggleAcceptedAt: "قُبل", noKeyYet: "لا مفتاح",
+    probeRunning: "الاختبار شغال", probeFailed: "فشل الاختبار", probeOk: "الاختبار ناجح",
+    membersEmpty: "لا أعضاء", compare: "قارن", pickMore: "اختار واحدة كمان",
+    pickRuns: "اختار من 2 إلى 4 تشغيلات", nothingDiffers: "لا فروق",
+    fieldsDiffer: "حقل مقارن مختلف", generatedAt: "أُنشئ السجل",
+    doctorInvalid: "رابط غير صالح", checkingLink: "جاري الفحص",
+    doctorKey: "مفتاح التشخيص", openDoctor: "افتح", label: "الاسم",
+    doctorKeyRequired: "المفتاح مطلوب",
+    inAppBrowser: "افتح في كروم / سفاري",
+    popupBlocked: "النافذة اتحظرت", popupClosed: "نافذة جوجل اتقفلت", useRedirect: "كمّل في نفس التبويب", signingInHint: "كمّل في نافذة جوجل", signInCancelled: "اتلغى تسجيل الدخول", unauthorizedDomain: "الدومين غير مسموح",
+    signInFailed: "فشل تسجيل الدخول", authUnavailable: "تسجيل الدخول غير متاح",
+    endpointUnreachable: "غير متصل", lastGood: "·",
+    quotaWarning: "تحذير حصة", myQuota: "حصة GPU بتاعتي", gpuQuota: "حصة GPU", total: "الإجمالي",
+    of: "من", updated: "حُدّث", exitCode: "كود الخروج",
+    targetSteps: "خطوات الهدف", epochs: "العصور", stepsLost: "خطوات أُعيدت",
+    showKey: "إظهار", hideKey: "إخفاء", gateAtAdd: "البوابة وقت الإضافة", ready: "جاهز",
+    lastRead: "آخر قراءة", billed: "فوترة المشرف", gap: "الفجوة", cpu: "CPU",
+    attemptsDay: "اليوم", lastWhy: "السبب", kernel: "النواة", session: "الجلسة",
+    field: "الحقل", group: "المجموعة", value: "القيمة", fromFile: "من",
+    example1: "ليه flow-001 متوقفة؟", example2: "أي حساب فاضل فيه وقت GPU أكتر؟",
+    example3: "إيه أفضل نتيجة لحد دلوقتي؟", readOnlyChat: "قراءة بس",
+    tokenOnFile: "التوكن محفوظ", remove: "إزالة", waitingCount: "منتظر",
+    longRun: "تشغيلة طويلة", checkedAt: "فُحص",
+    unassigned: "غير مُسند", teamAccount: "حساب الفريق",
+    statusRunning: "شغالة", statusWaiting: "منتظرة", statusWaitingToStart: "منتظرة البدء",
+    statusStarting: "بتبدأ", statusPaused: "متوقفة مؤقتًا", statusPausedBetween: "متوقفة بين الجلسات",
+    statusDone: "خلصت", statusFinished: "خلصت", statusFailed: "فشلت", statusStalled: "واقفة",
+    statusNotAdvancing: "مش بتتقدم", statusQueued: "في الانتظار", statusDispatched: "اتبدأت",
+    statusCancelled: "اتلغت", statusComplete: "اكتملت",
+    gatePass: "ناجحة", gateFail: "فاشلة", gateSelf: "ذاتية",
+    nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
+    candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
+    chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط تاني للإيقاف", stopping: "جاري الإيقاف", stopUnavailable: "الإيقاف غير متاح: الباك إند ما فيهوش أكشن إيقاف", reason: "السبب", clearFilters: "امسح الفلاتر", filters: "الفلاتر"
   }
 };
-
-// ---- state ----
-
 const state = {
-  lang: "en",
-  screen: "board",
-  moreOpen: false,
-  doctorPage: false,
-  auth: null, authMod: null, user: null, signingIn: false, authError: "", authReady: false,
-  version: "", versionError: "",
-  join: null, joinError: "", joinBusy: false, probeTries: 0, probeTimer: null, showKey: false,
-  isOwner: null, ownerChecked: false,
-  board: null, boardAt: "", boardReadAt: null, boardError: "", boardLoading: false, boardStale: false,
-  members: null, membersReadAt: null, membersError: "", membersLoading: false, memberBusy: "",
-  search: "", chip: "all", sort: "newest", accountFilter: "",
-  openRunId: "", runDetail: null, runDetailError: "", runLoading: false,
-  startRunId: "", pick: null, pickError: "", pickLoading: false, chosenAccount: "", override: false,
-  startArmed: false, startBusy: false, startResult: null, startError: "",
+  lang: localStorage.getItem("teamdash-lang") || "en",
+  user: null, auth: null, authError: "", authRedirect: false, signingIn: false, signInCancelled: false,
+  join: null, joinError: "", probeTimer: null, probeTries: 0,
+  isOwner: null, board: null, boardReadAt: null, boardError: "", boardLoading: false,
+  members: null, membersReadAt: null, membersError: "",
+  screen: "board", search: "", chip: "all", sort: "newest", accountFilter: "",
+  openRunId: "", runDetail: null, runDetailError: "", runLoading: false, runDetailToken: 0,
+  startRunId: "", pick: null, pickError: "", pickLoading: false, chosenAccount: "",
+  override: false, startArmed: false, startArmedTimer: null, startBusy: false, startResult: "", startError: "", smokeArmed: "", smokeArmedTimer: null, smokeBusy: false,
   queueForm: { runId: "", want: "auto", priority: "normal", deadline: "", note: "", startAnytime: false },
-  queueArmed: false, queueBusy: false, queueMsg: "", queueError: "",
-  resumeDraft: null, resumeMsg: "", resumeError: "", resumeBusy: false,
-  doctorLink: null, doctorLinkError: "", doctorBusy: false,
-  doctorKey: "", doctorKeyLive: "", confirm: "", smokeArmed: false, smokeBusy: false, doctorData: null, doctorReadAt: null, doctorError: "", doctorLoading: false, doctorTried: false,
+  queueArmed: false, queueArmedTimer: null, queueArmedForm: null, queueBusy: false, queueMsg: "", queueError: "", stopArmed: "", stopArmedTimer: null, stopBusy: false, nowMs: Date.now(),
+  resume: null, resumeError: "", resumeMsg: "",
+  doctorLink: null, doctorLinkError: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorKey: "", doctorKeyShown: false,
   log: null, logError: "", logLoading: false, logTried: false, compareIds: [],
-  chat: [], chatBusy: false, chatError: "", chatDraft: "",
-  toast: "", toastTimer: null, offline: false
+  chat: [], chatBusy: false, chatError: "", toast: ""
 };
-
-// ---- helpers ----
-
-function t(key) {
-  const table = STR[state.lang] || STR.en;
-  const value = table[key];
-  if (value != null) return value;
-  return STR.en[key] != null ? STR.en[key] : key;
+function t(key) { return STR[state.lang][key] || STR.en[key] || key; }
+function disarmStart() {
+  state.startArmed = false;
+  if (state.startArmedTimer) { clearTimeout(state.startArmedTimer); state.startArmedTimer = null; }
 }
-
+function armStart() {
+  disarmStart();
+  state.startArmed = true;
+  state.startArmedTimer = setTimeout(() => { state.startArmed = false; state.startArmedTimer = null; render(); }, ARM_MS);
+}
+function disarmSmoke() {
+  state.smokeArmed = "";
+  if (state.smokeArmedTimer) { clearTimeout(state.smokeArmedTimer); state.smokeArmedTimer = null; }
+}
+function armSmoke(runId) {
+  disarmSmoke();
+  state.smokeArmed = runId;
+  state.smokeArmedTimer = setTimeout(() => { state.smokeArmed = ""; state.smokeArmedTimer = null; render(); }, ARM_MS);
+}
+function queueSnapshot(form) {
+  const f = form || state.queueForm;
+  return { runId: f.runId, want: f.want, priority: f.priority, deadline: f.deadline, note: f.note, startAnytime: !!f.startAnytime };
+}
+function queueFormChanged(a, b) {
+  return JSON.stringify(queueSnapshot(a)) !== JSON.stringify(queueSnapshot(b));
+}
+function queueBannerText(f) {
+  return f.runId + " · " + (f.want === "auto" ? t("auto") : accountLabel(f.want)) + " · " + statusText(f.priority) + (f.deadline ? " · " + f.deadline : "") + (f.note ? " · " + f.note : "");
+}
+function disarmQueue() {
+  state.queueArmed = false;
+  state.queueArmedForm = null;
+  if (state.queueArmedTimer) { clearTimeout(state.queueArmedTimer); state.queueArmedTimer = null; }
+}
+function armQueue(form) {
+  disarmQueue();
+  state.queueArmed = true;
+  state.queueArmedForm = queueSnapshot(form);
+  state.queueArmedTimer = setTimeout(() => { state.queueArmed = false; state.queueArmedForm = null; state.queueArmedTimer = null; render(); }, ARM_MS);
+}
+function disarmStop() {
+  state.stopArmed = "";
+  if (state.stopArmedTimer) { clearTimeout(state.stopArmedTimer); state.stopArmedTimer = null; }
+}
+function armStop(runId) {
+  disarmStop();
+  state.stopArmed = runId;
+  state.stopArmedTimer = setTimeout(() => { state.stopArmed = ""; state.stopArmedTimer = null; render(); }, ARM_MS);
+}
+function mergeLogs(logs) {
+  const valid = (logs || []).filter((l) => l && Array.isArray(l.runs));
+  if (!valid.length) return null;
+  const sorted = valid.slice().sort((a, b) => String(a.generatedAt || "").localeCompare(String(b.generatedAt || "")));
+  const runsById = new Map();
+  const fieldsByKey = new Map();
+  sorted.forEach((log) => {
+    (log.fields || []).forEach((f) => { if (f && f.key) fieldsByKey.set(f.key, f); });
+    (log.runs || []).forEach((r) => {
+      if (!r || !r.runId) return;
+      const prev = runsById.get(r.runId);
+      if (!prev) { runsById.set(r.runId, Object.assign({}, r, { values: Object.assign({}, r.values || {}) })); return; }
+      const merged = Object.assign({}, prev, r, { values: Object.assign({}, prev.values || {}, r.values || {}) });
+      runsById.set(r.runId, merged);
+    });
+  });
+  const newest = sorted[sorted.length - 1];
+  return Object.assign({}, newest, { runs: Array.from(runsById.values()), fields: Array.from(fieldsByKey.values()) });
+}
+function allowedScreens() { return state.isOwner === true ? SCREENS : MEMBER_SCREENS; }
+function canOpenScreen(screen) { return allowedScreens().includes(screen); }
+function enforceScreen() {
+  if (state.isOwner !== false || state.screen === "board") return;
+  state.screen = "board";
+  const hash = location.hash.replace("#/", "").split("?")[0];
+  if (SCREENS.includes(hash) && hash !== "board") {
+    history.replaceState(null, "", location.pathname + location.search + "#/board");
+  }
+}
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-
 function isNum(value) { return typeof value === "number" && Number.isFinite(value); }
-function has(value) { return value !== null && value !== undefined && value !== ""; }
-
-function L(value) {
-  return '<bdi dir="ltr">' + esc(value) + "</bdi>";
+function fmtNum(value, digits) {
+  if (!isNum(value)) return t("unknown");
+  return value.toLocaleString(state.lang === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: digits == null ? 2 : digits });
 }
-
-function num(value, digits) {
-  if (!isNum(value)) return esc(t("unknown"));
-  const text = value.toLocaleString("en-US", { maximumFractionDigits: digits == null ? 2 : digits });
-  return L(text);
+function fmtTime(value) {
+  if (!value) return t("notRecorded");
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString(state.lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
-
-function pct(value, digits) {
-  if (!isNum(value)) return esc(t("unknown"));
-  return L(value.toLocaleString("en-US", { maximumFractionDigits: digits == null ? 1 : digits }) + "%");
-}
-
-function stamp(value) {
-  if (!has(value)) return esc(t("notRecorded"));
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return L(value);
-  const locale = state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
-  const parts = date.toLocaleString(locale, {
-    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short"
-  });
-  return L(parts);
-}
-
-function arUnit(value, one, few) {
-  const whole = Math.round(value);
-  if (whole >= 3 && whole <= 10) return few;
-  return one;
-}
-
 function ageText(minutes) {
-  if (!isNum(minutes)) return esc(t("unknown"));
-  const unit = (value, key) => {
-    if (state.lang === "ar") {
-      const name = key === "min" ? arUnit(value, t("min"), t("minFew"))
-        : key === "h" ? arUnit(value, t("h"), t("hFew"))
-        : arUnit(value, t("d"), t("dFew"));
-      return num(value, key === "min" ? 0 : 1) + " " + esc(name);
-    }
-    return num(value, key === "min" ? 0 : 1) + " " + esc(t(key));
-  };
-  let body;
-  if (minutes < 1) body = L("<1") + " " + esc(t("min"));
-  else if (minutes < 60) body = unit(Math.round(minutes), "min");
-  else if (minutes < 1440) body = unit(minutes / 60, "h");
-  else body = unit(minutes / 1440, "d");
-  return state.lang === "ar" ? esc(t("ago")) + " " + body : body + " " + esc(t("ago"));
+  if (!isNum(minutes)) return t("unknown");
+  const ar = state.lang === "ar";
+  if (minutes < 60) return fmtNum(Math.round(minutes), 0) + (ar ? " د" : " min");
+  if (minutes < 1440) return fmtNum(minutes / 60, 1) + (ar ? " س" : " h");
+  return fmtNum(minutes / 1440, 1) + (ar ? " يوم" : " d");
 }
-
-function minutesSince(iso) {
-  if (!has(iso)) return null;
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return null;
-  return Math.max(0, (Date.now() - then) / 60000);
-}
-
-function readTime(date) {
-  if (!date) return esc(t("neverRead"));
-  return stamp(date.toISOString ? date.toISOString() : date);
-}
-
-function boardReadLabel() {
-  const at = state.board && state.board.at;
-  return at ? stamp(at) : esc(t("notRecorded"));
-}
-
-function staleBannerHtml() {
-  if (!state.boardError) return "";
-  return '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(t("lastGood")) + " " + boardReadLabel() +
-    ' <button type="button" class="btn btn-quiet btn-small" data-act="reload-board">' + esc(t("retry")) + "</button></div>";
-}
-
-async function refreshOpenRun() {
-  const id = state.openRunId;
-  if (!id) return;
-  try {
-    const res = await callEndpoint({ action: "run", runId: id });
-    if (state.openRunId !== id) return;
-    if (res && res.ok) state.runDetail = res.run;
-  } catch (err) {
-    state.runDetailError = fail(null, err);
+function liveAgeMin(iso, fallbackAgeMin, payloadAt) {
+  const now = state.nowMs || Date.now();
+  const at = iso ? new Date(iso).getTime() : NaN;
+  if (Number.isFinite(at)) return Math.max(0, (now - at) / 60000);
+  if (isNum(fallbackAgeMin)) {
+    const base = payloadAt ? new Date(payloadAt).getTime() : NaN;
+    const extra = Number.isFinite(base) ? Math.max(0, (now - base) / 60000) : 0;
+    return fallbackAgeMin + extra;
   }
-  render();
+  return null;
 }
-
-function smallNum(value, digits) {
-  if (!isNum(value)) return esc(t("unknown"));
-  if (value !== 0 && Math.abs(value) < 0.01) return L(value.toPrecision(2));
-  return num(value, digits);
+function whyChip(why) {
+  const text = String(why || "").trim();
+  if (!text) return "";
+  const short = text.length > 140 ? text.slice(0, 137) + "…" : text;
+  return `<span class="chip" title="${esc(text)}">${esc(t("reason"))}: ${esc(short)}</span>`;
 }
-
 function toast(message) {
   state.toast = message;
   render();
-  if (state.toastTimer) clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => {
-    state.toast = "";
-    state.toastTimer = null;
-    render();
-  }, 5000);
+  setTimeout(() => { if (state.toast === message) { state.toast = ""; render(); } }, 5000);
 }
-
-function focusKey() {
-  const el = document.activeElement;
-  if (!el || !el.getAttribute) return null;
-  const key = el.getAttribute("data-focus");
-  if (!key) return null;
-  return { key: key, start: el.selectionStart, end: el.selectionEnd };
-}
-
-function restoreFocus(saved) {
-  if (!saved) return;
-  const el = document.querySelector('[data-focus="' + saved.key + '"]');
-  if (!el) return;
-  el.focus();
-  if (saved.start != null && el.setSelectionRange) {
-    try { el.setSelectionRange(saved.start, saved.end); } catch (err) { el.focus(); }
-  }
-}
-
-function typingNow() {
-  const el = document.activeElement;
-  if (!el || !el.tagName) return false;
-  const tag = el.tagName.toLowerCase();
-  return tag === "input" || tag === "textarea" || tag === "select";
-}
-
-function isVisible() { return document.visibilityState === "visible"; }
-
-function inAppBrowser() {
-  const ua = navigator.userAgent || "";
-  return /WhatsApp|Instagram|FBAN|FBAV|Line\/|Twitter/i.test(ua);
-}
-
-function authFail(err) {
-  const code = err && err.code ? String(err.code) : "";
-  if (code.indexOf("unauthorized-domain") >= 0) return { code: "domain" };
-  if (code.indexOf("popup-blocked") >= 0 || code.indexOf("popup-closed") >= 0 || code.indexOf("cancelled-popup-request") >= 0) return { code: "popup" };
-  if (code.indexOf("verification") >= 0 || code.indexOf("requires-recent-login") >= 0) return { code: "verify" };
-  if (code.indexOf("network-request-failed") >= 0) return { code: "auth" };
-  if (inAppBrowser()) return { code: "inapp" };
-  return { code: "signin", text: code };
-}
-
-function authErrorText(err) {
-  return errText(authFail(err));
-}
-
-function fail(res, err) {
-  if (res && res.error) return { code: "server", text: String(res.error) };
-  if (err && err.name === "AbortError") return { code: "timeout" };
-  if (!navigator.onLine) return { code: "offline" };
-  return { code: "endpoint" };
-}
-
-function errText(value) {
-  if (!value) return "";
-  if (typeof value === "string") return value;
-  if (value.code === "server") return value.text || t("endpointUnreachable");
-  if (value.code === "timeout") return t("endpointTimeout");
-  if (value.code === "offline") return t("youAreOffline");
-  if (value.code === "popup") return t("popupBlocked");
-  if (value.code === "domain") return t("unauthorizedDomain") + " (" + location.host + ")";
-  if (value.code === "inapp") return t("inAppBrowser");
-  if (value.code === "verify") return t("verificationNeeded");
-  if (value.code === "auth") return t("authUnavailable");
-  if (value.code === "signin") return t("signInFailed") + (value.text ? ": " + value.text : "");
-  if (value.code === "probeStopped") return t("probeStopped");
-  if (value.code === "joinKeyEmpty") return t("joinKeyEmpty");
-  if (value.code === "required") return t("required");
-  if (value.code === "deadlineInvalid") return t("deadlineInvalid");
-  if (value.code === "doctorKeyRequired") return t("doctorKeyRequired");
-  if (value.code === "logFailed") return t("logFailed");
-  return t("endpointUnreachable");
-}
-
-function errorText(res, err) {
-  return errText(fail(res, err));
-}
-
-// ---- endpoint ----
-
-async function callEndpoint(body) {
+async function endpoint(body, timeoutMs) {
   const payload = Object.assign({}, body);
-  const action = payload.action;
-  if (action !== "version" && action !== "doctor") {
+  if (payload.action !== "doctor") {
     if (!state.user) throw new Error(t("signInFailed"));
     payload.idToken = await state.user.getIdToken();
   }
-  const timeout = HEAVY[action] || 20000;
-  const once = async () => {
+  const attempt = async () => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 20000);
     try {
       const res = await fetch(ENDPOINT, {
         method: "POST",
@@ -509,132 +316,118 @@ async function callEndpoint(body) {
         body: JSON.stringify(payload),
         signal: controller.signal
       });
-      const text = await res.text();
-      try { return JSON.parse(text); }
-      catch (err) { return { ok: false, error: t("endpointUnreachable") }; }
-    } finally {
-      clearTimeout(timer);
-    }
+      return await res.json();
+    } finally { clearTimeout(timer); }
   };
-  let result = await once();
+  let result = await attempt();
   if (result && result.busy) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    result = await once();
+    result = await attempt();
   }
-  state.offline = false;
   return result;
 }
-
-async function loadVersion() {
-  try {
-    const res = await callEndpoint({ action: "version" });
-    if (res && res.ok) { state.version = res.build || ""; state.versionError = ""; }
-    else state.versionError = fail(res, null);
-  } catch (err) {
-    state.versionError = fail(null, err);
-    state.offline = true;
-  }
-  render();
+function inAppBrowser() {
+  return /WhatsApp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent || "");
 }
-
-// ---- auth ----
-
 async function initAuth() {
-  if (state.doctorPage) return;
   try {
     const appMod = await import("./vendor/firebase-app.js");
     const authMod = await import("./vendor/firebase-auth.js");
     const app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
     state.auth = authMod.getAuth(app);
     state.authMod = authMod;
-    try { await authMod.getRedirectResult(state.auth); }
-    catch (err) { state.authError = authFail(err); }
+    try { await authMod.getRedirectResult(state.auth); } catch (err) { state.authError = authErrorText(err); }
     authMod.onAuthStateChanged(state.auth, async (user) => {
+      if (user && state.signInCancelled) {
+        state.signInCancelled = false;
+        try { await authMod.signOut(state.auth); } catch (err) {}
+        state.user = null;
+        render();
+        return;
+      }
       state.user = user;
       state.join = null;
       state.isOwner = null;
-      state.ownerChecked = false;
-      state.board = null;
-      state.members = null;
-      state.runDetail = null;
-      state.openRunId = "";
-      state.authReady = true;
-      if (user) {
-        await refreshJoin();
-        startTimers();
-        if (state.screen === "experiments") loadLog(false);
-      }
+      disarmStart(); disarmSmoke(); disarmQueue();
+      if (user) await refreshJoin();
       render();
     });
-    setTimeout(function () {
-      if (!state.authReady) { state.authReady = true; render(); }
-    }, 15000);
   } catch (err) {
-    state.authError = { code: "auth" };
-    state.authReady = true;
+    state.authError = t("authUnavailable");
     render();
   }
 }
-
-async function signIn() {
-  if (!state.auth || !state.authMod) { state.authError = { code: "auth" }; render(); return; }
-  if (inAppBrowser()) { state.authError = { code: "inapp" }; render(); return; }
-  state.signingIn = true;
-  state.authError = "";
-  state.authWait = false;
-  render();
-  const waitTimer = setTimeout(() => {
-    if (!state.signingIn) return;
-    state.authWait = true;
-    render();
-  }, 20000);
+function authErrorText(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code.includes("popup-closed") || code.includes("cancelled-popup-request")) return t("popupClosed");
+  if (code.includes("popup-blocked")) return t("popupBlocked");
+  if (code.includes("unauthorized-domain")) return t("unauthorizedDomain");
+  if (inAppBrowser()) return t("inAppBrowser");
+  return t("signInFailed") + (code ? ": " + code : "");
+}
+async function signIn(redirect) {
+  if (!state.auth || !state.authMod) { state.authError = t("authUnavailable"); render(); return; }
+  if (inAppBrowser()) { state.authError = t("inAppBrowser"); render(); return; }
+  state.signingIn = true; state.signInCancelled = false; state.authError = ""; state.authRedirect = false; render();
   try {
+    if (redirect) {
+      await state.authMod.signInWithRedirect(state.auth, new state.authMod.GoogleAuthProvider());
+      return;
+    }
     await state.authMod.signInWithPopup(state.auth, new state.authMod.GoogleAuthProvider());
   } catch (err) {
     const code = err && err.code ? String(err.code) : "";
-    if (code.indexOf("popup-blocked") >= 0 || code.indexOf("operation-not-supported") >= 0) {
-      try {
-        await state.authMod.signInWithRedirect(state.auth, new state.authMod.GoogleAuthProvider());
-        return;
-      } catch (err2) { state.authError = authFail(err2); }
-    } else {
-      state.authError = authFail(err);
-    }
-  } finally {
-    clearTimeout(waitTimer);
-    state.signingIn = false;
-    state.authWait = false;
-    render();
-  }
+    if (state.signInCancelled) state.authError = t("signInCancelled");
+    else if (code.includes("popup-blocked") || code.includes("popup-closed") || code.includes("cancelled-popup-request") || code.includes("operation-not-supported")) {
+      state.authError = authErrorText(err);
+      state.authRedirect = true;
+    } else state.authError = authErrorText(err);
+  } finally { state.signingIn = false; render(); }
 }
-
+function cancelSignIn() {
+  state.signInCancelled = true;
+  state.signingIn = false;
+  state.authError = t("signInCancelled");
+  state.authRedirect = true;
+  render();
+}
 async function signOutUser() {
   try { await state.authMod.signOut(state.auth); }
   catch (err) { toast(authErrorText(err)); }
 }
-
-// ---- join ----
-
-async function refreshJoin() {
+async function refreshJoin(retried) {
   try {
-    const res = await callEndpoint({ action: "joinstatus" });
+    const res = await endpoint({ action: "joinstatus" });
     if (res && res.ok) {
       state.join = res;
       state.joinError = "";
+      if (res.owner === true) state.isOwner = true;
+      if (res.owner === false && state.isOwner !== true) state.isOwner = false;
+      if (res.kaggle) localStorage.setItem("teamdash-kaggle", res.kaggle);
+      enforceScreen();
       if (res.next === "member") {
-        await Promise.all([loadBoard(false), loadMembers(false)]);
-      } else if (res.next === "waiting-probe") {
-        scheduleProbe();
+        await Promise.all([loadBoard(false), res.owner === false ? Promise.resolve() : loadMembers(false)]);
       }
+      if (res.next === "waiting-probe") scheduleProbe();
+    } else if (!retried && ((state.join && state.join.next === "member") || state.board)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return refreshJoin(true);
     } else {
-      state.joinError = fail(res, null);
+      state.joinError = (res && res.error) || t("endpointUnreachable");
+      if (state.board && (!state.join || state.join.next !== "member")) state.join = { next: "member", owner: state.isOwner === true };
+      if (state.join && state.join.next === "member") loadBoard(false);
     }
   } catch (err) {
-    state.joinError = fail(null, err);
+    if (!retried && ((state.join && state.join.next === "member") || state.board)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return refreshJoin(true);
+    }
+    state.joinError = t("endpointUnreachable");
+    if (state.board && (!state.join || state.join.next !== "member")) state.join = { next: "member", owner: state.isOwner === true };
+    if (state.join && state.join.next === "member") loadBoard(false);
   }
   render();
 }
-
 function scheduleProbe() {
   if (state.probeTimer) return;
   state.probeTimer = setTimeout(async () => {
@@ -643,1513 +436,845 @@ function scheduleProbe() {
     await pollProbe(false);
   }, 15000);
 }
-
 async function pollProbe(manual) {
   try {
-    const res = await callEndpoint({ action: "probe" });
-    if (res && res.ok) {
-      state.probeTries = 0;
-      await refreshJoin();
-      return;
-    }
+    const res = await endpoint({ action: "probe" });
+    if (res && res.ok) { state.probeTries = 0; await refreshJoin(); return; }
     if (res && res.probe && res.probe.state === "running") {
-      if (state.probeTries < 8) {
-        scheduleProbe();
-        state.joinError = "";
-      } else {
-        state.joinError = { code: "probeStopped" };
-      }
+      if (state.probeTries < 8) scheduleProbe();
+      else state.joinError = res.error || "";
     } else if (res && res.probe && res.probe.state === "failed") {
-      state.joinError = (res.error || t("probeFailed")) + (res.probe.note ? ": " + res.probe.note : "");
+      state.joinError = res.error || t("probeFailed");
       await refreshJoin();
       return;
-    } else {
-      state.joinError = fail(res, null);
-    }
-  } catch (err) {
-    state.joinError = fail(null, err);
-  }
-  if (manual) await refreshJoin();
-  else render();
+    } else state.joinError = (res && res.error) || "";
+  } catch (err) { state.joinError = t("endpointUnreachable"); }
+  if (manual) await refreshJoin(); else render();
 }
-
-async function submitJoin(form) {
-  const username = form.querySelector('[data-field="kaggleUser"]').value.trim();
-  const keyField = form.querySelector('[data-field="kaggleKey"]');
-  const token = keyField.value;
+async function submitJoin(event) {
+  event.preventDefault();
+  const form = event.target;
+  const username = form.username.value.trim();
+  const token = form.token.value;
   state.joinError = "";
-  if (!token) { state.joinError = { code: "joinKeyEmpty" }; render(); return; }
-  state.joinBusy = true;
-  render();
+  form.querySelector("button[type=submit]").disabled = true;
   try {
-    const res = await callEndpoint({ action: "kaggle", username: username, token: token });
-    keyField.value = "";
-    if (res && res.ok) {
-      state.probeTries = 0;
-      await refreshJoin();
-      return;
+    const res = await endpoint({ action: "kaggle", username: username, token: token }, 45000);
+    form.token.value = "";
+    if (res && res.ok && username) localStorage.setItem("teamdash-kaggle", username);
+    if (res && res.ok) { state.probeTries = 0; await refreshJoin(); }
+    else {
+      state.joinError = (res && res.error) || t("endpointUnreachable");
+      render();
     }
-    let message = errorText(res, null);
-    if (state.version && state.version.indexOf("+probefirst") < 0) message += " " + t("deploymentBehind");
-    state.joinError = message;
   } catch (err) {
-    keyField.value = "";
-    state.joinError = fail(null, err);
+    form.token.value = "";
+    state.joinError = t("endpointUnreachable");
+    render();
   }
-  state.joinBusy = false;
-  render();
 }
-
-// ---- board data ----
-
 async function loadBoard(manual) {
   if (state.boardLoading) return;
   state.boardLoading = true;
   if (manual) render();
   try {
-    const res = await callEndpoint({ action: "runs" });
+    const res = await endpoint({ action: "runs" }, 45000);
     if (res && res.ok) {
       state.board = res;
-      state.boardAt = res.at || "";
-      state.boardReadAt = new Date();
+      state.boardReadAt = res.at && !Number.isNaN(new Date(res.at).getTime()) ? new Date(res.at) : new Date();
       state.boardError = "";
-      if (state.openRunId && !state.runLoading) refreshOpenRun();
-      if (!state.startRunId && res.specs && res.specs.length) state.startRunId = res.specs[0].runId;
-      if (!state.queueForm.runId && res.specs && res.specs.length) state.queueForm.runId = res.specs[0].runId;
-      if (res.resume && res.resume.settings && !state.resumeDraft) state.resumeDraft = Object.assign({}, res.resume.settings);
-      if (state.isOwner === null) await loadMembers(false);
+      const firstSpec = dedupedSpecs()[0];
+      if (!state.startRunId && firstSpec) state.startRunId = firstSpec.runId;
+      if (!state.queueForm.runId && firstSpec) state.queueForm.runId = firstSpec.runId;
+      if (res.resume) state.resume = res.resume;
     } else if (res && res.join) {
-      state.boardLoading = false;
       await refreshJoin();
       return;
     } else {
-      state.boardError = fail(res, null);
+      state.boardError = (res && res.error) || t("endpointUnreachable");
     }
-  } catch (err) {
-    state.boardError = fail(null, err);
-  }
+  } catch (err) { state.boardError = t("endpointUnreachable"); }
   state.boardLoading = false;
   render();
 }
-
-async function loadMembers(manual) {
-  if (state.membersLoading) return;
-  state.membersLoading = true;
-  if (manual) render();
+async function loadMembers(manual, retried) {
   try {
-    const res = await callEndpoint({ action: "memberlist" });
+    const res = await endpoint({ action: "memberlist" });
     if (res && res.ok) {
       state.members = res.members || [];
       state.membersReadAt = res.at || new Date().toISOString();
       state.membersError = "";
       state.isOwner = true;
     } else {
-      state.membersError = fail(res, null);
-      state.isOwner = false;
-      if (visibleScreens().indexOf(state.screen) < 0) {
-        state.screen = "board";
-        if (location.hash && location.hash !== "#/board") history.replaceState(null, "", location.pathname + "#/board");
+      const msg = (res && res.error) || "";
+      const explicitNotOwner = /only the owner/i.test(msg);
+      if (explicitNotOwner && state.isOwner !== true) {
+        state.isOwner = false;
+      } else if (!retried) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        return loadMembers(manual, true);
       }
+      state.membersError = msg;
     }
   } catch (err) {
-    state.membersError = fail(null, err);
+    if (!retried) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return loadMembers(manual, true);
+    }
+    state.membersError = t("endpointUnreachable");
   }
-  state.ownerChecked = true;
-  state.membersLoading = false;
-  render();
+  enforceScreen();
+  if (manual) render();
 }
-
 async function memberAction(action, email) {
-  state.memberBusy = email + ":" + action;
-  render();
   try {
-    const res = await callEndpoint({ action: action, email: email });
-    if (res && res.ok) {
-      toast(action === "memberapprove" ? t("approved") : t("rejectedWord"));
-    } else {
-      toast(errorText(res, null));
-    }
-  } catch (err) {
-    toast(errorText(null, err));
-  }
-  state.memberBusy = "";
-  await loadMembers(false);
+    const res = await endpoint({ action: action, email: email });
+    if (res && res.ok) toast(t("saved"));
+    else toast((res && res.error) || t("endpointUnreachable"));
+  } catch (err) { toast(t("endpointUnreachable")); }
+  await loadMembers(true);
 }
-
-async function openRun(runId) {
-  if (state.openRunId === runId) {
-    state.openRunId = "";
-    state.runDetail = null;
-    state.runDetailError = "";
-    render();
-    return;
-  }
-  state.openRunId = runId;
-  state.runDetail = null;
-  state.runDetailError = "";
-  state.runLoading = true;
-  render();
-  try {
-    const res = await callEndpoint({ action: "run", runId: runId });
-    if (res && res.ok) state.runDetail = res.run;
-    else state.runDetailError = fail(res, null);
-  } catch (err) {
-    state.runDetailError = fail(null, err);
-  }
-  state.runLoading = false;
-  render();
-}
-
-// ---- board components ----
-
 function quotaMembers() {
-  const board = state.board;
-  if (!board || !board.quota || !board.quota.members) return [];
-  return board.quota.members;
+  return state.board && state.board.quota && Array.isArray(state.board.quota.members) ? state.board.quota.members : [];
 }
-
 function quotaFor(kaggle) {
-  const list = quotaMembers();
-  for (let i = 0; i < list.length; i += 1) {
-    if (list[i].kaggle === kaggle) return list[i];
-  }
-  return null;
+  return quotaMembers().find((m) => m.kaggle === kaggle) || null;
 }
-
-function accountLabels() {
-  const labels = [];
-  const seen = {};
-  const add = (label) => {
-    if (!label) return;
-    if (seen[label]) return;
-    seen[label] = true;
-    labels.push(label);
+function chipWord(run) {
+  if (run.phase === "failed") return "failed";
+  return run.chip || run.phase || "waiting";
+}
+function statusText(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) return t("unknown");
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  const map = {
+    running: "statusRunning", waiting: "statusWaiting", waiting_to_start: "statusWaitingToStart",
+    starting: "statusStarting", paused: "statusPaused", paused_between_sessions: "statusPausedBetween",
+    done: "statusDone", finished: "statusFinished", failed: "statusFailed", died: "statusFailed",
+    stalled: "statusStalled", not_advancing: "statusNotAdvancing", queued: "statusQueued",
+    dispatched: "statusDispatched", cancelled: "statusCancelled", canceled: "statusCancelled",
+    complete: "statusComplete", completed: "statusComplete",
+    pass: "gatePass", fail: "gateFail", self: "gateSelf",
+    off: "modeOff", suggest: "suggest", auto: "auto", restart: "restart", none: "none",
+    low: "low", normal: "normal", high: "high"
   };
-  quotaMembers().forEach((m) => add(m.kaggle));
+  if (map[key]) return t(map[key]);
+  return state.lang === "ar" ? t("unknown") : raw;
+}
+function phaseText(run) {
+  return statusText(run.phase || run.state || run.chip || run.phaseLabel);
+}
+function accountLabel(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw || raw.toLowerCase() === "unassigned") return t("unassigned");
+  if (raw.toLowerCase() === "team account") return t("teamAccount");
+  return raw;
+}
+function sourceText(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) return t("unknown");
+  if (raw.toLowerCase() === "kaggle panel") return t("kagglePanel");
+  if (raw.toLowerCase() === "supervisor billed") return t("supervisorBilled");
+  return state.lang === "ar" && /^[a-z ]+$/i.test(raw) ? t("unknown") : raw;
+}
+function fmtLocal(iso, local) {
+  if (state.lang === "ar" && iso) return fmtTime(iso);
+  return local || fmtTime(iso);
+}
+function nightText(night) {
+  const n = night || {};
+  if (n.startHour == null || n.endHour == null) {
+    return state.lang === "ar" ? t("unknown") : (n.text || t("unknown"));
+  }
+  const range = String(n.startHour).padStart(2, "0") + ":00\u2013" + String(n.endHour).padStart(2, "0") + ":00";
+  const zone = n.tz && /cairo/i.test(n.tz) ? t("cairo") : (n.tz || "");
+  const when = n.open ? t("nightOpenNow") : t("nightOpensAt") + " " + String(n.startHour).padStart(2, "0") + ":00";
+  return range + (zone ? " " + zone : "") + " \u00b7 " + when;
+}
+function dedupedSpecs() {
+  const byId = new Map();
+  ((state.board && state.board.specs) || []).forEach((spec) => {
+    if (!spec || !spec.runId) return;
+    const prev = byId.get(spec.runId);
+    if (!prev) { byId.set(spec.runId, spec); return; }
+    const score = (x) => (x.held ? 0 : 4) + (x.title ? 2 : 0) + (x.targetSteps ? 1 : 0);
+    if (score(spec) > score(prev)) byId.set(spec.runId, spec);
+  });
+  return Array.from(byId.values());
+}
+function resumeCandidates() {
+  const byId = new Map();
   const runs = (state.board && state.board.runs) || [];
-  runs.forEach((r) => add(r.memberLabel || r.member || "unassigned"));
-  return labels;
+  runs.forEach((run) => {
+    const phase = String(run.phase || run.state || "");
+    const chip = chipWord(run);
+    const dead = ["paused", "failed", "not_advancing"].includes(phase) || ["paused", "failed", "stalled"].includes(chip);
+    if (!dead) return;
+    const incomplete = isNum(run.targetSteps) && run.targetSteps > 0
+      ? (!isNum(run.step) || run.step < run.targetSteps)
+      : phase === "paused";
+    if (!incomplete) return;
+    byId.set(run.runId, { run: run, action: "", why: "" });
+  });
+  const extra = (state.resume && state.resume.candidates) || (state.board && state.board.resume && state.board.resume.candidates) || [];
+  extra.forEach((cand) => {
+    if (!cand || !cand.runId) return;
+    const run = runs.find((r) => r.runId === cand.runId) || { runId: cand.runId, title: cand.title || cand.runId, phase: "paused" };
+    byId.set(cand.runId, { run: run, action: cand.action || "", why: cand.why || "", account: cand.account || "" });
+  });
+  return Array.from(byId.values());
 }
-
-function quotaLevelClass(m) {
-  if (!m || !isNum(m.level)) return "";
-  if (m.level >= 0.9) return "quota-bad";
-  if (m.level >= 0.7) return "quota-warn";
-  return "";
+function logoMark() {
+  return `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="8" fill="#0b2e20" stroke="#10b981" stroke-width="2"/><path d="M9 21V11M16 24V8M23 18v-5" stroke="#34d399" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
-
-function quotaBar(m) {
-  if (!m.measured || !isNum(m.usedPct)) return "";
-  const width = Math.max(0, Math.min(100, m.usedPct));
-  return '<div class="quota-track" role="img" aria-label="' + esc(t("used") + " " + Math.round(width) + "%") + '">' +
-    '<div class="quota-fill ' + quotaLevelClass(m) + '" data-bar="' + esc(width) + '"></div></div>';
+function brandHtml() {
+  return `<div class="brand-lockup">${logoMark()}<span>Team<span>dash</span></span></div>`;
 }
-
-function quotaReadTime(m) {
-  if (state.lang === "ar" && m.panel && m.panel.readAt) return stamp(m.panel.readAt);
-  if (m.panel && m.panel.readAtLocal) return L(m.panel.readAtLocal);
-  if (m.panel && m.panel.readAt) return stamp(m.panel.readAt);
-  if (state.lang === "ar" && m.panelReadAt) return stamp(m.panelReadAt);
-  if (m.panelReadAtLocal) return L(m.panelReadAtLocal);
-  if (m.panelReadAt) return stamp(m.panelReadAt);
-  if (m.billedToLocal) return L(m.billedToLocal);
-  if (m.billedTo) return stamp(m.billedTo);
-  return "";
+function langButton() {
+  const toArabic = state.lang === "en";
+  return `<button type="button" class="langbtn" data-action="lang" lang="${toArabic ? "ar" : "en"}" aria-label="${esc(t("switchLang"))}">${toArabic ? "عربي" : "EN"}</button>`;
 }
-
-function quotaSourceTime(m) {
-  const src = String(m.usedFrom || "");
-  if (/bill/i.test(src)) {
-    if (m.billedToLocal) return L(m.billedToLocal);
-    if (m.billedTo) return stamp(m.billedTo);
-  }
-  return quotaReadTime(m);
+function navHtml() {
+  const active = canOpenScreen(state.screen) ? state.screen : "board";
+  const links = allowedScreens().map((s) => `<a href="#/${s}" class="${active === s ? "active" : ""}">${esc(t(s))}</a>`).join("");
+  return `<aside class="side"><div class="brand">${brandHtml()}</div><nav class="nav">${links}</nav></aside>
+  <nav class="bottomnav">${links}</nav>`;
 }
-
-function quotaNumbers(m) {
-  const readAt = quotaReadTime(m);
-  if (!m.measured || !readAt) {
-    const why = !m.measured ? t("notMeasuredWhy") : t("noReadTime");
-    return '<div class="muted">' + esc(t("notCounted")) + " · " + esc(why) + "</div>";
-  }
-  const used = isNum(m.usedH) ? num(m.usedH, 2) : esc(t("unknown"));
-  const left = isNum(m.hoursLeft) ? num(m.hoursLeft, 2) : esc(t("unknown"));
-  const total = isNum(m.limitH) ? num(m.limitH, 0) : (state.board && state.board.quota && isNum(state.board.quota.limitH) ? num(state.board.quota.limitH, 0) : esc(t("unknown")));
-  const source = m.usedFrom ? esc(m.usedFrom) : esc(t("notRecorded"));
-  const ageH = m.panel && isNum(m.panel.ageH) ? m.panel.ageH : null;
-  const prov = provState(quotaSourceTime(m), ageH, "h");
-  const detail = esc(t("source")) + ": " + source + " · " + esc(t("readAt")) + ": " + quotaSourceTime(m) +
-    (isNum(ageH) ? " · " + esc(t("readingOld")) + " " + num(ageH, 1) + " " + esc(t("h"))
-      : (/panel/i.test(String(m.usedFrom || "")) ? " · " + esc(t("provDaily")) : ""));
-  return '<div class="quota-line">' + used + " " + esc(t("h")) + " " + esc(t("used")) + " · " + left + " " + esc(t("h")) + " " + esc(t("left")) + " " + esc(t("of")) + " " + total + "</div>" +
-    '<div class="prov-row">' + provBadgeHtml("quota:" + (m.kaggle || ""), prov, detail) + "</div>";
+function topbarHtml() {
+  return `<div class="topbar"><div class="who">${esc(state.user ? state.user.email : "")}</div><div class="row">${langButton()}<button type="button" data-action="refresh">${esc(t("refresh"))}</button><button type="button" data-action="signout">${esc(t("signOut"))}</button></div></div>`;
 }
-
-function quotaExtras(m) {
-  const parts = [];
-  if (isNum(m.billedH)) {
-    parts.push('<div class="small muted">' + esc(t("billed")) + ": " + num(m.billedH, 2) + " " + esc(t("h")) + (m.billedFrom ? " · " + esc(m.billedFrom) : "") + "</div>");
-  }
-  if (isNum(m.gapH)) {
-    parts.push('<div class="small muted">' + esc(t("gap")) + ": " + num(m.gapH, 2) + " " + esc(t("h")) + "</div>");
-  }
-  if (isNum(m.handH)) {
-    parts.push('<div class="small muted">' + esc(t("hand")) + ": " + num(m.handH, 2) + " " + esc(t("h")) + (m.handNote ? " · " + esc(m.handNote) : "") + "</div>");
-  }
-  if (isNum(m.cpuH) && m.cpuH > 0) {
-    parts.push('<div class="small muted">' + esc(t("cpu")) + ": " + num(m.cpuH, 2) + " " + esc(t("h")) + "</div>");
-  }
-  return parts.join("");
+function bannerHtml(kind, text) {
+  if (!text) return "";
+  const alert = kind === "bad";
+  return `<div class="banner ${kind}" role="${alert ? "alert" : "status"}" aria-live="${alert ? "assertive" : "polite"}">${esc(text)}</div>`;
 }
-
-function resetLine(m) {
-  const quota = state.board && state.board.quota;
-  if (!quota || !quota.window) return "";
-  const reset = quota.window.resetAt;
-  const inHours = quota.window.hoursToReset;
-  if (!reset && !isNum(inHours)) return "";
-  let text = esc(t("reset")) + ": " + (reset ? stamp(reset) : esc(t("unknown")));
-  if (isNum(inHours)) text += " · " + esc(t("resetIn")) + " " + num(inHours, 1) + " " + esc(t("h"));
-  return '<div class="small muted">' + text + "</div>";
+function doctorErrorText(message) {
+  const text = String(message || "");
+  if (!text) return t("doctorInvalid");
+  if (/invalid|revoked|not found|no such|expired|unauthori[sz]ed|forbidden/i.test(text)) return t("doctorInvalid");
+  if (/rate|too many|busy/i.test(text)) return t("endpointUnreachable");
+  return state.lang === "ar" ? t("doctorInvalid") : text;
 }
-
-function quotaCard(m) {
-  const running = m.running ? '<div class="small">' + esc(t("runningNow")) + ": " + L(m.running.title || m.running.runId) + " · " + esc(t("step")) + " " + num(m.running.step, 0) + "</div>"
-    : '<div class="small muted">' + esc(t("free")) + "</div>";
-  const active = state.accountFilter === m.kaggle ? " is-active" : "";
-  const remove = state.isOwner && state.members ? memberRowFor(m.kaggle) : null;
-  const removeAllowed = remove && !isOwnAddress(remove.email);
-  const removeControl = removeAllowed
-    ? '<button type="button" class="btn btn-quiet btn-small' + (state.confirm === "decline:" + m.kaggle ? " is-armed" : "") + '" data-act="decline-account" data-kaggle="' + esc(m.kaggle) + '">' + (state.confirm === "decline:" + m.kaggle ? esc(t("tapAgainRemove")) + " " + L(m.kaggle) : esc(t("decline"))) + "</button>"
-    : "";
-  return '<div class="card quota-card ' + active + '">' +
-    '<div class="row-between"><button type="button" class="linklike" data-act="filter-account" data-account="' + esc(m.kaggle) + '">' + L(m.kaggle) + "</button>" +
-    '<span class="chip chip-quiet">' + esc(t("account")) + "</span></div>" +
-    quotaBar(m) + quotaNumbers(m) + resetLine(m) + running + quotaExtras(m) + removeControl + "</div>";
-}
-
-function isOwnAddress(email) {
-  return !!(state.user && state.user.email && email && String(email).toLowerCase() === String(state.user.email).toLowerCase());
-}
-
-function memberRowFor(kaggle) {
-  const rows = state.members || [];
-  for (let i = 0; i < rows.length; i += 1) {
-    if (rows[i].kaggle === kaggle && rows[i].hasKey) return rows[i];
+function ownQuotaMember() {
+  const members = quotaMembers();
+  const kaggle = (state.join && state.join.kaggle) || localStorage.getItem("teamdash-kaggle") || "";
+  if (kaggle) {
+    const mine = members.find((m) => String(m.kaggle || "").toLowerCase() === String(kaggle).toLowerCase());
+    if (mine) return mine;
   }
   return null;
 }
-
-// ---- provenance ----
-const PROV_FRESH_MIN = 20; // spec 8.7: STALE when nothing has moved for 20 minutes or more
-const PROV_FRESH_H = 12; // a Kaggle panel reading is a daily snapshot: same-day reads are fresh, yesterday's are not
-
-function provState(readLabel, ageValue, unit) {
-  if (!has(readLabel)) return "unknown";
-  if (!isNum(ageValue)) return "unknown";
-  const limit = unit === "h" ? PROV_FRESH_H : PROV_FRESH_MIN;
-  return ageValue >= limit ? "stale" : "fresh";
+function quotaRing(m, prominent) {
+  const quota = (state.board && state.board.quota) || {};
+  const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
+  const measured = isNum(m.usedH);
+  const pct = measured ? Math.min(100, Math.max(0, isNum(m.usedPct) ? m.usedPct : total > 0 ? m.usedH / total * 100 : 0)) : 0;
+  const level = isNum(m.level) ? m.level : pct / 100;
+  const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const dash = circumference * pct / 100;
+  const ringClass = !measured ? "quota-ring unknown" : level >= 0.9 ? "quota-ring bad" : level >= 0.7 ? "quota-ring warn" : "quota-ring";
+  const sizeClass = prominent === "compact" ? " compact" : prominent ? " prominent" : "";
+  const center = measured && isNum(hoursLeft) ? fmtNum(hoursLeft) : t("unknown");
+  const label = measured ? t("hours") + " " + t("left") : t("notCounted");
+  return `<div class="${ringClass}${sizeClass}" role="img" aria-label="${esc(t("gpuQuota"))}: ${esc(center)} ${esc(label)}">
+    <svg viewBox="0 0 128 128" aria-hidden="true">
+      <circle class="quota-ring-track" cx="64" cy="64" r="${radius}"></circle>
+      <circle class="quota-ring-value" cx="64" cy="64" r="${radius}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}"></circle>
+    </svg>
+    <div class="quota-ring-center"><strong class="num">${esc(center)}</strong><span>${esc(label)}</span></div>
+  </div>`;
 }
-
-function provBadgeHtml(id, provValue, detailHtml) {
-  const label = provValue === "fresh" ? t("provFresh") : provValue === "stale" ? t("provStale") : t("unknown");
-  return '<button type="button" class="prov-badge prov-' + provValue + '" data-act="prov-toggle" data-prov="' + esc(id) + '" aria-expanded="false" title="' + esc(t("provTap")) + '">' + esc(label) + "</button>" +
-    '<div class="prov-detail" data-prov-detail="' + esc(id) + '" hidden>' + detailHtml + "</div>";
+function quotaCard(m, prominent) {
+  const quota = state.board.quota || {};
+  const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
+  const reset = quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown");
+  const readAt = m.panel ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : fmtLocal(quota.panelReadAt, quota.panelReadAtLocal);
+  const running = m.running ? `${esc(m.running.title || m.running.runId)} · ${esc(t("step"))} ${isNum(m.running.step) ? fmtNum(m.running.step, 0) : esc(t("noStep"))}` : esc(t("free"));
+  const measured = isNum(m.usedH);
+  const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
+  return `<div class="card quota-card${prominent ? " quota-prominent" : ""}">
+    <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : "done"}">${esc(m.running ? t("busy") : t("free"))}</span></div>
+    <div class="quota-layout">
+      ${quotaRing(m, prominent)}
+      <div class="quota-stats">
+        <div class="kv quota-kv">
+          <div class="card"><div class="k">${esc(t("used"))}</div><div class="v num">${measured ? fmtNum(m.usedH) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+          <div class="card"><div class="k">${esc(t("left"))}</div><div class="v num">${measured && isNum(hoursLeft) ? fmtNum(hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+          <div class="card"><div class="k">${esc(t("total"))}</div><div class="v num">${fmtNum(total, 0)} ${esc(t("hours"))}</div></div>
+          <div class="card"><div class="k">${esc(t("reset"))}</div><div class="v">${esc(reset)}</div></div>
+        </div>
+        <div class="meta"><span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
+        <div class="meta"><span>${esc(t("runningNow"))}: ${running}</span>
+        ${isNum(m.billedH) ? `<span>${esc(t("billed"))}: ${fmtNum(m.billedH)} ${esc(t("hours"))}</span>` : ""}
+        ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}</div>
+      </div>
+    </div>
+    ${prominent ? "" : `<button type="button" class="small ghost" data-action="account-filter" data-account="${esc(m.kaggle || "")}">${esc(t("account"))}</button>`}
+  </div>`;
 }
-
 function freshnessHtml() {
   const board = state.board;
-  const supervisor = (board && board.supervisor) || {};
-  const runs = (board && board.runs) || [];
-  let newest = null;
-  runs.forEach((r) => {
-    if (isNum(r.heartbeatAgeMin) && (newest === null || r.heartbeatAgeMin < newest)) newest = r.heartbeatAgeMin;
+  const runs = board.runs || [];
+  const ages = runs.map((r) => liveAgeMin(r.heartbeatAt || r.updatedAt, r.heartbeatAgeMin, board.at)).filter(isNum);
+  const newestAge = ages.length ? Math.min.apply(null, ages) : null;
+  const stale = newestAge != null && newestAge >= 20;
+  const sup = board.supervisor || {};
+  let html = "";
+  if (stale) html += bannerHtml("", t("stale") + " · " + t("lastMoved") + " " + ageText(newestAge));
+  html += `<div class="meta"><span>${esc(t("readAt"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span>
+  <span>${esc(t("supervisorSeen"))}: ${esc(fmtLocal(sup.lastTickAt, sup.lastTickLocal))} (${ageText(liveAgeMin(sup.lastTickAt, sup.lastTickAgeMin, board.at))})</span></div>`;
+  const visibleQuota = state.isOwner === true ? quotaMembers() : [ownQuotaMember()].filter(Boolean);
+  const warned = visibleQuota.filter((m) => isNum(m.level) && m.level >= 0.7);
+  warned.forEach((m) => {
+    html += bannerHtml(m.level >= 0.9 ? "bad" : "", t("quotaWarning") + ": " + (m.kaggle || "") + " " + fmtNum(m.usedPct, 1) + "% " + t("used") + ", " + fmtNum(m.hoursLeft) + " " + t("hours") + " " + t("left"));
   });
-  const tick = supervisor.lastTickAgeMin;
-  const readLabel = board && board.at ? stamp(board.at) : "";
-  const prov = provState(readLabel, newest, "min");
-  const detail = esc(t("source")) + ": " + esc(t("provBoard")) + " · " + esc(t("readAt")) + ": " + (readLabel || esc(t("notRecorded"))) +
-    " · " + esc(t("dataAge")) + ": " + ageText(newest) +
-    " · " + esc(t("provTick")) + ": " + ageText(tick);
-  return '<section class="freshness card">' +
-    '<div class="fresh-row">' +
-    '<span class="fresh-label">' + esc(t("supervisorSeen")) + "</span>" +
-    '<span class="fresh-value">' + (supervisor.lastTickLocal ? L(supervisor.lastTickLocal) : stamp(supervisor.lastTickAt)) + "</span>" +
-    '<span class="muted">' + ageText(tick) + "</span>" +
-    provBadgeHtml("board", prov, detail) +
-    "</div>" +
-    '<div class="fresh-row">' +
-    '<span class="fresh-label">' + esc(t("dataAge")) + "</span>" +
-    '<span class="fresh-value">' + ageText(newest) + "</span>" +
-    "</div>" +
-    (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + boardReadLabel() + "</div>" : "") +
-    "</section>";
-}
-
-function smokeMember(runId) {
-  const runs = (state.board && state.board.runs) || [];
-  for (let i = 0; i < runs.length; i += 1) {
-    if (runs[i].runId === runId) return runs[i].member || "";
+  if (state.boardError) {
+    html += bannerHtml("bad", state.boardError + (state.boardReadAt ? " " + t("lastGood") + " " + fmtTime(state.boardReadAt.toISOString()) : ""));
   }
-  return "";
+  return html;
 }
-
-function quotaWarnMembers() {
-  const warnAt = (state.board && state.board.quota && state.board.quota.warnAt) || [];
-  const levels = warnAt.filter(isNum);
-  const floor = levels.length ? Math.min.apply(null, levels) : null;
-  return quotaMembers().filter((m) => isNum(m.level) && (floor === null ? m.level >= 0.7 : m.level >= floor));
-}
-
-function needsYouStripHtml() {
-  if (!state.board) return "";
-  const items = [];
-  ((state.board && state.board.runs) || []).forEach((r) => {
-    if (r.chip === "stalled" || r.phase === "failed" || (r.phase === "paused" && r.planIncomplete)) {
-      items.push({ html: esc(r.title || r.runId) + " · " + L(r.runId), runId: r.runId, why: r.phaseWhy || t("needsYouWhy") });
-    }
-  });
-  quotaWarnMembers().forEach((m) => {
-    items.push({ html: esc(t("quotaWarn")) + " · " + L(m.kaggle) + " " + pct(m.usedPct, 1), runId: "", why: m.usedFrom || "" });
-  });
-  const queue = (state.board && state.board.queue) || {};
-  (queue.entries || []).forEach((e) => {
-    if (e.state !== "waiting") {
-      items.push({ html: esc(e.title || e.runId) + " · " + L(e.runId), runId: e.runId, why: e.waitingWhy || (t("gateAtAdd") + ": " + ((e.gateAtAdd && e.gateAtAdd.state) || t("unknown"))) });
-    }
-  });
-  const smoke = (state.board && state.board.smoke) || {};
-  if (smoke.ready && (smoke.state === "failed" || smoke.state === "stalled")) {
-    items.push({ html: esc(t("smokeRun")) + " · " + L(smoke.title || smoke.runId || ""), runId: smoke.runId || "", why: smoke.phaseWhy || "" });
-  }
-  (state.members || []).filter((m) => !m.approved || m.pending).forEach((m) => {
-    items.push({ html: esc(t("joiners")) + " · " + L(m.kaggle || m.email || ""), runId: "", why: m.pendingWhy || "" });
-  });
-  if (!items.length) return "";
-  return '<section class="card needs-card"><div class="row-between"><h2>' + esc(t("opsNeedsYou")) + '</h2>' +
-    '<span class="small muted">' + num(items.length, 0) + "</span></div>" +
-    items.map((item) => '<div class="needs-row"><span>' + item.html + '</span><span class="small why">' + esc(item.why) + "</span>" +
-      (item.runId ? '<button type="button" class="btn btn-quiet btn-small" data-act="open-run" data-run="' + esc(item.runId) + '">' + esc(t("openRun")) + "</button>" : "") +
-      "</div>").join("") + "</section>";
-}
-
-function quotaWarningsHtml() {
-  const warned = quotaMembers().filter((m) => isNum(m.level) && m.level >= 0.7);
-  if (!warned.length) return "";
-  return '<div class="banner banner-warn">' + esc(t("quotaWarn")) + ": " +
-    warned.map((m) => L(m.kaggle) + " " + pct(isNum(m.usedPct) ? m.usedPct : null, 1)).join(" · ") + "</div>";
-}
-
-function accountCardsHtml() {
-  const members = quotaMembers();
-  const cards = members.map(quotaCard).join("");
-  const filter = state.accountFilter
-    ? '<div class="small">' + esc(t("filterBy")) + ": " + L(state.accountFilter) +
-      ' <button type="button" class="btn btn-quiet btn-small" data-act="clear-account">' + esc(t("showEveryAccount")) + "</button></div>"
-    : "";
-  const joiners = state.isOwner ? joinersHtml() : "";
-  return '<section class="card"><div class="row-between"><h2>' + esc(t("accounts")) + "</h2>" +
-    '<span class="small muted">' + esc(t("quota")) + (state.board && state.board.quota && isNum(state.board.quota.limitH) ? " · " + num(state.board.quota.limitH, 0) + " " + esc(t("h")) : "") + "</span></div>" +
-    filter + '<div class="card-grid">' + cards + "</div>" + joiners + "</section>";
-}
-
-function joinersHtml() {
-  const rows = (state.members || []).filter((m) => !m.approved || m.pending);
-  if (!rows.length) return '<div class="sub-block"><h3>' + esc(t("joiners")) + '</h3><div class="small muted">' + esc(t("noJoiners")) + "</div></div>";
-  return '<div class="sub-block"><h3>' + esc(t("joiners")) + "</h3>" + rows.map((m) => {
-    const busy = state.memberBusy && state.memberBusy.indexOf(m.email) === 0;
-    return '<div class="joiner-row">' +
-      '<div><div class="mono">' + L(m.email) + "</div>" +
-      '<div class="small">' + esc(t("kaggleUser")) + ": " + L(m.kaggle || "—") + "</div>" +
-      '<div class="small muted why">' + probeSentence(m) + "</div></div>" +
-      '<div class="joiner-actions">' +
-      '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>" +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("decline")) + "</button>" +
-      "</div></div>";
-  }).join("") + "</div>";
-}
-
-function probeSentence(m) {
-  const probe = m.probe || null;
-  if (probe && probe.state === "ok") return t("probeOkSentence") + " " + (probe.at ? L(probe.at) : t("notRecorded"));
-  if (probe && probe.state === "running") return t("probeRunning");
-  if (probe && probe.state === "failed") return t("probeFailed") + (probe.note ? ": " + probe.note : "");
-  if (m.hasKey === false) return t("keyNotSaved");
-  return t("notRecorded");
-}
-
-function chipOf(run) {
-  const chip = run.chip || "waiting";
-  const label = run.phaseLabel || run.phase || chip;
-  return '<span class="chip chip-' + esc(chip) + '">' + esc(label) + "</span>";
-}
-
-function stepText(run) {
-  if (isNum(run.step) && isNum(run.targetSteps)) {
-    return L(run.step.toLocaleString("en-US") + " / " + run.targetSteps.toLocaleString("en-US"));
-  }
-  const step = isNum(run.step) ? num(run.step, 0) : esc(t("noStep"));
-  const budget = isNum(run.targetSteps) ? num(run.targetSteps, 0) : esc(t("planUnknown"));
-  return step + " · " + budget;
-}
-
-function bestText(run) {
-  return has(run.best) ? L(run.best) : '<span class="muted">' + esc(t("noResult")) + "</span>";
-}
-
 function filteredRuns() {
-  const runs = (state.board && state.board.runs) || [];
-  const needle = state.search.trim().toLowerCase();
-  return runs.filter((run) => {
-    if (state.chip !== "all" && (run.chip || "") !== state.chip) return false;
-    if (state.accountFilter) {
-      const label = run.memberLabel || run.member || "unassigned";
-      if (label !== state.accountFilter) return false;
-    }
-    if (needle) {
-      const hay = ((run.title || "") + " " + (run.runId || "") + " " + (run.memberLabel || "")).toLowerCase();
-      if (hay.indexOf(needle) < 0) return false;
-    }
-    return true;
-  }).sort((a, b) => {
-    if (state.sort === "best") {
-      const av = isNum(a.bestNum) ? a.bestNum : null;
-      const bv = isNum(b.bestNum) ? b.bestNum : null;
-      if (av === null && bv === null) return 0;
-      if (av === null) return 1;
-      if (bv === null) return -1;
-      return bv - av;
-    }
-    if (state.sort === "name") {
-      return String(a.title || a.runId || "").localeCompare(String(b.title || b.runId || ""));
-    }
-    const at = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-    const bt = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-    return bt - at;
+  let runs = (state.board && state.board.runs) || [];
+  if (state.chip !== "all") runs = runs.filter((r) => chipWord(r) === state.chip);
+  if (state.accountFilter) runs = runs.filter((r) => (r.memberLabel || r.member || "unassigned") === state.accountFilter);
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    runs = runs.filter((r) => ((r.title || "") + " " + r.runId + " " + (r.memberLabel || "")).toLowerCase().includes(q));
+  }
+  const sorted = runs.slice();
+  if (state.sort === "best") sorted.sort((a, b) => (isNum(b.bestNum) ? b.bestNum : -1) - (isNum(a.bestNum) ? a.bestNum : -1));
+  else if (state.sort === "name") sorted.sort((a, b) => String(a.title || a.runId).localeCompare(String(b.title || b.runId)));
+  else sorted.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  return sorted;
+}
+function runRow(run) {
+  const step = isNum(run.step) ? fmtNum(run.step, 0) : t("noStep");
+  const target = isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : t("planUnknown");
+  const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, Math.max(0, run.step / run.targetSteps * 100)) : null;
+  return `<button type="button" class="runrow" data-action="open-run" data-run="${esc(run.runId)}">
+    <span class="run-main"><span class="title">${esc(run.title || run.runId)}</span> <span class="muted small">${esc(run.runId)}</span>
+    <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))} ${esc(step)} / ${esc(target)}</span>
+    <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span><span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))} (${ageText(liveAgeMin(run.heartbeatAt || run.updatedAt, run.heartbeatAgeMin, state.board && state.board.at))})</span>${run.phaseWhy ? whyChip(run.phaseWhy) : ""}</span>
+    ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}</span>
+    <span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
+  </button>`;
+}
+function sparklineCoords(points) {
+  const pts = (points || []).filter((p) => Array.isArray(p) && isNum(p[1])).map((p) => {
+    const raw = p[0];
+    const time = isNum(raw) ? raw : new Date(raw).getTime();
+    return { time: Number.isFinite(time) ? time : null, value: p[1] };
   });
+  if (pts.length < 2) return "";
+  const timed = pts.every((p) => p.time != null);
+  if (timed) pts.sort((a, b) => a.time - b.time);
+  const max = Math.max.apply(null, pts.map((p) => p.value));
+  const min = Math.min.apply(null, pts.map((p) => p.value));
+  const range = max - min || 1;
+  const t0 = timed ? pts[0].time : 0;
+  const t1 = timed ? pts[pts.length - 1].time : pts.length - 1;
+  const span = t1 - t0 || 1;
+  return pts.map((p, i) => (((timed ? p.time - t0 : i) / span) * 100).toFixed(1) + "," + (88 - (p.value - min) / range * 76).toFixed(1)).join(" ");
 }
-
-function specsWithoutRecords() {
-  const runs = (state.board && state.board.runs) || [];
-  const have = {};
-  runs.forEach((r) => { have[r.runId] = true; });
-  return specList().filter((spec) => !have[spec.runId]);
-}
-
-function chipCounts() {
-  const runs = (state.board && state.board.runs) || [];
-  const counts = { all: runs.length };
-  ["running", "waiting", "paused", "done", "stalled"].forEach((k) => { counts[k] = 0; });
-  runs.forEach((r) => {
-    const chip = r.chip || "waiting";
-    counts[chip] = (counts[chip] || 0) + 1;
-  });
-  return counts;
-}
-
-function runsToolbarHtml() {
-  const counts = chipCounts();
-  const chips = ["all", "running", "waiting", "paused", "done", "stalled"].map((key) =>
-    '<button type="button" class="chip chip-btn chip-' + esc(key) + (state.chip === key ? " is-active" : "") + '" data-act="chip" data-chip="' + esc(key) + '">' +
-    esc(t(key)) + " " + num(counts[key] || 0, 0) + "</button>").join("");
-  const smokeRun = state.board && state.board.smoke && state.board.smoke.ready ? state.board.smoke : null;
-  const smokeWho = smokeRun ? smokeMember(smokeRun.runId) : "";
-  const smoke = smokeRun
-    ? '<button type="button" class="btn btn-quiet btn-small' + (state.smokeArmed ? " is-armed" : "") + '" data-act="smoke"' + (state.smokeBusy ? " disabled" : "") + ">" + esc(state.smokeBusy ? t("starting") : (state.smokeArmed ? t("tapAgainSmoke") : t("smokeRun"))) + "</button>" +
-      (state.smokeArmed ? '<div class="small why">' + esc(t("smokeWillRun")) + " " + L(smokeRun.runId) + (smokeWho ? " · " + L(smokeWho) : "") + "</div>" : "")
-    : "";
-  const recordLine = '<div class="small muted">' + num((state.board && state.board.runs ? state.board.runs.length : 0), 0) + " " + esc(t("runsWithRecords")) +
-    " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + (rawSpecCount() !== specList().length ? " (" + num(rawSpecCount(), 0) + " " + esc(t("includingDuplicates")) + ")" : "") + " · " + esc(t("readAt")) + ": " + boardReadLabel() + "</div>";
-  return recordLine + '<div class="toolbar">' +
-    '<input class="input" type="search" data-field="search" data-focus="search" placeholder="' + esc(t("searchRuns")) + '" value="' + esc(state.search) + '" aria-label="' + esc(t("searchRuns")) + '">' +
-    '<div class="chips">' + chips + "</div>" +
-    '<label class="select-label">' + esc(t("sortNewest")) +
-    '<select class="input" data-field="sort" data-focus="sort" aria-label="' + esc(t("sortNewest")) + '">' +
-    ["newest", "best", "name"].map((s) => '<option value="' + s + '"' + (state.sort === s ? " selected" : "") + ">" + esc(t("sort" + s.charAt(0).toUpperCase() + s.slice(1))) + "</option>").join("") +
-    "</select></label>" + smoke + "</div>";
-}
-
-function runRowHtml(run) {
-  const open = state.openRunId === run.runId;
-  const account = run.memberLabel || run.member || "unassigned";
-  return '<div class="run-row' + (open ? " is-open" : "") + '">' +
-    '<button type="button" class="run-head" data-act="open-run" data-run="' + esc(run.runId) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
-    '<span class="run-title">' + esc(run.title || run.runId) + '<span class="run-id">' + L(run.runId) + "</span></span>" +
-    chipOf(run) +
-    '<span class="run-account">' + L(account) + "</span>" +
-    '<span class="run-step">' + stepText(run) + "</span>" +
-    '<span class="run-best">' + bestText(run) + "</span>" +
-    '<span class="run-age muted">' + ageText(run.heartbeatAgeMin) + "</span>" +
-    "</button>" +
-    (open ? runDetailHtml(run) : "") +
-    "</div>";
-}
-
 function sparkline(points) {
-  const pts = (points || []).filter((p) => p && p[0] && isNum(p[1]));
-  if (!pts.length) return '<div class="small muted">' + esc(t("chartEmpty")) + "</div>";
-  const times = pts.map((p) => Date.parse(p[0])).filter((t) => !Number.isNaN(t));
-  let maxStep = 0;
-  pts.forEach((p) => { if (p[1] > maxStep) maxStep = p[1]; });
-  if (!maxStep) maxStep = 1;
-  const t0 = times.length ? Math.min.apply(null, times) : 0;
-  const t1 = times.length ? Math.max.apply(null, times) : 0;
-  const span = t1 > t0 ? t1 - t0 : 1;
-  const coords = pts.map((p) => {
-    const t = Date.parse(p[0]);
-    const x = times.length && !Number.isNaN(t) ? ((t - t0) / span) * 100 : 0;
-    const y = 40 - (p[1] / maxStep) * 38;
-    return x.toFixed(2) + "," + y.toFixed(2);
-  }).join(" ");
-  const from = times.length ? stamp(new Date(t0).toISOString()) : "";
-  const to = times.length ? stamp(new Date(t1).toISOString()) : "";
-  return '<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="' + esc(t("chart")) + '">' +
-    '<polyline class="spark-line" points="' + coords + '" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke"></polyline></svg>' +
-    '<div class="spark-axis small muted"><span>' + from + "</span><span>" + esc(t("chartPeak")) + " " + num(maxStep, 0) + "</span><span>" + to + "</span></div>";
+  const coords = sparklineCoords(points);
+  if (!coords) return "";
+  return `<svg class="spark" viewBox="0 0 100 92" preserveAspectRatio="none" role="img"><polyline points="${coords}" fill="none" stroke="#34d399" stroke-width="1.6"/></svg>`;
 }
-
-function historyTable(run) {
-  const rows = run.history || [];
-  if (!rows.length) return "";
-  const head = '<tr><th>' + esc(t("epoch")) + "</th><th>" + esc(t("step")) + "</th><th>" + esc(t("trainLoss")) + "</th><th>" + esc(t("valLoss")) + "</th><th>" + esc(t("top1")) + "</th><th>" + esc(t("top5")) + "</th><th>" + esc(t("started")) + "</th></tr>";
-  const body = rows.map((h) => "<tr>" +
-    "<td>" + num(h.epoch, 0) + "</td>" +
-    "<td>" + (isNum(h.step) ? num(h.step, 0) : '<span class="muted">' + esc(t("missing")) + "</span>") + "</td>" +
-    "<td>" + (isNum(h.train_loss) ? num(h.train_loss, 4) : '<span class="muted">' + esc(t("missing")) + "</span>") + "</td>" +
-    "<td>" + (isNum(h.val_loss) ? num(h.val_loss, 4) : '<span class="muted">' + esc(t("missing")) + "</span>") + "</td>" +
-    "<td>" + (isNum(h.top1) ? pct(h.top1 * 100, 2) : '<span class="muted">' + esc(t("missing")) + "</span>") + "</td>" +
-    "<td>" + (isNum(h.top5) ? pct(h.top5 * 100, 2) : '<span class="muted">' + esc(t("missing")) + "</span>") + "</td>" +
-    "<td>" + (h.at ? stamp(h.at) : '<span class="muted">' + esc(t("missing")) + "</span>") + "</td></tr>").join("");
-  return '<div class="sub-block"><h3>' + esc(t("history")) + '</h3><div class="table-scroll"><table class="table">' + head + body + "</table></div></div>";
+function stopHtml(run) {
+  if (state.isOwner !== true) return "";
+  const supported = !!(state.board && state.board.capabilities && state.board.capabilities.stop === true);
+  if (!supported) return `<button type="button" class="danger" disabled title="${esc(t("stopUnavailable"))}">${esc(t("stop"))}</button><span class="chip">${esc(t("stopUnavailable"))}</span>`;
+  return `<button type="button" class="danger" data-action="stop-run" data-run="${esc(run.runId)}" ${state.stopBusy ? "disabled" : ""}>${esc(state.stopBusy ? t("stopping") : state.stopArmed === run.runId ? t("tapAgainStop") + " " + run.runId : t("stop"))}</button>`;
 }
-
-function sessionsTable(run) {
-  const rows = run.sessions || [];
-  if (!rows.length) return "";
-  const head = '<tr><th>' + esc(t("session")) + "</th><th>" + esc(t("state")) + "</th><th>" + esc(t("step")) + "</th><th>" + esc(t("account")) + "</th><th>" + esc(t("started")) + "</th><th>" + esc(t("minutes")) + "</th><th>" + esc(t("resumed")) + "</th></tr>";
-  const body = rows.map((s) => "<tr>" +
-    "<td>" + L(s.session || "—") + "</td>" +
-    "<td>" + esc(s.state || t("unknown")) + "</td>" +
-    "<td>" + (isNum(s.step) ? num(s.step, 0) : '<span class="muted">' + esc(t("noStep")) + "</span>") + "</td>" +
-    "<td>" + L(s.memberLabel || s.member || "unassigned") + "</td>" +
-    "<td>" + (s.at ? stamp(s.at) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
-    "<td>" + (isNum(s.minutes) ? num(s.minutes, 0) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
-    "<td>" + esc(s.resumed ? t("yes") : t("no")) + "</td></tr>").join("");
-  return '<div class="sub-block"><h3>' + esc(t("sessions")) + '</h3><div class="table-scroll"><table class="table">' + head + body + "</table></div></div>";
-}
-
 function runDetailHtml(run) {
-  const detail = state.runDetail && state.runDetail.runId === run.runId ? state.runDetail : null;
-  if (state.runLoading) return '<div class="run-detail"><div class="small muted">' + esc(t("loadingRun")) + "</div></div>";
-  if (state.runDetailError) {
-    return '<div class="run-detail"><div class="banner banner-bad">' + esc(t("runFailed")) + ": " + esc(errText(state.runDetailError)) +
-      ' <button type="button" class="btn btn-quiet btn-small" data-act="open-run" data-run="' + esc(run.runId) + '">' + esc(t("retry")) + "</button></div></div>";
-  }
-  const full = detail || run;
-  return '<div class="run-detail">' +
-    '<div class="small muted why">' + esc(full.phaseWhy || "") + "</div>" +
-    '<div class="small muted">' + esc(t("readAt")) + ": " + boardReadLabel() + "</div>" +
-    '<div class="meta-grid">' +
-    '<div><span class="meta-label">' + esc(t("targetSteps")) + "</span>" + (isNum(full.targetSteps) ? num(full.targetSteps, 0) : '<span class="muted">' + esc(t("planUnknown")) + "</span>") + "</div>" +
-    '<div><span class="meta-label">' + esc(t("epochs")) + "</span>" + (isNum(full.epochs) ? num(full.epochs, 0) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</div>" +
-    '<div><span class="meta-label">' + esc(t("stepsLost")) + "</span>" + (isNum(full.stepsLost) ? num(full.stepsLost, 0) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</div>" +
-    '<div><span class="meta-label">' + esc(t("exitCode")) + "</span>" + (isNum(full.exitCode) ? num(full.exitCode, 0) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</div>" +
-    '<div><span class="meta-label">' + esc(t("lastMoved")) + "</span>" + (full.lastMovedLocal ? L(full.lastMovedLocal) : stamp(full.updatedAt)) + "</div>" +
-    '<div><span class="meta-label">' + esc(t("dispatchedAt")) + "</span>" + stamp(full.dispatchedAt) + "</div>" +
-    '<div><span class="meta-label">' + esc(t("bestStep")) + "</span>" + (full.bestStep ? (esc(t("step")) + " " + num(full.bestStep.step, 0) + " · " + esc(t("epoch")) + " " + num(full.bestStep.epoch, 0)) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</div>" +
-    "</div>" +
-    '<div class="sub-block"><h3>' + esc(t("chart")) + "</h3>" + sparkline(full.points) + "</div>" +
-    sessionsTable(full) + historyTable(full) +
-    '<div class="row-actions"><button type="button" class="btn btn-small" data-act="start-for" data-run="' + esc(run.runId) + '">' + esc(t("startPanelTitle")) + "</button></div>" +
-    "</div>";
+  if (!run) return "";
+  if (state.openRunId && run.runId !== state.openRunId) return `<section class="card" id="run-detail">${bannerHtml("info", t("loading"))}</section>`;
+  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(s.memberLabel || s.member))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
+  const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? fmtNum(h.top1 * 100, 2) + "%" : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? fmtNum(h.top5 * 100, 2) + "%" : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
+  return `<section class="card" id="run-detail">
+    <div class="row"><h2 class="grow" style="margin:0">${esc(run.title || run.runId)}</h2><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
+    <div class="kv">
+      <div class="card"><div class="k">${esc(t("step"))}</div><div class="v num">${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))}</div></div>
+      <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</div></div>
+      <div class="card"><div class="k">${esc(t("best"))}</div><div class="v">${esc(run.best || t("noResult"))}</div></div>
+      <div class="card"><div class="k">${esc(t("account"))}</div><div class="v">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
+      <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
+      <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
+    </div>
+    ${run.phaseWhy ? `<div class="meta">${whyChip(run.phaseWhy)}</div>` : ""}
+    ${sparkline(run.points)}
+    ${state.runLoading ? bannerHtml("info", t("loading")) : ""}
+    ${bannerHtml("bad", state.runDetailError)}
+    ${sessions ? `<h3>${esc(t("sessions"))}</h3><div class="tablewrap"><table><thead><tr><th>${esc(t("session"))}</th><th>${esc(t("account"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("resumed"))}</th><th>${esc(t("started"))}</th><th>${esc(t("minutes"))}</th></tr></thead><tbody>${sessions}</tbody></table></div>` : ""}
+    ${history ? `<h3>${esc(t("history"))}</h3><div class="tablewrap"><table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th>${esc(t("top1"))}</th><th>${esc(t("top5"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table></div>` : ""}
+    ${state.isOwner === true ? `<div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
+    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button>${stopHtml(run)}</div>` : ""}
+  </section>`;
 }
-
-// ---- start ----
-
-function specList() {
-  const specs = (state.board && state.board.specs) || [];
-  const seen = {};
-  return specs.filter((spec) => {
-    if (!spec || !spec.runId) return false;
-    if (seen[spec.runId]) return false;
-    seen[spec.runId] = true;
-    return true;
-  });
-}
-
-function rawSpecCount() {
-  return ((state.board && state.board.specs) || []).length;
-}
-
-function startHtml() {
-  const specs = specList();
+function boardHtml() {
   if (!state.board) {
-    return '<section class="card"><h2>' + esc(t("startPanelTitle")) + '</h2><div class="small muted">' + esc(t("readingBoard")) + "</div></section>";
+    return `<h1>${esc(t("board"))}</h1>${bannerHtml("info", state.boardLoading ? t("readingBoard") : "")}${bannerHtml("bad", state.boardError)}<button type="button" data-action="refresh">${esc(t("retry"))}</button>`;
   }
-  if (!specs.length) {
-    return '<section class="card"><h2>' + esc(t("startPanelTitle")) + '</h2><div class="small muted">' + esc(t("noSpecs")) + "</div></section>";
-  }
-  const chosen = state.startRunId || specs[0].runId;
-  const options = specs.map((s) => '<option value="' + esc(s.runId) + '"' + (s.runId === chosen ? " selected" : "") + ">" + esc(s.title || s.runId) + " · " + L(s.runId) + "</option>").join("");
-  return '<section class="card"><h2>' + esc(t("startPanelTitle")) + "</h2>" +
-    '<label class="field-label">' + esc(t("runSpec")) +
-    '<select class="input" data-field="startRun" data-focus="startRun" aria-label="' + esc(t("runSpec")) + '">' + options + "</select></label>" +
-    '<div class="row-actions"><button type="button" class="btn" data-act="load-pick"' + (state.pickLoading ? " disabled" : "") + ">" + esc(state.pickLoading ? t("readingGate") : t("checkGate")) + "</button></div>" +
-    gateHtml() + candidatesHtml() + startActionsHtml() + "</section>";
-}
-
-function gateHtml() {
-  if (state.pickError) {
-    return '<div class="banner banner-bad">' + esc(t("gateFailed")) + ": " + esc(errText(state.pickError)) +
-      ' <button type="button" class="btn btn-quiet btn-small" data-act="load-pick">' + esc(t("retry")) + "</button></div>";
-  }
-  if (!state.pick) return '<div class="small muted">' + esc(t("gateNotRead")) + "</div>";
-  const gate = state.pick.gate || {};
-  const smoke = gate.smoke || null;
-  return '<div class="gate-block">' +
-    '<div class="row-between"><h3>' + esc(t("gate")) + '</h3><span class="chip chip-' + esc(gate.state || "waiting") + '">' + esc(gate.state || t("unknown")) + "</span></div>" +
-    '<div class="why">' + esc(gate.why || "") + "</div>" +
-    (smoke ? '<div class="small muted">' + esc(t("run")) + ": " + L(smoke.runId) + " · " + esc(smoke.phaseLabel || smoke.phase || "") +
-      " · " + esc(t("step")) + " " + num(smoke.step, 0) + " / " + num(smoke.needStep, 0) + "</div>" : "") +
-    "</div>";
-}
-
-function candidateNumbers(c) {
-  const n = c.numbers || {};
-  const parts = [];
-  if (isNum(n.usedH)) parts.push(esc(t("used")) + " " + num(n.usedH, 2) + " " + esc(t("h")));
-  if (isNum(n.hoursLeft)) parts.push(esc(t("left")) + " " + num(n.hoursLeft, 2) + " " + esc(t("h")));
-  if (n.usedFrom) parts.push(esc(n.usedFrom));
-  if (n.panelReadAtLocal) parts.push(L(n.panelReadAtLocal));
-  if (isNum(n.stepsPerMin)) parts.push(num(n.stepsPerMin, 1) + " " + esc(t("step")) + "/" + esc(t("min")));
-  if (n.running) parts.push(esc(t("busy")));
-  return parts.length ? '<div class="small muted">' + parts.join(" · ") + "</div>" : "";
-}
-
-function candidatesHtml() {
-  if (!state.pick) return "";
-  const pick = state.pick.pick || {};
-  const candidates = pick.candidates || [];
-  const needH = isNum(pick.needH) ? num(pick.needH, 2) + " " + esc(t("h")) : esc(t("unknown"));
-  const header = '<div class="pick-head"><div><span class="meta-label">' + esc(t("needHours")) + "</span>" + needH + "</div>" +
-    '<div><span class="meta-label">' + esc(t("recommended")) + "</span>" + (pick.recommended ? L(pick.recommended.label || pick.recommended.kaggle) : '<span class="muted">' + esc(t("noRecommendation")) + "</span>") + "</div>" +
-    (pick.note ? '<div class="small muted why">' + esc(pick.note) + "</div>" : "") + "</div>";
-  if (!candidates.length) return header + '<div class="small muted">' + esc(t("noRecommendation")) + "</div>";
-  const cards = candidates.map((c) => {
-    const selected = state.chosenAccount === c.kaggle;
-    const disabled = !c.eligible;
-    return '<label class="candidate' + (selected ? " is-selected" : "") + (disabled ? " is-disabled" : "") + '">' +
-      '<input type="radio" name="account" value="' + esc(c.kaggle) + '" data-act="choose-account" data-account="' + esc(c.kaggle) + '"' +
-      (selected ? " checked" : "") + (disabled ? " disabled" : "") + ">" +
-      '<span class="candidate-body"><span class="candidate-name">' + L(c.label || c.kaggle) + "</span>" +
-      (c.why && c.why.length ? '<span class="small why">' + c.why.map((w) => esc(w)).join(" ") + "</span>" : "") +
-      (c.blockers && c.blockers.length ? '<span class="small blocker">' + c.blockers.map((b) => esc(b)).join(" ") + "</span>" : "") +
-      candidateNumbers(c) + "</span></label>";
+  const runs = state.board.runs || [];
+  const chips = ["all", "running", "waiting", "paused", "done", "stalled", "failed"];
+  const chipHtml = chips.map((c) => {
+    const count = c === "all" ? runs.length : runs.filter((r) => chipWord(r) === c).length;
+    return `<button type="button" class="${state.chip === c ? "active" : ""}" data-action="chip" data-chip="${c}">${esc(c === "all" ? t("all") : statusText(c))} ${count}</button>`;
   }).join("");
-  return header + '<div class="candidates">' + cards + "</div>";
+  const list = filteredRuns();
+  const smoke = state.board.smoke || {};
+  const ownQuota = ownQuotaMember();
+  const quotaSection = state.isOwner === true
+    ? `<h2>${esc(t("accounts"))}</h2><div class="grid quota-grid">${quotaMembers().map((m) => quotaCard(m, false)).join("") || `<div class="card">${esc(t("unknown"))}</div>`}</div>`
+    : `<h2>${esc(t("myQuota"))}</h2>${ownQuota ? quotaCard(ownQuota, true) : `<div class="card">${esc(t("unknown"))}</div>`}`;
+  return `<h1>${esc(t("board"))}</h1>
+  ${freshnessHtml()}
+  ${quotaSection}
+  ${state.accountFilter ? `<div class="toolbar"><span>${esc(t("account"))}: ${esc(accountLabel(state.accountFilter))}</span><button type="button" class="small" data-action="clear-account">${esc(t("clearFilter"))}</button></div>` : ""}
+  <div class="toolbar">
+    <input class="search" type="search" id="run-search" placeholder="${esc(t("searchRuns"))}" value="${esc(state.search)}" aria-label="${esc(t("searchRuns"))}">
+    <div class="chips">${chipHtml}</div>
+    <select id="run-sort" aria-label="${esc(t("sortNewest"))}">
+      <option value="newest" ${state.sort === "newest" ? "selected" : ""}>${esc(t("sortNewest"))}</option>
+      <option value="best" ${state.sort === "best" ? "selected" : ""}>${esc(t("sortBest"))}</option>
+      <option value="name" ${state.sort === "name" ? "selected" : ""}>${esc(t("sortName"))}</option>
+    </select>
+    ${state.isOwner === true && smoke.ready && smoke.runId ? `<button type="button" data-action="run-smoke" data-run="${esc(smoke.runId)}" ${state.smokeBusy ? "disabled" : ""}>${esc(state.smokeBusy ? t("starting") : state.smokeArmed === smoke.runId ? t("tapAgainSmoke") + " " + smoke.runId : t("runSmoke"))}</button>` : ""}
+  </div>
+  ${runs.length === 0 ? `<div class="card">${esc(t("noRuns"))}</div>` : list.length === 0 ? `<div class="card">${esc(t("noMatch"))}</div>` : list.map(runRow).join("")}
+  ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}`;
 }
-
-function startActionsHtml() {
-  if (!state.pick) return "";
-  const gate = state.pick.gate || {};
-  const pick = state.pick.pick || {};
-  const eligible = (pick.candidates || []).filter((c) => c.eligible);
-  const overrideAllowed = gate.state !== "pass" && gate.state !== "self" && gate.state !== "fail";
-  const account = state.chosenAccount || (pick.recommended ? pick.recommended.kaggle : "");
-  const armedLabel = state.startArmed
-    ? t("tapAgainStart") + " " + L(state.startRunId) + " → " + L(account || "—")
-    : t("startOn") + " " + L(account || "—");
-  const disabled = !eligible.length || !account || state.startBusy;
-  return '<div class="start-actions">' +
-    (overrideAllowed ? '<label class="check"><input type="checkbox" data-field="override" data-focus="override"' + (state.override ? " checked" : "") + "> " + esc(t("startAnyway")) + "</label>" : "") +
-    (state.startResult ? '<div class="banner banner-ok">' + esc(t("startedOk")) + ": " + esc(t("kernel")) + " " + L(state.startResult.kernel || "—") +
-      " · " + esc(t("account")) + " " + L(state.startResult.member || "—") + (state.startResult.gateBypassed ? " · " + esc(t("gateBypassed")) : "") + "</div>" : "") +
-    (state.startError ? '<div class="banner banner-bad">' + esc(t("startFailed")) + ": " + esc(errText(state.startError)) + "</div>" : "") +
-    '<button type="button" class="btn btn-primary' + (state.startArmed ? " is-armed" : "") + '" data-act="start-run"' + (disabled ? " disabled" : "") + ">" +
-    (state.startBusy ? esc(t("starting")) : armedLabel) + "</button></div>";
+function specOptions(selected) {
+  const specs = dedupedSpecs();
+  return specs.map((s) => `<option value="${esc(s.runId)}" ${s.runId === selected ? "selected" : ""}>${esc(s.title || s.runId)} (${esc(s.runId)})</option>`).join("");
 }
-
+function startHtml() {
+  if (!state.board) return `<h1>${esc(t("start"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", state.boardError)}`;
+  const pick = state.pick && state.pick.runId === state.startRunId ? state.pick : null;
+  const gate = pick ? pick.gate : null;
+  const candidates = pick && pick.pick && Array.isArray(pick.pick.candidates)
+    ? Array.from(new Map(pick.pick.candidates.filter((c) => c && c.kaggle).map((c) => [String(c.kaggle).toLowerCase(), c])).values()) : [];
+  const recommended = pick && pick.pick ? pick.pick.recommended : null;
+  const gateBlocked = gate && gate.state !== "pass" && gate.state !== "self" && !state.override;
+  const startDisabled = !pick || !state.chosenAccount || gateBlocked || (gate && gate.state === "fail") || state.startBusy;
+  const candHtml = candidates.map((c) => {
+    const n = c.numbers || {};
+    const q = quotaFor(c.kaggle);
+    return `<label class="radio-card ${state.chosenAccount === c.kaggle ? "selected" : ""} ${c.eligible ? "" : "disabled"}">
+      <input type="radio" name="account" value="${esc(c.kaggle)}" ${state.chosenAccount === c.kaggle ? "checked" : ""} ${c.eligible ? "" : "disabled"}>
+      <strong>${esc(c.label || c.kaggle)}</strong>
+      ${recommended && recommended.kaggle === c.kaggle ? `<span class="chip done">${esc(t("recommended"))}</span>` : ""}
+      <span class="meta"><span>${isNum(n.hoursLeft) ? fmtNum(n.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("notCounted"))}</span>
+      <span>${isNum(n.usedH) ? fmtNum(n.usedH) + " " + esc(t("hours")) + " " + esc(t("used")) : esc(t("unknown"))}</span>
+      <span>${esc(n.running ? t("busy") : t("free"))}</span>
+      ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
+      <span>${esc(t("source"))}: ${esc(sourceText(n.usedFrom))}</span>
+      <span>${esc(t("readAt"))}: ${esc(fmtLocal(n.panelReadAt, n.panelReadAtLocal))}</span></span>
+      ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(state.lang === "ar" ? statusText(b) : b)}</span></span>`).join("")}
+    </label>`;
+  }).join("");
+  return `<h1>${esc(t("start"))}</h1>
+  <div class="field"><label for="start-run">${esc(t("pickRun"))}</label>
+  <select id="start-run">${specOptions(state.startRunId)}</select></div>
+  <button type="button" class="primary" data-action="load-pick" ${state.pickLoading ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
+  ${bannerHtml("bad", state.pickError)}
+  ${pick ? `<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2>
+  ${gate && gate.why ? `<div class="meta">${whyChip(gate.why)}</div>` : ""}
+  <div class="meta"><span>${esc(t("needHours"))}: ${pick.pick && isNum(pick.pick.needH) ? fmtNum(pick.pick.needH) + " " + esc(t("hours")) : esc(t("unknown"))}</span>
+  <span>${esc(t("checkedAt"))}: ${esc(fmtTime(pick.pick && pick.pick.at))}</span></div>
+  <h2>${esc(t("chooseAccount"))}</h2>
+  ${candidates.length ? candHtml : `<div class="card">${esc(t("noAccount"))}</div>`}
+  ${recommended ? "" : `<div class="banner">${esc(t("noAccount"))}</div>`}
+  ${gate && gate.state !== "pass" && gate.state !== "self" && gate.state !== "fail" ? `<label class="checkline"><input type="checkbox" id="override" ${state.override ? "checked" : ""}><span>${esc(t("startAnyway"))}</span></label>` : ""}
+  ${bannerHtml("ok", state.startResult)}
+  ${bannerHtml("bad", state.startError)}
+  <button type="button" class="primary" data-action="dispatch" ${startDisabled ? "disabled" : ""}>${esc(state.startBusy ? t("starting") : state.startArmed ? t("tapAgainStart") + " " + state.startRunId + " · " + state.chosenAccount : t("startOn") + " " + (state.chosenAccount || t("unknown")))}</button>` : ""}`;
+}
 async function loadPick() {
-  const runId = state.startRunId || (specList()[0] && specList()[0].runId);
-  if (!runId) return;
-  state.pickLoading = true;
-  state.pickError = "";
-  state.startResult = null;
-  state.startError = "";
-  state.startArmed = false;
-  render();
+  const requestedRunId = state.startRunId;
+  state.pickLoading = true; state.pickError = ""; disarmStart(); render();
   try {
-    const res = await callEndpoint({ action: "pick", runId: runId });
-    if (state.startRunId !== runId) { state.pickLoading = false; return; }
-    if (res && res.ok) {
-      state.pick = { gate: res.gate, pick: res.pick, runId: res.runId };
-      const pick = res.pick || {};
-      state.chosenAccount = pick.recommended ? pick.recommended.kaggle : "";
-    } else {
-      state.pick = null;
-      state.pickError = fail(res, null);
-    }
-  } catch (err) {
-    state.pickError = fail(null, err);
-  }
+    const res = await endpoint({ action: "pick", runId: requestedRunId }, 45000);
+    if (state.startRunId !== requestedRunId) { state.pickLoading = false; render(); return; }
+    if (res && res.ok && res.runId === requestedRunId) {
+      state.pick = res;
+      const rec = res.pick && res.pick.recommended;
+      state.chosenAccount = rec ? rec.kaggle : "";
+    } else state.pickError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) { if (state.startRunId === requestedRunId) state.pickError = t("endpointUnreachable"); }
   state.pickLoading = false;
   render();
 }
-
-async function doStart() {
-  const runId = state.startRunId || (specList()[0] && specList()[0].runId);
-  const account = state.chosenAccount;
-  if (!runId || !account) return;
-  if (!state.startArmed) {
-    state.startArmed = true;
-    render();
-    return;
-  }
-  state.startBusy = true;
-  state.startError = "";
-  render();
-  try {
-    const res = await callEndpoint({ action: "dispatch", runId: runId, member: account, gateBypass: !!state.override });
-    if (res && res.ok) state.startResult = res;
-    else state.startError = fail(res, null);
-  } catch (err) {
-    state.startError = fail(null, err);
-  }
-  state.startBusy = false;
-  state.startArmed = false;
-  render();
-  loadBoard(false);
+async function dispatchRun(runId, account, bypass) {
+  const res = await endpoint({ action: "dispatch", runId: runId, memberKaggle: account, gateBypass: !!bypass }, 45000);
+  return res;
 }
-
-async function runSmoke() {
-  const smoke = state.board && state.board.smoke;
-  if (!smoke || !smoke.ready) { toast(t("smokeNone")); return; }
-  const member = smokeMember(smoke.runId);
-  if (!member) { toast(t("smokeNoAccount")); return; }
-  if (!state.smokeArmed) { state.smokeArmed = true; render(); return; }
-  state.smokeArmed = false;
-  state.smokeBusy = true;
-  render();
-  try {
-    const res = await callEndpoint({ action: "dispatch", runId: smoke.runId, member: member, gateBypass: true });
-    if (res && res.ok) toast(t("startedOk") + ": " + (res.kernel || ""));
-    else toast(errorText(res, null));
-  } catch (err) {
-    toast(errorText(null, err));
-  }
-  state.smokeBusy = false;
-  render();
-  loadBoard(false);
-}
-
-// ---- queue ----
-
-function nightText(night) {
-  if (!night) return esc(t("notRecorded"));
-  if (state.lang !== "ar") return esc(night.text || "");
-  const start = isNum(night.startHour) ? String(night.startHour).padStart(2, "0") + ":00" : "?";
-  const end = isNum(night.endHour) ? String(night.endHour).padStart(2, "0") + ":00" : "?";
-  return esc(t("nightWindowText")) + " " + L(start + "–" + end) + (night.tz ? " · " + L(night.tz) : "");
-}
-
-function queueView() {
-  return (state.board && state.board.queue) || null;
-}
-
-function queueHtml() {
-  const queue = queueView();
-  if (!state.board) return '<section class="card"><h2>' + esc(t("queuePanel")) + '</h2><div class="small muted">' + esc(t("readingRunList")) + "</div></section>";
-  const head = queue ? '<div class="queue-head">' +
-    '<div class="small">' + esc(t("nightWindow")) + ": " + nightText(queue.night) + "</div>" +
-    '<div class="small muted">' + esc(t("freeAccounts")) + ": " + ((queue.freeAccounts || []).length ? (queue.freeAccounts || []).map((k) => L(k)).join(" · ") : esc(t("unknown"))) + "</div>" +
-    '<div class="small muted">' + esc(t("waiting")) + ": " + num(queue.waiting, 0) + " · " + esc(t("longRun")) + ": " + (isNum(queue.longRunH) ? num(queue.longRunH, 1) + " " + esc(t("h")) : esc(t("unknown"))) + " · " + (queue.checkedAt ? esc(t("checkedAt")) + ": " + stamp(queue.checkedAt) : esc(t("readAt")) + ": " + boardReadLabel()) + "</div>" +
-    "</div>" : "";
-  const specs = specList();
-  const form = specs.length ? queueFormHtml(specs) : '<div class="small muted">' + esc(t("noSpecs")) + "</div>";
+function queueEntriesHtml(queue) {
   const entries = (queue && queue.entries) || [];
-  const list = entries.length ? entries.map(queueEntryHtml).join("") : '<div class="small muted">' + esc(t("queueEmpty")) + "</div>";
-  return '<section class="card"><h2>' + esc(t("queueFormTitle")) + "</h2>" + head + form +
-    '<div class="sub-block"><h3>' + esc(t("queuePanel")) + "</h3>" + list + "</div></section>";
+  if (!entries.length) return `<div class="card">${esc(t("queueEmpty"))}</div>`;
+  return entries.map((e) => `<div class="card" style="margin-bottom:10px">
+    <div class="row"><strong class="grow">${esc(e.title || e.runId)}</strong><span class="chip waiting">${esc(statusText(e.state))}</span></div>
+    <div class="meta">
+      <span>${esc(t("position"))}: ${e.position == null ? esc(t("unknown")) : esc(e.position)}</span>
+      <span>${esc(t("priority"))}: ${esc(statusText(e.priority))}</span>
+      <span>${esc(t("wantAccount"))}: ${esc(!e.want || e.want === "auto" ? t("auto") : accountLabel(e.want))}</span>
+      <span>${esc(t("deadline"))}: ${esc(e.deadline ? fmtTime(e.deadline) : t("notRecorded"))}</span>
+      <span>${esc(t("gateAtAdd"))}: ${esc(e.gateAtAdd && e.gateAtAdd.state ? statusText(e.gateAtAdd.state) : t("unknown"))}</span>
+      <span>${esc(t("ready"))}: ${e.ready == null ? esc(t("unknown")) : esc(e.ready ? t("yes") : t("no"))}</span>
+    </div>
+    ${e.waitingWhy ? `<div class="meta">${whyChip(e.waitingWhy)}</div>` : ""}
+    ${e.gateAtAdd && e.gateAtAdd.why ? `<div class="meta">${whyChip(e.gateAtAdd.why)}</div>` : ""}
+    ${e.note ? `<div class="meta"><span>${esc(e.note)}</span></div>` : ""}
+    ${state.isOwner && e.state === "waiting" ? `<button type="button" class="small danger" data-action="queue-cancel" data-id="${esc(e.id)}">${esc(t("cancel"))}</button>` : ""}
+  </div>`).join("");
 }
-
-function queueFormHtml(specs) {
-  const form = state.queueForm;
-  const options = specs.map((s) => '<option value="' + esc(s.runId) + '"' + (form.runId === s.runId ? " selected" : "") + ">" + esc(s.title || s.runId) + " · " + L(s.runId) + "</option>").join("");
-  const accounts = ["auto"].concat(accountLabels());
-  const accountOptions = accounts.map((a) => '<option value="' + esc(a) + '"' + (form.want === a ? " selected" : "") + ">" + (a === "auto" ? esc(t("auto")) : L(a)) + "</option>").join("");
-  const summary = esc(t("queueWillQueue")) + ": " + L(form.runId || "—") + " · " + esc(t("wantAccount")) + " " + (form.want === "auto" ? esc(t("auto")) : L(form.want)) + " · " + esc(t("priority")) + " " + esc(t("priority_" + form.priority));
-  return '<div class="queue-form">' +
-    '<label class="field-label">' + esc(t("runSpec")) + '<select class="input" data-field="queueRun" data-focus="queueRun" aria-label="' + esc(t("runSpec")) + '">' + options + "</select></label>" +
-    '<label class="field-label">' + esc(t("priority")) + '<select class="input" data-field="queuePriority" data-focus="queuePriority" aria-label="' + esc(t("priority")) + '">' +
-    ["low", "normal", "high"].map((p) => '<option value="' + p + '"' + (form.priority === p ? " selected" : "") + ">" + esc(t("priority_" + p)) + "</option>").join("") + "</select></label>" +
-    '<label class="field-label">' + esc(t("wantAccount")) + '<select class="input" data-field="queueWant" data-focus="queueWant" aria-label="' + esc(t("wantAccount")) + '">' + accountOptions + "</select></label>" +
-    '<label class="field-label">' + esc(t("deadline")) + '<input class="input" type="date" data-field="queueDeadline" data-focus="queueDeadline" value="' + esc(form.deadline) + '" aria-label="' + esc(t("deadline")) + '"></label>' +
-    '<label class="field-label">' + esc(t("note")) + '<input class="input" type="text" maxlength="200" data-field="queueNote" data-focus="queueNote" value="' + esc(form.note) + '" aria-label="' + esc(t("note")) + '"></label>' +
-    '<label class="check"><input type="checkbox" data-field="queueAnytime" data-focus="queueAnytime"' + (form.startAnytime ? " checked" : "") + "> " + esc(t("startAnytime")) + "</label>" +
-    (state.queueMsg ? '<div class="banner banner-ok">' + esc(state.queueMsg) + "</div>" : "") +
-    (state.queueError ? '<div class="banner banner-bad">' + esc(errText(state.queueError)) + "</div>" : "") +
-    (state.queueArmed ? '<div class="small muted">' + summary + "</div>" : "") +
-    '<button type="button" class="btn btn-primary' + (state.queueArmed ? " is-armed" : "") + '" data-act="queue-save"' + (state.queueBusy ? " disabled" : "") + ">" +
-    esc(state.queueBusy ? t("readingMore") : (state.queueArmed ? t("confirmQueue") : t("reviewQueue"))) + "</button></div>";
+function queueHtml() {
+  if (!state.board) return `<h1>${esc(t("queue"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", state.boardError)}`;
+  const queue = state.board.queue || {};
+  const night = queue.night || {};
+  const f = state.queueForm;
+  const accounts = quotaMembers().map((m) => `<option value="${esc(m.kaggle)}" ${f.want === m.kaggle ? "selected" : ""}>${esc(m.kaggle)}</option>`).join("");
+  return `<h1>${esc(t("queue"))}</h1>
+  <div class="kv">
+    <div class="card"><div class="k">${esc(t("waitingCount"))}</div><div class="v num">${queue.waiting == null ? esc(t("unknown")) : esc(queue.waiting)}</div></div>
+    <div class="card"><div class="k">${esc(t("nightWindow"))}</div><div class="v">${esc(nightText(night))}</div></div>
+    <div class="card"><div class="k">${esc(t("freeAccounts"))}</div><div class="v">${esc((queue.freeAccounts || []).join(", ") || t("unknown"))}</div></div>
+    <div class="card"><div class="k">${esc(t("longRun"))}</div><div class="v num">${isNum(queue.longRunH) ? fmtNum(queue.longRunH, 0) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+    <div class="card"><div class="k">${esc(t("checkedAt"))}</div><div class="v">${esc(fmtTime(queue.checkedAt || queue.at))}</div></div>
+  </div>
+  ${queueEntriesHtml(queue)}
+  ${state.isOwner ? `<h2>${esc(t("queue"))}</h2>
+  <form id="queue-form">
+    <div class="field"><label for="q-run">${esc(t("pickRun"))}</label><select id="q-run" name="runId">${specOptions(f.runId)}</select></div>
+    <div class="field"><label for="q-want">${esc(t("wantAccount"))}</label><select id="q-want" name="want"><option value="auto" ${f.want === "auto" ? "selected" : ""}>${esc(t("auto"))}</option>${accounts}</select></div>
+    <div class="field"><label for="q-priority">${esc(t("priority"))}</label><select id="q-priority" name="priority">
+      <option value="low" ${f.priority === "low" ? "selected" : ""}>${esc(t("low"))}</option>
+      <option value="normal" ${f.priority === "normal" ? "selected" : ""}>${esc(t("normal"))}</option>
+      <option value="high" ${f.priority === "high" ? "selected" : ""}>${esc(t("high"))}</option></select></div>
+    <div class="field"><label for="q-deadline">${esc(t("deadline"))}</label><input id="q-deadline" name="deadline" type="datetime-local" value="${esc(f.deadline)}"></div>
+    <div class="field"><label for="q-note">${esc(t("note"))}</label><input id="q-note" name="note" maxlength="200" value="${esc(f.note)}"></div>
+    <label class="checkline"><input type="checkbox" name="startAnytime" ${f.startAnytime ? "checked" : ""}><span>${esc(t("startAnytime"))}</span></label>
+    ${state.queueArmed && state.queueArmedForm ? `<div class="banner info" id="queue-confirm-banner">${esc(queueBannerText(state.queueArmedForm))}</div>` : ""}
+    ${bannerHtml("ok", state.queueMsg)}${bannerHtml("bad", state.queueError)}
+    <button type="submit" class="primary" ${state.queueBusy ? "disabled" : ""}>${esc(state.queueArmed ? t("confirmQueue") : t("reviewQueue"))}</button>
+  </form>` : bannerHtml("info", t("ownerOnly"))}`;
 }
-
-function queueEntryHtml(entry) {
-  const gate = entry.gateAtAdd && entry.gateAtAdd.state ? entry.gateAtAdd.state : t("unknown");
-  return '<div class="queue-entry">' +
-    '<div class="row-between"><span class="queue-title">' + esc(entry.title || entry.runId) + " · " + L(entry.runId) + "</span>" +
-    (isNum(entry.position) ? '<span class="chip chip-waiting">' + esc(t("position")) + " " + num(entry.position, 0) + "</span>" : '<span class="chip chip-quiet">' + esc(entry.state || "") + "</span>") + "</div>" +
-    '<div class="small">' + esc(t("priority")) + ": " + esc(entry.priority || t("normal")) + " · " + esc(t("wantAccount")) + ": " + (entry.want === "auto" ? esc(t("auto")) : L(entry.want)) +
-    (entry.deadline ? " · " + esc(t("deadline")) + ": " + stamp(entry.deadline) : "") + " · " + esc(t("gateAtAdd")) + ": " + esc(gate) + "</div>" +
-    (entry.waitingWhy ? '<div class="small why">' + esc(entry.waitingWhy) + "</div>" : "") +
-    (entry.note ? '<div class="small muted">' + esc(entry.note) + "</div>" : "") +
-    (entry.state === "waiting" && state.isOwner ? '<div class="row-actions"><button type="button" class="btn btn-quiet btn-small" data-act="queue-cancel" data-id="' + esc(entry.id) + '">' + esc(t("cancel")) + "</button></div>" : "") +
-    "</div>";
-}
-
-async function saveQueue() {
-  if (!state.queueArmed) {
-    state.queueArmed = true;
-    state.queueMsg = "";
-    state.queueError = "";
-    render();
-    return;
-  }
-  const form = state.queueForm;
-  if (!form.runId) { state.queueError = { code: "required" }; state.queueArmed = false; render(); return; }
-  state.queueBusy = true;
-  state.queueError = "";
-  render();
-  try {
-    const body = { action: "queueadd", runId: form.runId, want: form.want || "auto", priority: form.priority || "normal", note: (form.note || "").slice(0, 200), startAnytime: !!form.startAnytime };
-    if (form.deadline) {
-      const when = new Date(form.deadline);
-      if (Number.isNaN(when.getTime())) { state.queueError = { code: "deadlineInvalid" }; state.queueBusy = false; state.queueArmed = false; render(); return; }
-      body.deadline = form.deadline;
-    } else {
-      body.deadline = null;
-    }
-    const res = await callEndpoint(body);
-    if (res && res.ok) {
-      state.queueMsg = t("queued") + (res.gate && res.gate.state && res.gate.state !== "pass" ? " · " + esc(t("gate")) + ": " + res.gate.state : "");
-      state.queueForm.note = "";
-    } else {
-      state.queueError = fail(res, null);
-    }
-  } catch (err) {
-    state.queueError = fail(null, err);
-  }
-  state.queueBusy = false;
-  state.queueArmed = false;
-  render();
-  loadBoard(false);
-}
-
-async function cancelQueue(id) {
-  try {
-    const res = await callEndpoint({ action: "queuecancel", id: id });
-    if (res && res.ok) toast(t("cancel") + ": " + (res.entry && res.entry.state ? res.entry.state : ""));
-    else toast(errorText(res, null));
-  } catch (err) {
-    toast(errorText(null, err));
-  }
-  loadBoard(false);
-}
-
-// ---- auto-resume ----
-
-function resumeSettings() {
-  const fromBoard = state.board && state.board.resume && state.board.resume.settings;
-  return state.resumeDraft || fromBoard || null;
-}
-
-function resumeLog() {
-  return (state.board && state.board.resume && state.board.resume.log) || [];
-}
-
 function resumeHtml() {
-  const settings = resumeSettings();
-  if (!settings) return '<section class="card"><h2>' + esc(t("resumePanel")) + '</h2><div class="small muted">' + esc(t("readingBoard")) + "</div></section>";
-  const savedSettings = (state.board && state.board.resume && state.board.resume.settings) || null;
-  const savedMode = savedSettings ? savedSettings.mode : null;
-  const modes = ["off", "suggest", "auto"].map((mode) =>
-    '<button type="button" class="mode-btn' + (savedMode === mode ? " is-active" : "") + '" data-act="resume-mode" data-mode="' + mode + '">' + esc(t("mode" + mode.charAt(0).toUpperCase() + mode.slice(1))) + "</button>").join("");
-  const log = resumeLog();
-  const logRows = log.length ? log.map((row) => "<tr><td>" + L(row.runId) + "</td><td>" + num(row.attempts, 0) + "</td><td>" + (row.lastAt ? stamp(row.lastAt) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td><td>" + esc(row.lastWhy || "") + "</td><td>" + L(row.lastMember || "—") + "</td><td>" + esc(row.lastMode || "") + "</td></tr>").join("") : "";
-  return '<section class="card"><h2>' + esc(t("resumePanel")) + "</h2>" +
-    '<div class="modes">' + modes + "</div>" +
-    (state.resumeDraft && savedMode && state.resumeDraft.mode !== savedMode ? '<div class="small why">' + esc(t("unsaved")) + ": " + esc(t("mode" + state.resumeDraft.mode.charAt(0).toUpperCase() + state.resumeDraft.mode.slice(1))) + "</div>" : "") +
-    '<div class="why">' + esc(t("mode" + settings.mode.charAt(0).toUpperCase() + settings.mode.slice(1) + "Why")) + "</div>" +
-    '<div class="resume-caps">' +
-    '<label class="field-label">' + esc(t("maxPerDay")) + '<input class="input" type="number" min="0" max="10" data-field="maxPerDay" data-focus="maxPerDay" value="' + esc(settings.maxPerDay) + '" aria-label="' + esc(t("maxPerDay")) + '"></label>' +
-    '<label class="field-label">' + esc(t("minQuota")) + '<input class="input" type="number" step="0.5" min="0" data-field="minQuotaH" data-focus="minQuotaH" value="' + esc(settings.minQuotaH) + '" aria-label="' + esc(t("minQuota")) + '"></label>' +
-    '<label class="check"><input type="checkbox" data-field="startAnytime" data-focus="startAnytime"' + (settings.startAnytime ? " checked" : "") + "> " + esc(t("startAnytime")) + "</label>" +
-    "</div>" +
-    (state.resumeMsg ? '<div class="banner banner-ok">' + esc(state.resumeMsg) + "</div>" : "") +
-    (state.resumeError ? '<div class="banner banner-bad">' + esc(errText(state.resumeError)) + "</div>" : "") +
-    '<div class="row-actions"><button type="button" class="btn" data-act="resume-save"' + (state.resumeBusy ? " disabled" : "") + ">" + esc(state.resumeBusy ? t("readingMore") : t("save")) + "</button></div>" +
-    '<div class="sub-block"><h3>' + esc(t("attempts")) + "</h3>" +
-    (logRows ? '<div class="table-scroll"><table class="table"><tr><th>' + esc(t("run")) + "</th><th>" + esc(t("attemptsWord")) + "</th><th>" + esc(t("lastMoved")) + "</th><th>" + esc(t("reason")) + "</th><th>" + esc(t("account")) + "</th><th>" + esc(t("mode")) + "</th></tr>" + logRows + "</table></div>"
-      : '<div class="small muted">' + esc(t("noAttempts")) + "</div>") + "</div></section>";
+  const resume = state.resume || (state.board && state.board.resume) || null;
+  if (!resume) return `<h1>${esc(t("resume"))}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.resumeError)}`;
+  const s = resume.settings || {};
+  const modes = [["off", t("modeOff")], ["suggest", t("modeSuggest")], ["auto", t("modeAuto")]];
+  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${esc(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(state.lang === "ar" && row.lastWhy ? statusText(row.lastWhy) : (row.lastWhy || ""))}</td></tr>`).join("");
+  const candidates = resumeCandidates();
+  const candidateHtml = candidates.length ? candidates.map(({ run, action, account, why }) => {
+    const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, Math.max(0, run.step / run.targetSteps * 100)) : null;
+    return `<div class="card resume-candidate">
+      <div class="row"><strong class="grow">${esc(run.title || run.runId)}</strong><span class="muted small">${esc(run.runId)}</span><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
+      <div class="meta"><span>${esc(accountLabel(account || run.memberLabel || run.member))}</span>
+      <span>${esc(t("step"))} ${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))} / ${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</span>
+      <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span>
+      <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</span>
+      ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}${why ? whyChip(why) : run.phaseWhy ? whyChip(run.phaseWhy) : ""}</div>
+      ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}
+    </div>`;
+  }).join("") : state.board ? `<div class="card">${esc(t("noCandidates"))}</div>` : bannerHtml("info", t("loading"));
+  return `<h1>${esc(t("resume"))}</h1>
+  ${bannerHtml("ok", state.resumeMsg)}${bannerHtml("bad", state.resumeError)}
+  <div class="chips" role="group">${modes.map(([value, label]) => `<button type="button" class="${s.mode === value ? "active" : ""}" data-action="resume-mode" data-mode="${value}" ${state.isOwner ? "" : "disabled"}>${esc(label)}</button>`).join("")}</div>
+  <div class="kv">
+    <div class="card"><div class="k">${esc(t("maxPerDay"))}</div><div class="v num">${s.maxPerDay == null ? esc(t("unknown")) : esc(s.maxPerDay)}</div></div>
+    <div class="card"><div class="k">${esc(t("minQuota"))}</div><div class="v num">${isNum(s.minQuotaH) ? fmtNum(s.minQuotaH) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+    <div class="card"><div class="k">${esc(t("startAnytime"))}</div><div class="v">${esc(s.startAnytime ? t("yes") : t("no"))}</div></div>
+    <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtTime(s.updatedAt))}</div></div>
+  </div>
+  <h2>${esc(t("candidates"))}</h2>
+  ${candidateHtml}
+  ${state.isOwner ? `<form id="resume-form">
+    <div class="field"><label for="r-max">${esc(t("maxPerDay"))}</label><input id="r-max" name="maxPerDay" type="number" min="0" max="10" step="1" value="${esc(s.maxPerDay == null ? "" : s.maxPerDay)}"></div>
+    <div class="field"><label for="r-min">${esc(t("minQuota"))}</label><input id="r-min" name="minQuotaH" type="number" min="0" step="0.1" value="${esc(s.minQuotaH == null ? "" : s.minQuotaH)}"></div>
+    <label class="checkline"><input type="checkbox" name="startAnytime" ${s.startAnytime ? "checked" : ""}><span>${esc(t("startAnytime"))}</span></label>
+    <button type="submit" class="primary">${esc(t("save"))}</button>
+  </form>` : bannerHtml("info", t("ownerOnly"))}
+  <h2>${esc(t("attempts"))}</h2>
+  ${log ? `<div class="tablewrap"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("attempts"))}</th><th>${esc(t("attemptsDay"))}</th><th>${esc(t("updated"))}</th><th>${esc(t("account"))}</th><th>${esc(t("mode"))}</th><th>${esc(t("lastWhy"))}</th></tr></thead><tbody>${log}</tbody></table></div>` : `<div class="card">${esc(t("noAttempts"))}</div>`}`;
 }
-
-async function saveResume() {
-  const settings = resumeSettings();
-  if (!settings) return;
-  state.resumeBusy = true;
-  state.resumeMsg = "";
-  state.resumeError = "";
-  render();
+async function saveResume(set) {
+  state.resumeError = ""; state.resumeMsg = "";
   try {
-    const capNum = (v) => (v === "" || v === null || v === undefined) ? null : Number(v);
-    const set = { mode: settings.mode, maxPerDay: capNum(settings.maxPerDay), minQuotaH: capNum(settings.minQuotaH), startAnytime: !!settings.startAnytime };
-    const res = await callEndpoint({ action: "autoresume", set: set });
-    if (res && res.ok) {
-      state.resumeMsg = t("saved");
-      state.resumeDraft = Object.assign({}, res.settings);
-    } else {
-      state.resumeError = fail(res, null);
-      state.resumeDraft = null;
-    }
-  } catch (err) {
-    state.resumeError = fail(null, err);
-    state.resumeDraft = null;
-  }
-  state.resumeBusy = false;
+    const res = await endpoint({ action: "autoresume", set: set });
+    if (res && res.ok) { state.resume = { settings: res.settings, log: res.log || [] }; state.resumeMsg = t("saved"); }
+    else state.resumeError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) { state.resumeError = t("endpointUnreachable"); }
   render();
 }
-
-// ---- operations ----
-
-function needsYouRuns() {
-  const runs = (state.board && state.board.runs) || [];
-  return runs.filter((r) => r.chip === "stalled" || r.phase === "failed" || (r.phase === "paused" && r.planIncomplete));
-}
-
-function eventsList() {
-  const runs = (state.board && state.board.runs) || [];
-  const events = [];
-  runs.forEach((run) => {
-    (run.sessions || []).forEach((s) => {
-      if (!s.at) return;
-      events.push({ at: s.at, runId: run.runId, text: (s.session || "") + " · " + (s.state || "") + " · " + t("step") + " " + (isNum(s.step) ? s.step : t("noStep")) });
-    });
-  });
-  events.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-  return events.slice(0, 20);
-}
-
-function accountsTableHtml() {
-  const rows = quotaMembers();
-  if (!rows.length) return '<div class="small muted">' + esc(t("unknown")) + "</div>";
-  const head = '<tr><th>' + esc(t("account")) + "</th><th>" + esc(t("used")) + "</th><th>" + esc(t("left")) + "</th><th>" + esc(t("source")) + "</th><th>" + esc(t("runningNow")) + "</th><th>" + esc(t("keySaved")) + "</th></tr>";
-  const body = rows.map((m) => {
-    const member = memberRowFor(m.kaggle);
-    const readAt = quotaReadTime(m);
-    const used = m.measured && readAt && isNum(m.usedH) ? num(m.usedH, 2) + " " + esc(t("h")) : '<span class="muted">' + esc(t("notCounted")) + "</span>";
-    const left = m.measured && readAt && isNum(m.hoursLeft) ? num(m.hoursLeft, 2) + " " + esc(t("h")) : '<span class="muted">' + esc(t("notCounted")) + "</span>";
-    return "<tr><td data-label=\"" + esc(t("account")) + "\">" + L(m.kaggle) + "</td>" +
-      "<td data-label=\"" + esc(t("used")) + "\">" + used + "</td>" +
-      "<td data-label=\"" + esc(t("left")) + "\">" + left + "</td>" +
-      "<td data-label=\"" + esc(t("source")) + "\">" + esc(m.usedFrom || t("notRecorded")) + (readAt ? " · " + readAt : "") + "</td>" +
-      "<td data-label=\"" + esc(t("runningNow")) + "\">" + (m.running ? L(m.running.title || m.running.runId) : '<span class="muted">' + esc(t("free")) + "</span>") + "</td>" +
-      "<td data-label=\"" + esc(t("keySaved")) + "\">" + (member ? esc(t("keySaved")) : esc(t("keyNotSaved"))) + "</td></tr>";
-  }).join("");
-  return '<div class="table-scroll"><table class="table">' + head + body + "</table></div>";
-}
-
-function supervisorHtml() {
-  const sup = (state.board && state.board.supervisor) || {};
-  const smoke = (state.board && state.board.smoke) || {};
-  return '<div class="meta-grid">' +
-    '<div><span class="meta-label">' + esc(t("lastTick")) + "</span>" + (sup.lastTickLocal ? L(sup.lastTickLocal) : stamp(sup.lastTickAt)) + "</div>" +
-    '<div><span class="meta-label">' + esc(t("heartbeat")) + "</span>" + ageText(sup.lastTickAgeMin) + "</div>" +
-    '<div><span class="meta-label">' + esc(t("everyMinutes")) + "</span>" + (isNum(sup.everyMinutes) ? num(sup.everyMinutes, 0) + " " + esc(t("min")) : esc(t("unknown"))) + "</div>" +
-    '<div><span class="meta-label">' + esc(t("smokeReady")) + "</span>" + (smoke.ready ? L(smoke.runId || "—") : esc(t("smokeNotReady"))) + "</div>" +
-    "</div>";
-}
-
 function opsHtml() {
-  if (!state.board) return '<section class="card"><h2>' + esc(t("ops")) + '</h2><div class="small muted">' + esc(t("readingBoard")) + "</div></section>";
-  if (state.isOwner === false) return '<section class="card"><h2>' + esc(t("ops")) + '</h2><div class="small muted">' + esc(t("ownerOnly")) + " " + esc(t("notOwner")) + "</div></section>";
-  const needs = needsYouRuns();
-  const events = eventsList();
-  return '<section class="card"><h2>' + esc(t("opsNeedsYou")) + "</h2>" +
-    (needs.length ? needs.map((r) => '<div class="needs-row"><span>' + esc(r.title || r.runId) + " · " + L(r.runId) + '</span><span class="small why">' + esc(r.phaseWhy || t("needsYouWhy")) + "</span>" +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="open-run" data-run="' + esc(r.runId) + '">' + esc(t("openRun")) + "</button></div>").join("")
-      : '<div class="small muted">' + esc(t("opsNeedsYouEmpty")) + "</div>") + "</section>" +
-    '<section class="card"><h2>' + esc(t("accounts")) + "</h2>" + accountsTableHtml() + "</section>" +
-    '<section class="card"><h2>' + esc(t("runs")) + "</h2>" + runsToolbarHtml() +
-    '<div class="run-list">' + runListHtml() + "</div>" + "</section>" +
-    '<section class="card"><h2>' + esc(t("events")) + "</h2>" +
-    (events.length ? events.map((e) => '<div class="event-row"><span class="muted">' + stamp(e.at) + "</span> " + L(e.runId) + " · " + esc(e.text) + "</div>").join("")
-      : '<div class="small muted">' + esc(t("eventsEmpty")) + "</div>") + "</section>" +
-    '<section class="card"><h2>' + esc(t("supervisor")) + "</h2>" + supervisorHtml() + "</section>" +
-    '<section class="card"><h2>' + esc(t("doctorLinkTitle")) + "</h2>" + doctorLinkHtml() + "</section>";
+  if (state.isOwner === false) return `<h1>${esc(t("ops"))}</h1>${bannerHtml("info", t("ownerOnly"))}${bannerHtml("bad", state.membersError)}`;
+  if (!state.board) return `<h1>${esc(t("ops"))}</h1>${bannerHtml("info", t("readingBoard"))}${bannerHtml("bad", state.boardError)}`;
+  const runs = state.board.runs || [];
+  const needs = runs.filter((r) => ["failed", "not_advancing", "paused"].includes(r.phase));
+  const events = [];
+  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, session: s.session, state: s.state, step: s.step, at: s.at, member: s.memberLabel || s.member })));
+  events.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  const memberByKaggle = {};
+  (state.members || []).forEach((m) => { if (m.kaggle) memberByKaggle[m.kaggle] = m; });
+  const accountRows = quotaMembers().map((m) => {
+    const rec = memberByKaggle[m.kaggle] || {};
+    return `<tr><td>${esc(m.kaggle)}</td><td class="num">${isNum(m.usedH) ? fmtNum(m.usedH) + " / " + fmtNum(m.hoursTotal || state.board.quota.limitH, 0) + " " + esc(t("hours")) : esc(t("notCounted"))}</td>
+    <td class="num">${isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</td>
+    <td>${esc(m.running ? (m.running.title || m.running.runId) : t("free"))}</td>
+    <td>${rec.hasKey == null ? esc(t("unknown")) : esc(rec.hasKey ? t("yes") : t("no"))}</td>
+    <td>${esc(sourceText(m.usedFrom))} · ${esc(m.panel ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded"))}</td></tr>`;
+  }).join("");
+  const link = state.doctorLink;
+  return `<h1>${esc(t("ops"))}</h1>
+  ${freshnessHtml()}
+  <h2>${esc(t("needsYou"))}</h2>
+  ${needs.length ? needs.map(runRow).join("") : `<div class="card">${esc(t("unknown"))}</div>`}
+  <h2>${esc(t("accounts"))}</h2>
+  <div class="tablewrap"><table><thead><tr><th>${esc(t("account"))}</th><th>${esc(t("used"))}</th><th>${esc(t("left"))}</th><th>${esc(t("runningNow"))}</th><th>${esc(t("tokenOnFile"))}</th><th>${esc(t("source"))}</th></tr></thead><tbody>${accountRows}</tbody></table></div>
+  ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
+  <h2>${esc(t("events"))}</h2>
+  ${events.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>
+  ${events.slice(0, 30).map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(statusText(e.state))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : esc(t("noStep"))}</td><td>${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}
+  </tbody></table></div>` : `<div class="card">${esc(t("unknown"))}</div>`}
+  <h2>${esc(t("doctor"))}</h2>
+  ${bannerHtml("bad", state.doctorLinkError)}
+  <form id="doctor-link-form"><div class="field"><label for="d-label">${esc(t("doctorLabel"))}</label><input id="d-label" name="label" maxlength="80"></div>
+  <button type="submit" class="primary">${esc(t("newDoctorLink"))}</button></form>
+  ${link ? `<div class="card" style="margin-top:12px"><div class="meta"><span>${esc(t("label"))}: ${esc(link.label || t("unknown"))}</span><span>${esc(t("reset"))}: ${esc(fmtTime(link.exp))}</span></div>
+  <div class="field"><label for="doctor-url">${esc(t("doctor"))}</label><input id="doctor-url" readonly value="${esc(link.url || "")}"></div>
+  <div class="row"><button type="button" data-action="copy-doctor">${esc(t("copy"))}</button>
+  ${link.id ? `<button type="button" class="danger" data-action="revoke-doctor" data-id="${esc(link.id)}">${esc(t("revoke"))}</button>` : ""}</div></div>` : ""}`;
 }
-
-function doctorLinkHtml() {
-  return '<div class="doctor-link">' +
-    '<label class="field-label">' + esc(t("doctorLabel")) + '<input class="input" type="text" data-field="doctorLabel" data-focus="doctorLabel" value="' + esc(state.doctorLabel || "") + '" aria-label="' + esc(t("doctorLabel")) + '"></label>' +
-    (state.doctorLinkError ? '<div class="banner banner-bad">' + esc(errText(state.doctorLinkError)) + "</div>" : "") +
-    (state.doctorLink ? '<div class="banner banner-ok">' + esc(t("mintedOnce")) + '<div class="mono link-out">' + L(state.doctorLink.url) + "</div>" +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="copy-link">' + esc(t("copy")) + "</button> " +
-      '<button type="button" class="btn btn-quiet btn-small' + (state.confirm === "revoke:" + state.doctorLink.id ? " is-armed" : "") + '" data-act="revoke-link" data-id="' + esc(state.doctorLink.id) + '">' + (state.confirm === "revoke:" + state.doctorLink.id ? esc(t("tapAgainRevoke")) : esc(t("revoke"))) + "</button></div>" : "") +
-    '<div class="row-actions"><button type="button" class="btn' + (state.confirm === "mint" ? " is-armed" : "") + '" data-act="mint-link"' + (state.doctorBusy ? " disabled" : "") + ">" + esc(state.doctorBusy ? t("minting") : (state.confirm === "mint" ? t("tapAgainMint") : t("mint"))) + "</button></div></div>";
-}
-
-async function mintDoctorLink() {
-  state.doctorBusy = true;
-  state.doctorLinkError = "";
-  render();
-  try {
-    const res = await callEndpoint({ action: "doctorlink", label: state.doctorLabel || "" });
-    if (res && res.ok) state.doctorLink = res;
-    else state.doctorLinkError = fail(res, null);
-  } catch (err) {
-    state.doctorLinkError = fail(null, err);
-  }
-  state.doctorBusy = false;
-  render();
-}
-
-async function revokeDoctorLink(id) {
-  try {
-    const res = await callEndpoint({ action: "doctorrevoke", id: id });
-    if (res && res.ok) { state.doctorLink = null; toast(t("revoked")); }
-    else toast(errorText(res, null));
-  } catch (err) {
-    toast(errorText(null, err));
-  }
-  render();
-}
-
-function copyLink() {
-  const url = state.doctorLink && state.doctorLink.url;
-  if (!url) return;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => toast(t("copied")), () => toast(t("copy")));
-  } else {
-    toast(t("copy"));
-  }
-}
-
-// ---- experiments ----
-
-async function loadLog(force) {
-  if (state.logLoading) return;
-  if (state.logTried && !force) return;
+async function loadLog() {
+  if (state.log || state.logLoading || state.logTried) return;
   state.logLoading = true;
   state.logTried = true;
-  render();
   try {
-    const stamp = Date.now();
-    const copies = await Promise.all(LOG_URLS.map(async (url) => {
+    const logs = await Promise.all(LOG_URLS.map(async (url) => {
       try {
-        const res = await fetch(url + "?cb=" + stamp, { cache: "reload" });
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) return null;
-        const data = await res.json();
-        data.sourceUrl = url;
-        return data;
-      } catch (err) {
-        return null;
-      }
+        return await res.json();
+      } catch (err) { return null; }
     }));
-    const usable = copies.filter((c) => c && c.generatedAt);
-    if (!usable.length) throw new Error("no copy");
-    usable.sort((a, b) => new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime());
-    state.log = usable[0];
+    state.log = mergeLogs(logs);
+    if (!state.log) throw new Error("no log");
     state.logError = "";
-  } catch (err) {
-    state.logError = { code: "logFailed" };
-  }
+  } catch (err) { state.logError = t("endpointUnreachable"); }
   state.logLoading = false;
   render();
 }
-
-function logCell(run, key) {
-  const cell = run.values ? run.values[key] : null;
-  if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return '<span class="muted">' + esc(t("missing")) + "</span>";
-  const value = typeof cell.v === "number" ? smallNum(cell.v, 4) : L(cell.v);
-  return value + (cell.src ? '<span class="cell-src">' + esc(cell.src) + "</span>" : "");
+function logValue(cell) {
+  if (!cell || cell.v == null || cell.v === "") return null;
+  return cell;
 }
-
 function experimentsHtml() {
-  if (state.logLoading) return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="small muted">' + esc(t("loadingMore")) + "</div></section>";
-  if (state.logError) return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="banner banner-bad">' + esc(errText(state.logError)) +
-    ' <button type="button" class="btn btn-quiet btn-small" data-act="reload-log">' + esc(t("retry")) + "</button></div></section>";
+  if (!state.log) {
+    loadLog();
+    return `<h1>${esc(t("experiments"))}</h1>${bannerHtml("info", state.logLoading ? t("loading") : "")}${bannerHtml("bad", state.logError)}<button type="button" data-action="reload-log">${esc(t("retry"))}</button>`;
+  }
   const log = state.log;
-  if (!log) return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="small muted">' + esc(t("loadingMore")) + "</div></section>";
-  const runs = log.runs || [];
-  if (!runs.length) return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="small muted">' + esc(t("noLogRuns")) + "</div></section>";
-  const selected = state.compareIds;
-  const picker = runs.map((r) => '<label class="check small"><input type="checkbox" data-act="compare-pick" data-run="' + esc(r.runId) + '"' + (selected.indexOf(r.runId) >= 0 ? " checked" : "") + "> " + esc(r.title || r.runId) + " · " + L(r.runId) + "</label>").join("");
-  const groups = (log.groups || []).map((group) => {
-    const fields = (log.fields || []).filter((f) => f.group === group);
-    const head = "<tr><th>" + esc(t("field")) + "</th>" + runs.map((r) => "<th>" + L(r.runId) + "</th>").join("") + "</tr>";
-    const body = fields.map((f) => "<tr><td>" + esc(f.label || f.key) + "</td>" + runs.map((r) => "<td>" + logCell(r, f.key) + "</td>").join("") + "</tr>").join("");
-    return '<div class="sub-block"><h3>' + esc(group) + '</h3><div class="table-scroll"><table class="table">' + head + body + "</table></div></div>";
-  }).join("");
-  const logName = log.sourceUrl ? log.sourceUrl.split("/teamdash-public/resolve/main/")[1] : "";
-  return '<section class="card"><h2>' + esc(t("experimentsTitle")) + '</h2><div class="small muted">' + esc(t("logGenerated")) + ": " + stamp(log.generatedAt) + (logName ? " · " + L(logName) : "") + "</div>" +
-    '<div class="sub-block"><h3>' + esc(t("selectRuns")) + "</h3>" + picker + "</div>" +
-    compareHtml(runs) + groups + "</section>";
-}
-
-function compareHtml(runs) {
-  const picked = runs.filter((r) => state.compareIds.indexOf(r.runId) >= 0);
-  if (picked.length < 2) return '<div class="sub-block"><h3>' + esc(t("compare")) + '</h3><div class="small muted">' + esc(t("pickMore")) + "</div></div>";
-  const fields = (state.log.fields || []);
-  const differing = fields.filter((f) => {
-    const values = picked.map((r) => {
-      const cell = r.values ? r.values[f.key] : null;
-      return cell && cell.v !== null && cell.v !== undefined ? String(cell.v) : null;
+  const runs = Array.from(new Map((log.runs || []).filter((r) => r && r.runId).map((r) => [r.runId, r])).values());
+  const fields = log.fields || [];
+  const selected = runs.filter((r) => state.compareIds.includes(r.runId));
+  const picker = runs.map((r) => `<label class="radio-card ${state.compareIds.includes(r.runId) ? "selected" : ""}">
+    <input type="checkbox" data-compare="${esc(r.runId)}" ${state.compareIds.includes(r.runId) ? "checked" : ""}>
+    <strong>${esc(r.title || r.runId)}</strong> <span class="muted small">${esc(r.runId)}</span>
+    <span class="meta"><span>${esc(statusText(r.state))}</span></span></label>`).join("");
+  let compare = "";
+  if (selected.length === 1) compare = bannerHtml("info", t("pickMore"));
+  if (selected.length >= 2) {
+    const diffs = [];
+    let compared = 0;
+    fields.forEach((f) => {
+      const cells = selected.map((r) => logValue(r.values ? r.values[f.key] : null));
+      const present = cells.filter(Boolean);
+      if (present.length < 2) return;
+      compared += 1;
+      const vals = present.map((c) => JSON.stringify(c.v));
+      if (new Set(vals).size > 1) diffs.push({ field: f, cells: cells });
     });
-    return values.some((v) => v !== values[0]);
-  });
-  if (!differing.length) return '<div class="sub-block"><h3>' + esc(t("compare")) + '</h3><div class="small muted">' + esc(t("nothingDiffers")) + "</div></div>";
-  const head = "<tr><th>" + esc(t("field")) + "</th>" + picked.map((r) => "<th>" + L(r.runId) + "</th>").join("") + "</tr>";
-  const body = differing.map((f) => "<tr><td>" + esc(f.label || f.key) + "</td>" + picked.map((r) => "<td>" + logCell(r, f.key) + "</td>").join("") + "</tr>").join("");
-  return '<div class="sub-block"><h3>' + esc(t("compare")) + '</h3><div class="small muted">' + num(differing.length, 0) + " " + esc(t("ofWord")) + " " + num(fields.length, 0) + " " + esc(t("fieldsDiffer")) + "</div>" +
-    '<div class="table-scroll"><table class="table">' + head + body + "</table></div></div>";
-}
-
-// ---- chat ----
-
-function chatHtml() {
-  const messages = state.chat.map((m) => {
-    if (m.role === "q") return '<div class="bubble bubble-q">' + esc(m.text) + "</div>";
-    if (m.role === "a") {
-      return '<div class="bubble bubble-a">' + esc(m.text) +
-        (m.grounded ? '<div class="small muted">' + esc(t("answeredFrom")) + " " + num(m.grounded.runs, 0) + " " + esc(t("runsWord")) + " · " + num(m.grounded.specs, 0) + " " + esc(t("specsWord")) + " · " + stamp(m.grounded.at) + "</div>" : "") +
-        "</div>";
+    compare = `<h2>${esc(t("compare"))}</h2><div class="meta"><span>${diffs.length} / ${compared} ${esc(t("fieldsDiffer"))}</span></div>`;
+    if (!diffs.length) compare += `<div class="card">${esc(t("nothingDiffers"))}</div>`;
+    else {
+      compare += `<div class="tablewrap"><table><thead><tr><th>${esc(t("field"))}</th>${selected.map((r) => `<th>${esc(r.title || r.runId)}</th>`).join("")}</tr></thead><tbody>`;
+      let lastGroup = "";
+      diffs.forEach((d) => {
+        if (d.field.group !== lastGroup) {
+          lastGroup = d.field.group;
+          compare += `<tr><td colspan="${selected.length + 1}"><strong>${esc(lastGroup)}</strong></td></tr>`;
+        }
+        compare += `<tr><td>${esc(d.field.label || d.field.key)}</td>${d.cells.map((c) => `<td>${c ? esc(Array.isArray(c.v) ? c.v.join(", ") : c.v) + `<div class="small muted">${esc(t("fromFile"))}: ${esc(c.src || t("unknown"))}</div>` : esc(t("missing"))}</td>`).join("")}</tr>`;
+      });
+      compare += `</tbody></table></div>`;
     }
-    return '<div class="bubble bubble-err">' + esc(m.text) + "</div>";
-  }).join("");
-  const chips = ["example1", "example2", "example3"].map((k) =>
-    '<button type="button" class="chip chip-btn" data-act="chat-example" data-text="' + esc(t(k)) + '">' + esc(t(k)) + "</button>").join("");
-  return '<section class="card"><h2>' + esc(t("chatTitle")) + "</h2>" +
-    '<div class="chips">' + chips + "</div>" +
-    '<div class="chat-log">' + (messages || '<div class="small muted">' + esc(t("chatEmpty")) + "</div>") + "</div>" +
-    '<form class="chat-form" data-form="chat">' +
-    '<input class="input" type="text" maxlength="800" data-field="chatInput" data-focus="chatInput" value="' + esc(state.chatDraft) + '" aria-label="' + esc(t("question")) + '" placeholder="' + esc(t("question")) + '">' +
-    '<button type="submit" class="btn btn-primary"' + (state.chatBusy ? " disabled" : "") + ">" + esc(state.chatBusy ? t("thinking") : t("ask")) + "</button></form>" +
-    (state.chatError ? '<div class="banner banner-bad">' + esc(errText(state.chatError)) + "</div>" : "") + "</section>";
-}
-
-async function askChat(question) {
-  const q = String(question || "").trim();
-  if (!q) return;
-  state.chat.push({ role: "q", text: q });
-  state.chatBusy = true;
-  state.chatError = "";
-  state.chatDraft = "";
-  render();
-  const history = state.chat.filter((m) => m.role === "q" || m.role === "a").slice(-8).reduce((acc, m, i, arr) => {
-    if (m.role === "q" && arr[i + 1] && arr[i + 1].role === "a") acc.push({ q: m.text, a: arr[i + 1].text });
-    return acc;
-  }, []).slice(-4);
-  try {
-    const res = await callEndpoint({ action: "chat", q: q.slice(0, 800), history: history });
-    if (res && res.ok) state.chat.push({ role: "a", text: res.answer, grounded: res.grounded });
-    else if (res && res.needKey) state.chatError = res.error;
-    else if (res && res.rateLimited) state.chatError = res.error;
-    else state.chatError = fail(res, null);
-  } catch (err) {
-    state.chatError = fail(null, err);
   }
-  state.chatBusy = false;
-  render();
+  return `<h1>${esc(t("experiments"))}</h1>
+  <div class="meta"><span>${esc(t("generatedAt"))}: ${esc(fmtTime(log.generatedAt))}</span></div>
+  <h2>${esc(t("pickRuns"))}</h2>
+  ${runs.length ? picker : `<div class="card">${esc(t("noRuns"))}</div>`}
+  ${compare}`;
 }
-
-// ---- members ----
-
-function memberStatusChip(m) {
-  if (m.rejected) return '<span class="chip chip-stalled">' + esc(t("rejectedWord")) + "</span>";
-  if (m.pending) return '<span class="chip chip-waiting">' + esc(t("pending")) + "</span>";
-  if (m.approved) return '<span class="chip chip-done">' + esc(t("approved")) + "</span>";
-  return '<span class="chip chip-quiet">' + esc(t("notRecorded")) + "</span>";
+function chatHtml() {
+  const examples = [t("example1"), t("example2"), t("example3")];
+  return `<h1>${esc(t("chat"))}</h1>
+  <span class="chip">${esc(t("chatAssistant"))}</span>
+  <div class="toolbar">${examples.map((q) => `<button type="button" class="small" data-action="chat-example" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+  <div class="chatlog">${state.chat.map((turn) => `<div class="msg q">${esc(turn.q)}</div><div class="msg a">${esc(turn.a)}${turn.grounded ? `<div class="meta"><span>${esc(turn.grounded.runs == null ? t("unknown") : turn.grounded.runs)} ${esc(t("runsWord"))}</span><span>${esc(turn.grounded.specs == null ? t("unknown") : turn.grounded.specs)} ${esc(t("specsWord"))}</span><span>${esc(fmtTime(turn.grounded.at))}</span></div>` : ""}</div>`).join("")}</div>
+  ${state.chatBusy ? bannerHtml("info", t("thinking")) : ""}
+  ${bannerHtml("bad", state.chatError)}
+  <form id="chat-form"><div class="field"><label for="chat-q">${esc(t("question"))}</label><textarea id="chat-q" name="q" maxlength="800" required></textarea></div>
+  <button type="submit" class="primary" ${state.chatBusy ? "disabled" : ""}>${esc(t("ask"))}</button></form>`;
 }
-
+function probeSentence(m) {
+  if (m.probe && m.probe.state === "ok") return t("probeOk") + " · " + fmtTime(m.probe.at);
+  if (m.probe && m.probe.state === "running") return t("probeRunning");
+  if (m.probe && m.probe.state === "failed") return t("probeFailed") + (m.probe.note ? ": " + m.probe.note : "");
+  if (!m.hasKey) return t("noKeyYet");
+  return t("unknown");
+}
+function memberStatus(m) {
+  if (m.rejected) return t("rejectedWord");
+  if (m.approved && !m.pending) return t("approved");
+  return t("pending");
+}
 function membersHtml() {
-  if (state.isOwner === false) return '<section class="card"><h2>' + esc(t("membersTitle")) + '</h2><div class="small muted">' + esc(t("ownerOnly")) + " " + esc(errText(state.membersError) || t("notOwner")) + "</div></section>";
-  if (!state.members && state.membersLoading) return '<section class="card"><h2>' + esc(t("membersTitle")) + '</h2><div class="small muted">' + esc(t("membersReading")) + "</div></section>";
-  const rows = state.members || [];
-  const head = '<tr><th>' + esc(t("email")) + "</th><th>" + esc(t("kaggleUser")) + "</th><th>" + esc(t("state")) + "</th><th>" + esc(t("keySaved")) + "</th><th>" + esc(t("probe")) + "</th><th>" + esc(t("readAt")) + "</th><th></th></tr>";
-  const body = rows.map((m) => {
-    const busy = state.memberBusy && state.memberBusy.indexOf(m.email) === 0;
-    return "<tr><td data-label=\"" + esc(t("email")) + "\">" + L(m.email) + "</td>" +
-      "<td data-label=\"" + esc(t("kaggleUser")) + "\">" + L(m.kaggle || "—") + "</td>" +
-      "<td data-label=\"" + esc(t("state")) + "\">" + memberStatusChip(m) + "</td>" +
-      "<td data-label=\"" + esc(t("keySaved")) + "\">" + esc(m.hasKey ? t("keySaved") : t("keyNotSaved")) + "</td>" +
-      '<td data-label="' + esc(t("probe")) + '"><div class="why">' + probeSentence(m) + "</div>" +
-      (m.kaggleOk && m.kaggleAt && !(m.probe && m.probe.state === "ok") ? '<div class="small muted">' + esc(t("kaggleAcceptedAt")) + " " + stamp(m.kaggleAt) + "</div>" : "") +
-      "</td>" +
-      "<td data-label=\"" + esc(t("savedAt")) + "\">" + (m.savedAt ? stamp(m.savedAt) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
-      '<td class="row-actions">' +
-      (isOwnAddress(m.email) ? '<span class="small muted">' + esc(t("ownAccount")) + "</span>" :
-        (m.approved ? '<span class="small muted">' + esc(t("approved")) + "</span>" :
-          '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>" +
-          '<button type="button" class="btn btn-quiet btn-small' + (state.confirm === "decline:" + m.email ? " is-armed" : "") + '" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + (state.confirm === "decline:" + m.email ? esc(t("tapAgainRemove")) : esc(t("decline"))) + "</button>")) +
-      "</td></tr>";
+  if (state.isOwner === false) return `<h1>${esc(t("members"))}</h1>${bannerHtml("info", t("ownerOnly"))}${bannerHtml("bad", state.membersError)}`;
+  if (!state.members) return `<h1>${esc(t("members"))}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.membersError)}`;
+  const quota = state.board && state.board.quota ? state.board.quota : {};
+  const rows = state.members.map((m) => {
+    const q = m.kaggle ? quotaFor(m.kaggle) : null;
+    return `<div class="card" style="margin-bottom:12px">
+      <div class="row"><strong class="grow">${esc(m.email || t("unknown"))}</strong><span class="chip ${m.rejected ? "failed" : m.approved && !m.pending ? "done" : "waiting"}">${esc(memberStatus(m))}</span></div>
+      <div class="meta">
+        <span>Kaggle: ${esc(m.kaggle || t("notRecorded"))}</span>
+        <span>${esc(t("mode"))}: ${esc(statusText(m.mode))}</span>
+        <span>${esc(t("keySaved"))}: ${esc(m.hasKey ? t("yes") : t("no"))}</span>
+        <span>${esc(t("kaggleAcceptedAt"))}: ${esc(m.kaggleAt ? fmtTime(m.kaggleAt) : t("notRecorded"))}</span>
+      </div>
+      <div class="meta"><span class="chip">${esc(probeSentence(m))}</span></div>
+      ${q ? `<div class="meta"><span>GPU: ${isNum(q.usedH) ? fmtNum(q.usedH) + " " + esc(t("hours")) + " " + esc(t("used")) : esc(t("notCounted"))}</span>
+      <span>${isNum(q.hoursLeft) ? fmtNum(q.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("unknown"))}</span>
+      <span>${esc(t("reset"))}: ${esc(quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown"))}</span>
+      <span>${esc(q.running ? t("busy") : t("free"))}</span>
+      <span>${esc(t("source"))}: ${esc(sourceText(q.usedFrom))}</span>
+      <span>${esc(t("lastRead"))}: ${esc(q.panel ? fmtLocal(q.panel.readAt, q.panel.readAtLocal) : t("notRecorded"))}</span></div>
+      <div class="member-quota">${quotaRing(q, "compact")}${isNum(q.usedPct) || isNum(q.usedH) ? `<div class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}"><i style="width:${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%"></i></div>` : ""}</div>`
+      : `<div class="meta"><span>GPU: ${esc(t("unknown"))}</span></div>`}
+      ${m.pending && !m.rejected && !m.owner ? `<div class="row">
+        <button type="button" class="primary small" data-action="member-approve" data-email="${esc(m.email || "")}">${esc(t("approve"))}</button>
+        <button type="button" class="danger small" data-action="member-reject" data-email="${esc(m.email || "")}">${esc(t("decline"))}</button>
+      </div>` : ""}
+    </div>`;
   }).join("");
-  return '<section class="card"><div class="row-between"><h2>' + esc(t("membersTitle")) + "</h2>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="reload-members">' + esc(t("refresh")) + "</button></div>" +
-    '<div class="small muted">' + esc(t("readAt")) + ": " + (state.membersReadAt ? stamp(state.membersReadAt) : esc(t("neverRead"))) + "</div>" +
-    (state.membersError ? '<div class="banner banner-bad">' + esc(errText(state.membersError)) + "</div>" : "") +
-    (rows.length ? '<div class="table-scroll"><table class="table">' + head + body + "</table></div>" : '<div class="small muted">' + esc(t("membersEmpty")) + "</div>") + "</section>";
+  return `<h1>${esc(t("members"))}</h1>
+  <div class="meta"><span>${esc(t("readAt"))}: ${esc(fmtTime(state.membersReadAt))}</span></div>
+  ${bannerHtml("bad", state.membersError)}
+  ${state.members.length ? rows : `<div class="card">${esc(t("membersEmpty"))}</div>`}`;
 }
-
-// ---- doctor ----
-
-function doctorRunsHtml(data) {
-  const runs = (data && data.runs) || [];
-  if (!runs.length) return '<div class="small muted">' + esc(t("doctorEmpty")) + "</div>";
-  return runs.map((run) => '<div class="card doctor-run">' +
-    '<div class="row-between"><span class="run-title">' + esc(run.title || run.runId) + '<span class="run-id">' + L(run.runId) + "</span></span>" +
-    '<span class="chip chip-' + esc(run.state === "finished" ? "done" : (run.state || "waiting")) + '">' + esc(run.state || t("unknown")) + "</span></div>" +
-    '<div class="small">' + esc(t("step")) + " " + (isNum(run.step) ? num(run.step, 0) : esc(t("noStep"))) + " / " + (isNum(run.totalSteps) ? num(run.totalSteps, 0) : esc(t("planUnknown"))) +
-    " · " + esc(t("account")) + " " + L(run.account || "unassigned") + " · " + esc(t("best")) + " " + (has(run.best) ? L(run.best) : esc(t("noResult"))) + "</div>" +
-    '<div class="small muted">' + esc(t("sessions")) + " " + num(run.sessions, 0) + " · " + esc(t("lastMoved")) + " " + stamp(run.updatedAt) + "</div>" +
-    sparkline(run.points) + "</div>").join("");
-}
-
 function doctorHtml() {
-  const header = '<section class="card"><div class="row-between"><h2>' + esc(t("doctorTitle")) + "</h2>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button></div>";
-  if (state.doctorLoading) return header + '<div class="small muted">' + esc(t("checkingLink")) + "</div></section>";
-  if (state.doctorError) {
-    return header + '<div class="banner banner-bad">' + esc(errText(state.doctorError)) + "</div>" +
-      '<div class="row-actions"><button type="button" class="btn" data-act="doctor-open">' + esc(t("open")) + "</button></div>" + doctorKeyForm() + "</section>";
+  const data = state.doctorData;
+  let body = "";
+  if (state.doctorError && !data) body = bannerHtml("bad", state.doctorError);
+  else if (!data) body = bannerHtml("info", state.doctorKey ? t("checkingLink") : "");
+  else {
+    body = `<div class="meta"><span>${esc(t("label"))}: ${esc(data.label || t("unknown"))}</span><span>${esc(t("readAt"))}: ${esc(fmtTime(data.at || state.doctorReadAt))}</span></div>
+    ${bannerHtml("bad", state.doctorError)}
+    ${(data.runs || []).map((r) => `<div class="card" style="margin-bottom:10px">
+      <div class="row"><strong class="grow">${esc(r.title || r.runId)}</strong><span class="chip">${esc(statusText(r.state))}</span></div>
+      <div class="meta"><span>${esc(accountLabel(r.account))}</span>
+      <span>${esc(t("step"))}: ${isNum(r.step) ? fmtNum(r.step, 0) : esc(t("noStep"))} / ${isNum(r.totalSteps) ? fmtNum(r.totalSteps, 0) : esc(t("planUnknown"))}</span>
+      <span>${esc(t("best"))}: ${esc(r.best || t("noResult"))}</span>
+      <span>${esc(t("sessions"))}: ${r.sessions == null ? esc(t("unknown")) : esc(r.sessions)}</span>
+      <span>${esc(t("lastMoved"))}: ${esc(fmtTime(r.updatedAt))}</span></div>
+      ${sparkline(r.points)}
+    </div>`).join("") || `<div class="card">${esc(t("noRuns"))}</div>`}`;
   }
-  if (!state.doctorData) {
-    return header + doctorKeyForm() + "</section>";
-  }
-  return header +
-    '<div class="small">' + esc(t("label")) + ": " + L(state.doctorData.label || "—") + " · " + esc(t("build")) + ": " + L(state.doctorData.build || t("unknown")) + "</div>" +
-    '<div class="small muted">' + esc(t("readAt")) + ": " + (state.doctorReadAt ? stamp(state.doctorReadAt) : esc(t("neverRead"))) + "</div>" +
-    '<div class="row-actions"><button type="button" class="btn btn-small" data-act="doctor-refresh">' + esc(t("refresh")) + "</button></div>" +
-    doctorKeyForm() + "</section>" + doctorRunsHtml(state.doctorData);
+  const hasError = !!state.doctorError;
+  return `<h1>${esc(t("doctor"))}</h1>
+  <form id="doctor-form" aria-describedby="doctor-status"><div class="field"><label for="doctor-key">${esc(t("doctorKey"))}</label>
+  <div class="row"><input id="doctor-key" name="k" type="${state.doctorKeyShown ? "text" : "password"}" autocomplete="off" value="" style="flex:1" aria-invalid="${hasError ? "true" : "false"}"${hasError ? ` aria-describedby="doctor-status"` : ""}>
+  <button type="button" class="small" data-action="toggle-key" data-target="doctor-key" aria-controls="doctor-key" aria-pressed="${state.doctorKeyShown ? "true" : "false"}">${esc(state.doctorKeyShown ? t("hideKey") : t("showKey"))}</button></div></div>
+  <div class="row"><button type="submit" class="primary">${esc(t("openDoctor"))}</button>
+  ${state.doctorKey ? `<button type="button" data-action="doctor-refresh">${esc(t("refresh"))}</button>` : ""}</div></form>
+  <div id="doctor-status" style="margin-top:16px" aria-live="polite">${body}</div>`;
 }
-
-function doctorKeyForm() {
-  return '<div class="doctor-key"><label class="field-label">' + esc(t("doctorKey")) +
-    '<input class="input" type="password" data-field="doctorKey" data-focus="doctorKey" value="' + esc(state.doctorKey) + '" aria-label="' + esc(t("doctorKey")) + '"></label>' +
-    '<button type="button" class="btn" data-act="doctor-open">' + esc(t("open")) + "</button></div>";
-}
-
 async function loadDoctor(key) {
-  state.doctorLoading = true;
+  if (!key) {
+    state.doctorError = t("doctorKeyRequired");
+    render();
+    const input = document.getElementById("doctor-key");
+    if (input) input.focus();
+    return;
+  }
+  state.doctorKey = key;
   state.doctorError = "";
   render();
   try {
-    const res = await callEndpoint({ action: "doctor", k: key });
+    const res = await endpoint({ action: "doctor", k: key });
     if (res && res.ok) {
       state.doctorData = res;
-      state.doctorReadAt = new Date();
-      state.doctorKeyLive = key;
-      state.doctorKey = "";
+      state.doctorReadAt = res.at || new Date().toISOString();
+      state.doctorError = "";
     } else {
-      state.doctorData = null;
-      state.doctorError = res && res.error ? res.error : t("doctorInvalid");
+      state.doctorError = doctorErrorText(res && res.error);
+      if (!state.doctorData) state.doctorData = null;
     }
-  } catch (err) {
-    state.doctorError = fail(null, err);
-  }
-  state.doctorLoading = false;
+  } catch (err) { state.doctorError = t("endpointUnreachable"); }
   render();
 }
-
-// ---- shell ----
-
-function visibleScreens() {
-  return state.isOwner === true ? SCREENS : ["board"];
-}
-
-function navHtml() {
-  const items = visibleScreens().map((screen) => {
-    const active = state.screen === screen ? " is-active" : "";
-    return '<a class="nav-link' + active + '" href="#/' + screen + '" data-nav="' + screen + '">' + esc(t(screen)) + "</a>";
-  }).join("");
-  return '<nav class="nav" aria-label="' + esc(t("nav")) + '">' + items + "</nav>";
-}
-
-function sidebarHtml() {
-  const who = state.user && state.user.email ? L(state.user.email) : "";
-  return '<aside class="sidebar">' +
-    '<div class="brand">Team<span class="brand-accent">dash</span></div>' +
-    navHtml() +
-    '<div class="side-foot">' +
-    (who ? '<div class="small muted">' + esc(t("signedInAs")) + " " + who + "</div>" : "") +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="sign-out">' + esc(t("signOut")) + "</button>" +
-    "</div></aside>";
-}
-
-function tabbarHtml() {
-  const tab = (href, label, active) => '<a class="tab' + (active ? " is-active" : "") + '" href="#/' + href + '">' + esc(label) + "</a>";
-  if (state.isOwner !== true) {
-    return '<nav class="tabbar" aria-label="' + esc(t("nav")) + '">' + tab("board", t("board"), state.screen === "board") + "</nav>";
-  }
-  const training = ["start", "queue", "resume"];
-  const rest = ["ops", "chat", "members", "doctor"];
-  const moreOpen = state.moreOpen;
-  const moreActive = moreOpen || rest.indexOf(state.screen) >= 0;
-  const panel = moreOpen
-    ? '<div class="tabmore">' + rest.map((screen) =>
-        '<a class="tabmore-link' + (state.screen === screen ? " is-active" : "") + '" href="#/' + screen + '">' + esc(t(screen)) + "</a>").join("") +
-      '<div class="tabmore-foot">' +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button>" +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="sign-out">' + esc(t("signOut")) + "</button>" +
-      "</div></div>"
-    : "";
-  return panel + '<nav class="tabbar" aria-label="' + esc(t("nav")) + '">' +
-    tab("board", t("board"), state.screen === "board") +
-    tab("start", t("training"), training.indexOf(state.screen) >= 0) +
-    tab("experiments", t("experiments"), state.screen === "experiments") +
-    '<button type="button" class="tab tab-more' + (moreActive ? " is-active" : "") + '" data-act="more" aria-expanded="' + (moreOpen ? "true" : "false") + '">' + esc(t("more")) + "</button>" +
-    "</nav>";
-}
-
-function authShellHtml() {
-  return '<div class="auth-wrap"><div class="auth-card card">' +
-    '<div class="brand brand-lg">Team<span class="brand-accent">dash</span></div>' +
-    '<div class="small muted">' + esc(t("checkingSession")) + "</div>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button>" +
-    "</div></div>";
-}
-
 function authHtml() {
-  const build = state.version ? L(state.version) : esc(t("buildUnknown"));
-  const behind = state.version && state.version.indexOf("+probefirst") < 0;
-  return '<div class="auth-wrap"><div class="auth-card card">' +
-    '<div class="brand brand-lg">Team<span class="brand-accent">dash</span></div>' +
-    '<h1>' + esc(t("signInTitle")) + "</h1>" +
-    (state.authError ? '<div class="banner banner-bad">' + esc(errText(state.authError)) + "</div>" : "") +
-    (state.authWait ? '<div class="banner banner-warn">' + esc(t("signInWaiting")) + "</div>" : "") +
-    '<button type="button" class="btn btn-primary btn-wide" data-act="sign-in"' + (state.signingIn ? " disabled" : "") + ">" + esc(state.signingIn ? t("signingIn") : t("signIn")) + "</button>" +
-    (behind ? '<div class="banner banner-warn">' + esc(t("deploymentBehind")) + "</div>" : "") +
-    '<div class="small muted">' + esc(t("build")) + ": " + build + "</div>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button>" +
-    "</div></div>";
-}
-
-function joinBodyHtml() {
   const join = state.join;
-  if (!join) {
-    return '<div class="small muted">' + esc(errText(state.joinError) || t("loadingMore")) + "</div>";
+  let inner = "";
+  if (!state.user) {
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1>
+    ${bannerHtml("bad", state.authError)}
+    ${inAppBrowser() ? bannerHtml("", t("inAppBrowser")) : ""}
+    <button type="button" class="primary" data-action="signin" ${state.signingIn ? "disabled" : ""} aria-busy="${state.signingIn ? "true" : "false"}" style="width:100%">${esc(state.signingIn ? t("signingIn") : t("signIn"))}</button>
+    ${state.signingIn ? `<div class="meta" style="margin-top:12px" role="status" aria-live="polite"><span class="chip waiting">${esc(t("signingInHint"))}</span></div>
+    <button type="button" data-action="signin-cancel" style="width:100%;margin-top:12px">${esc(t("cancel"))}</button>` : ""}
+    ${!state.signingIn && state.authRedirect ? `<button type="button" data-action="signin-redirect" style="width:100%;margin-top:12px">${esc(t("useRedirect"))}</button>` : ""}`;
+  } else if (!join) {
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.joinError)}
+    <button type="button" data-action="join-refresh">${esc(t("retry"))}</button>`;
+  } else if (join.next === "add-key") {
+    inner = `<div class="auth-brand">${brandHtml()}</div><h1>${esc(t("joinTitle"))}</h1>
+    ${bannerHtml("bad", state.joinError)}
+    <form id="join-form">
+      <div class="field"><label for="join-name">${esc(t("name"))}</label><input id="join-name" name="name" autocomplete="name" value="${esc(state.user.displayName || "")}"></div>
+      <div class="field"><label for="join-email">${esc(t("email"))}</label><input id="join-email" name="email" readonly value="${esc(join.email || state.user.email || "")}"></div>
+      <div class="field"><label for="join-user">${esc(t("kaggleUser"))}</label><input id="join-user" name="username" autocomplete="username" required></div>
+      <div class="field"><label for="join-token">${esc(t("kaggleKey"))}</label>
+      <div class="row"><input id="join-token" name="token" type="password" autocomplete="off" required style="flex:1">
+      <button type="button" class="small" data-action="toggle-key" data-target="join-token" aria-controls="join-token" aria-pressed="false">${esc(t("showKey"))}</button></div></div>
+      <button type="submit" class="primary" style="width:100%">${esc(t("join"))}</button>
+    </form>`;
+  } else if (join.next === "waiting-probe") {
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1><div class="meta" style="margin-bottom:14px"><span class="chip waiting">${esc(t("waitingProbe"))}</span></div>
+    ${bannerHtml("bad", state.joinError)}
+    <button type="button" data-action="probe-check">${esc(t("probeRetry"))}</button>`;
+  } else if (join.next === "waiting-approval") {
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1><div class="meta" style="margin-bottom:14px"><span class="chip waiting">${esc(t("waitingApproval"))}</span>${join.probe ? `<span class="chip">${esc(probeSentence({ probe: join.probe, hasKey: join.hasKey }))}</span>` : ""}</div>
+    ${bannerHtml("bad", state.joinError)}
+    <button type="button" data-action="join-refresh">${esc(t("refreshStatus"))}</button>`;
+  } else if (join.next === "rejected") {
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1><div class="meta" style="margin-bottom:14px"><span class="chip failed">${esc(t("rejected"))}</span></div>${bannerHtml("bad", state.joinError)}`;
+  } else {
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1>${bannerHtml("info", t("loading"))}`;
   }
-  const probe = join.probe || null;
-  if (join.next === "add-key") {
-    return '<form class="join-form" data-form="join">' +
-      '<label class="field-label">' + esc(t("email")) + '<input class="input" type="text" value="' + esc(join.email || "") + '" readonly aria-label="' + esc(t("email")) + '"></label>' +
-      '<label class="field-label">' + esc(t("kaggleUser")) + '<input class="input" type="text" data-field="kaggleUser" data-focus="kaggleUser" aria-label="' + esc(t("kaggleUser")) + '"></label>' +
-      '<label class="field-label">' + esc(t("kaggleKey")) + '<input class="input" type="password" data-field="kaggleKey" data-focus="kaggleKey" aria-label="' + esc(t("kaggleKey")) + '"></label>' +
-      '<div class="small muted">' + esc(t("keyHint")) + "</div>" +
-      (state.joinError ? '<div class="banner banner-bad">' + esc(errText(state.joinError)) + "</div>" : "") +
-      '<button type="submit" class="btn btn-primary"' + (state.joinBusy ? " disabled" : "") + ">" + esc(state.joinBusy ? t("joining") : t("join")) + "</button>" +
-      "</form>";
-  }
-  if (join.next === "waiting-probe") {
-    return '<div class="small">' + esc(t("waitingProbe")) + "</div>" +
-      (probe && probe.state ? '<div class="small muted">' + esc(t("probe")) + ": " + esc(probe.state) + (probe.kernel ? " · " + L(probe.kernel) : "") + "</div>" : "") +
-      (state.joinError ? '<div class="banner banner-bad">' + esc(errText(state.joinError)) + "</div>" : "") +
-      '<button type="button" class="btn" data-act="probe-check">' + esc(t("probeCheckAgain")) + "</button>";
-  }
-  if (join.next === "waiting-approval") {
-    return '<div class="small">' + esc(t("waitingApproval")) + "</div>" +
-      (state.joinError ? '<div class="banner banner-bad">' + esc(errText(state.joinError)) + "</div>" : "") +
-      '<button type="button" class="btn" data-act="refresh-join">' + esc(t("refreshStatus")) + "</button>";
-  }
-  if (join.next === "rejected") {
-    return '<div class="small">' + esc(t("rejected")) + "</div>" +
-      '<button type="button" class="btn btn-quiet" data-act="refresh-join">' + esc(t("refreshStatus")) + "</button>";
-  }
-  return '<div class="small muted">' + esc(t("loadingMore")) + "</div>";
+  return `<div class="center"><div class="authbox">
+    <div class="row" style="justify-content:flex-end;margin-bottom:12px">${langButton()}
+    ${state.user ? `<button type="button" data-action="signout">${esc(t("signOut"))}</button>` : ""}</div>
+    ${inner}
+  </div></div>`;
 }
-
-function joinHtml() {
-  const join = state.join || {};
-  const title = join.next === "waiting-probe" ? t("waitingProbeTitle")
-    : join.next === "waiting-approval" ? t("waitingApprovalTitle")
-    : join.next === "rejected" ? t("rejectedTitle") : t("joinTitle");
-  return '<div class="auth-wrap"><div class="auth-card card">' +
-    '<div class="row-between"><div class="brand">Team<span class="brand-accent">dash</span></div>' +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button></div>" +
-    "<h1>" + esc(title) + "</h1>" + joinBodyHtml() +
-    '<div class="small muted">' + esc(t("signedInAs")) + " " + L(join.email || (state.user && state.user.email) || "") + "</div>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="sign-out">' + esc(t("signOut")) + "</button>" +
-    "</div></div>";
-}
-
-function runListHtml() {
-  const runs = filteredRuns();
-  if (!runs.length) {
-    if (state.chip !== "all") return '<div class="small muted">' + esc(t("noRunsInState")) + "</div>";
-    if (state.accountFilter) return '<div class="small muted">' + esc(t("noRunsOnAccount")) + ' <button type="button" class="btn btn-quiet btn-small" data-act="clear-account">' + esc(t("showEveryAccount")) + "</button></div>";
-    if (state.search) return '<div class="small muted">' + esc(t("noMatch")) + ' <button type="button" class="btn btn-quiet btn-small" data-act="clear-search">' + esc(t("clear")) + "</button></div>";
-    return '<div class="small muted">' + esc(t("boardEmpty")) + "</div>";
-  }
-  return runs.map(runRowHtml).join("");
-}
-
-function specsWithoutRecordsHtml() {
-  const missing = specsWithoutRecords();
-  if (!missing.length) return "";
-  return '<div class="sub-block"><h3>' + esc(t("specsNoRecord")) + "</h3>" +
-    missing.map((spec) => '<div class="spec-row"><span>' + esc(spec.title || spec.runId) + " · " + L(spec.runId) + '</span><span class="small muted">' + esc(t("noRecordYet")) + "</span></div>").join("") + "</div>";
-}
-
-function boardHtml() {
-  if (!state.board) {
-    return '<section class="card"><h2>' + esc(t("board")) + '</h2><div class="small muted">' + (state.boardError ? esc(t("boardFailed")) + " " + esc(errText(state.boardError)) : esc(t("readingBoard"))) + "</div>" +
-      (state.boardError ? '<div class="row-actions"><button type="button" class="btn" data-act="reload-board">' + esc(t("retry")) + "</button></div>" : "") + "</section>";
-  }
-  return freshnessHtml() + needsYouStripHtml() + accountCardsHtml() +
-    queuePanelHtml() + resumePanelHtml() +
-    '<section class="card"><div class="row-between"><h2>' + esc(t("runs")) + "</h2>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="reload-board">' + esc(t("refresh")) + "</button></div>" +
-    runsToolbarHtml() + '<div class="run-list">' + runListHtml() + "</div>" + specsWithoutRecordsHtml() + "</section>";
-}
-
-function queuePanelHtml() {
-  const queue = queueView();
-  const entries = ((queue && queue.entries) || []).filter((e) => e.state === "waiting");
-  return '<section class="card"><div class="row-between"><h2>' + esc(t("queuePanel")) + "</h2>" +
-    '<span class="small muted">' + esc(t("waiting")) + ": " + num(queue ? queue.waiting : 0, 0) + "</span></div>" +
-    (queue && queue.night ? '<div class="small muted">' + nightText(queue.night) + "</div>" : "") +
-    (entries.length ? entries.map(queueEntryHtml).join("") : '<div class="small muted">' + esc(t("queueEmpty")) + "</div>") + "</section>";
-}
-
-function resumePanelHtml() {
-  const settings = resumeSettings();
-  if (!settings) return "";
-  const savedSettings = (state.board && state.board.resume && state.board.resume.settings) || null;
-  const savedMode = savedSettings ? savedSettings.mode : null;
-  const modes = ["off", "suggest", "auto"].map((mode) =>
-    '<button type="button" class="mode-btn' + (savedMode === mode ? " is-active" : "") + '" data-act="resume-mode" data-mode="' + mode + '">' + esc(t("mode" + mode.charAt(0).toUpperCase() + mode.slice(1))) + "</button>").join("");
-  const log = resumeLog();
-  return '<section class="card"><h2>' + esc(t("resumePanel")) + "</h2>" +
-    '<div class="modes">' + modes + "</div>" +
-    (state.resumeDraft && savedMode && state.resumeDraft.mode !== savedMode ? '<div class="small why">' + esc(t("unsaved")) + ": " + esc(t("mode" + state.resumeDraft.mode.charAt(0).toUpperCase() + state.resumeDraft.mode.slice(1))) + "</div>" : "") +
-    '<div class="why">' + esc(t("mode" + settings.mode.charAt(0).toUpperCase() + settings.mode.slice(1) + "Why")) + "</div>" +
-    '<div class="resume-caps">' +
-    '<label class="field-label">' + esc(t("maxPerDay")) + '<input class="input" type="number" min="0" max="10" data-field="maxPerDay" data-focus="maxPerDay" value="' + esc(settings.maxPerDay) + '" aria-label="' + esc(t("maxPerDay")) + '"></label>' +
-    '<label class="field-label">' + esc(t("minQuota")) + '<input class="input" type="number" step="0.5" min="0" data-field="minQuotaH" data-focus="minQuotaH" value="' + esc(settings.minQuotaH) + '" aria-label="' + esc(t("minQuota")) + '"></label>' +
-    '<label class="check"><input type="checkbox" data-field="startAnytime" data-focus="startAnytime"' + (settings.startAnytime ? " checked" : "") + "> " + esc(t("startAnytime")) + "</label></div>" +
-    (state.resumeMsg ? '<div class="banner banner-ok">' + esc(state.resumeMsg) + "</div>" : "") +
-    (state.resumeError ? '<div class="banner banner-bad">' + esc(errText(state.resumeError)) + "</div>" : "") +
-    '<div class="row-actions"><button type="button" class="btn btn-small" data-act="resume-save"' + (state.resumeBusy ? " disabled" : "") + ">" + esc(state.resumeBusy ? t("readingMore") : t("save")) + "</button></div>" +
-    (log.length ? '<div class="small muted">' + esc(t("attempts")) + ": " + num(log.length, 0) + "</div>" : '<div class="small muted">' + esc(t("noAttempts")) + "</div>") + "</section>";
-}
-
-function screenBody() {
-  const body = screenBodyInner();
-  if (state.screen === "board") return body;
-  return staleBannerHtml() + body;
-}
-
-function screenBodyInner() {
-  if (state.screen === "board") return boardHtml();
+function screenHtml() {
+  if (!canOpenScreen(state.screen)) return boardHtml();
   if (state.screen === "start") return startHtml();
   if (state.screen === "queue") return queueHtml();
   if (state.screen === "resume") return resumeHtml();
@@ -2157,267 +1282,413 @@ function screenBodyInner() {
   if (state.screen === "experiments") return experimentsHtml();
   if (state.screen === "chat") return chatHtml();
   if (state.screen === "members") return membersHtml();
-  if (state.screen === "doctor") return doctorHtml();
   return boardHtml();
 }
-
+function restoreFocus(action) {
+  if (!action) return;
+  const el = document.querySelector(`[data-action="${action}"]`);
+  if (el && !el.disabled) el.focus();
+}
+function snapshotInputs() {
+  const values = {};
+  document.querySelectorAll("input, textarea").forEach((el) => {
+    const key = el.id || el.name;
+    if (!key || ["password", "file", "checkbox", "radio", "hidden", "submit", "button"].includes(el.type)) return;
+    values[key] = { value: el.value };
+  });
+  const active = document.activeElement;
+  const focusKey = active && (active.id || active.name) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) ? (active.id || active.name) : "";
+  let selStart = null, selEnd = null;
+  try { selStart = active && active.selectionStart; selEnd = active && active.selectionEnd; } catch (err) {}
+  return { values: values, focusKey: focusKey, selStart: selStart, selEnd: selEnd };
+}
+function restoreInputs(snap) {
+  if (!snap) return;
+  document.querySelectorAll("input, textarea").forEach((el) => {
+    const key = el.id || el.name;
+    const saved = key ? snap.values[key] : null;
+    if (!saved || ["password", "file", "checkbox", "radio", "hidden", "submit", "button"].includes(el.type)) return;
+    if (el.value !== saved.value) el.value = saved.value;
+  });
+  if (snap.focusKey) {
+    const el = document.getElementById(snap.focusKey) || document.querySelector('[name="' + snap.focusKey + '"]');
+    if (el && !el.disabled) {
+      el.focus();
+      try { if (snap.selStart != null) el.setSelectionRange(snap.selStart, snap.selEnd); } catch (err) {}
+    }
+  }
+}
 function render() {
-  const root = document.getElementById("app");
-  if (!root) return;
-  const focus = focusKey();
-  document.documentElement.lang = state.lang;
+  const active = document.activeElement;
+  const focusAction = active && active.dataset ? active.dataset.action : "";
+  const inputSnap = snapshotInputs();
+  document.documentElement.lang = state.lang === "ar" ? "ar" : "en";
   document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
-  if (state.doctorPage) {
-    root.innerHTML = '<main class="content content-doctor">' + doctorHtml() + "</main>" + toastHtml();
-  } else if (!state.user) {
-    root.innerHTML = (state.authReady ? authHtml() : authShellHtml()) + toastHtml();
-  } else if (!state.join) {
-    root.innerHTML = '<div class="auth-wrap"><div class="auth-card card"><div class="brand">Team<span class="brand-accent">dash</span></div>' +
-      '<div class="small muted">' + esc(errText(state.joinError) || t("loadingMore")) + "</div>" +
-      (state.joinError ? '<button type="button" class="btn" data-act="refresh-join">' + esc(t("retry")) + "</button>" : "") + "</div></div>" + toastHtml();
-  } else if (state.join.next !== "member") {
-    root.innerHTML = joinHtml() + toastHtml();
-  } else {
-    root.innerHTML = sidebarHtml() + '<main class="content">' + screenBody() + "</main>" + tabbarHtml() + toastHtml();
+  const app = document.getElementById("app");
+  const isDoctorPage = location.pathname.endsWith("doctor.html");
+  if (isDoctorPage) {
+    app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">${brandHtml()}</div>${langButton()}</div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
+    bind();
+    restoreInputs(inputSnap);
+    if (!inputSnap.focusKey) restoreFocus(focusAction);
+    return;
   }
-  paintBars();
-  restoreFocus(focus);
-}
-
-function paintBars() {
-  const bars = document.querySelectorAll("[data-bar]");
-  for (let i = 0; i < bars.length; i += 1) {
-    const value = Number(bars[i].getAttribute("data-bar"));
-    if (Number.isFinite(value)) bars[i].style.width = Math.max(0, Math.min(100, value)) + "%";
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) {
+    app.innerHTML = authHtml() + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
+    bind();
+    restoreInputs(inputSnap);
+    if (!inputSnap.focusKey) restoreFocus(focusAction);
+    return;
   }
+  app.innerHTML = `<div class="shell">${navHtml()}<main class="main">${topbarHtml()}${screenHtml()}</main></div>
+  ${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
+  bind();
+  restoreInputs(inputSnap);
+  if (!inputSnap.focusKey) restoreFocus(focusAction);
 }
-
-function toastHtml() {
-  return state.toast ? '<div class="toast" role="status">' + esc(state.toast) + "</div>" : "";
+function readQueueForm(form) {
+  state.queueForm = {
+    runId: form.runId.value,
+    want: form.want.value,
+    priority: form.priority.value,
+    deadline: form.deadline.value,
+    note: form.note.value,
+    startAnytime: form.startAnytime.checked
+  };
 }
-
-// ---- events ----
-
-function setLang(lang) {
-  state.lang = lang;
-  try { localStorage.setItem(LANG_KEY, lang); } catch (err) { state.lang = lang; }
+function bind() {
+  document.querySelectorAll("[data-action]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      const action = el.dataset.action;
+      const isDoctorPage = location.pathname.endsWith("doctor.html");
+      if (state.isOwner !== true && (OWNER_ACTIONS.includes(action) || (action === "doctor-refresh" && !isDoctorPage))) {
+        state.screen = "board";
+        render();
+        return;
+      }
+      if (action === "lang") {
+        state.lang = state.lang === "en" ? "ar" : "en";
+        localStorage.setItem("teamdash-lang", state.lang);
+        render();
+      } else if (action === "signin") signIn(false);
+      else if (action === "signin-redirect") signIn(true);
+      else if (action === "signin-cancel") cancelSignIn();
+      else if (action === "signout") signOutUser();
+      else if (action === "join-refresh") refreshJoin();
+      else if (action === "probe-check") { state.probeTries = 0; pollProbe(true); }
+      else if (action === "toggle-key") {
+        const input = document.getElementById(el.dataset.target || "join-token");
+        if (!input) return;
+        input.type = input.type === "password" ? "text" : "password";
+        const shown = input.type === "text";
+        if (input.id === "doctor-key") state.doctorKeyShown = shown;
+        el.setAttribute("aria-pressed", shown ? "true" : "false");
+        el.textContent = shown ? t("hideKey") : t("showKey");
+        input.focus();
+      } else if (action === "refresh") { await loadBoard(true); await loadMembers(false); render(); }
+      else if (action === "chip") { state.chip = el.dataset.chip; render(); }
+      else if (action === "account-filter") { state.accountFilter = el.dataset.account; state.screen = "board"; render(); }
+      else if (action === "clear-account") { state.accountFilter = ""; render(); }
+      else if (action === "open-run") openRun(el.dataset.run);
+      else if (action === "clear-filters") { state.search = ""; state.chip = "all"; state.accountFilter = ""; state.sort = "newest"; render(); }
+      else if (action === "goto-start") { if (el.dataset.run !== state.openRunId) { render(); return; } state.startRunId = el.dataset.run; state.pick = null; disarmStart(); location.hash = "#/start"; }
+      else if (action === "goto-queue") { if (el.dataset.run !== state.openRunId) { render(); return; } state.queueForm.runId = el.dataset.run; disarmQueue(); location.hash = "#/queue"; }
+      else if (action === "stop-run") doStop(el.dataset.run);
+      else if (action === "load-pick") loadPick();
+      else if (action === "dispatch") doDispatch();
+      else if (action === "run-smoke") doSmoke(el.dataset.run);
+      else if (action === "queue-cancel") cancelQueue(el.dataset.id);
+      else if (action === "resume-mode") saveResume({ mode: el.dataset.mode });
+      else if (action === "member-approve") memberAction("memberapprove", el.dataset.email);
+      else if (action === "member-reject") memberAction("memberreject", el.dataset.email);
+      else if (action === "chat-example") {
+        const box = document.getElementById("chat-q");
+        if (box) { box.value = el.dataset.q; box.focus(); }
+      } else if (action === "reload-log") { state.log = null; state.logError = ""; state.logTried = false; render(); }
+      else if (action === "copy-doctor") {
+        const input = document.getElementById("doctor-url");
+        if (input) { input.select(); try { await navigator.clipboard.writeText(input.value); toast(t("copied")); } catch (err) { document.execCommand("copy"); toast(t("copied")); } }
+      } else if (action === "revoke-doctor") revokeDoctor(el.dataset.id);
+      else if (action === "doctor-refresh") loadDoctor(state.doctorKey);
+    });
+  });
+  const search = document.getElementById("run-search");
+  if (search) search.addEventListener("input", () => {
+    state.search = search.value;
+    const pos = search.selectionStart;
+    render();
+    const next = document.getElementById("run-search");
+    if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+  });
+  const sort = document.getElementById("run-sort");
+  if (sort) sort.addEventListener("change", () => { state.sort = sort.value; render(); });
+  const startRun = document.getElementById("start-run");
+  if (startRun) startRun.addEventListener("change", () => {
+    state.startRunId = startRun.value; state.pick = null; state.chosenAccount = "";
+    state.override = false; disarmStart(); state.startResult = ""; state.startError = "";
+    render();
+  });
+  document.querySelectorAll("input[name=account]").forEach((radio) => {
+    radio.addEventListener("change", () => { state.chosenAccount = radio.value; disarmStart(); render(); });
+  });
+  const override = document.getElementById("override");
+  if (override) override.addEventListener("change", () => { state.override = override.checked; disarmStart(); render(); });
+  document.querySelectorAll("[data-compare]").forEach((box) => {
+    box.addEventListener("change", () => {
+      const id = box.dataset.compare;
+      if (box.checked) {
+        if (state.compareIds.length >= 4) { box.checked = false; toast(t("pickRuns")); return; }
+        state.compareIds.push(id);
+      } else state.compareIds = state.compareIds.filter((x) => x !== id);
+      render();
+    });
+  });
+  const joinForm = document.getElementById("join-form");
+  if (joinForm) joinForm.addEventListener("submit", submitJoin);
+  const queueForm = document.getElementById("queue-form");
+  if (queueForm && state.isOwner === true) {
+    queueForm.addEventListener("submit", submitQueue);
+    const syncQueue = () => {
+      readQueueForm(queueForm);
+      if (!state.queueArmed) return;
+      state.queueArmedForm = queueSnapshot(state.queueForm);
+      const banner = document.getElementById("queue-confirm-banner");
+      if (banner) banner.textContent = queueBannerText(state.queueArmedForm);
+    };
+    queueForm.addEventListener("input", syncQueue);
+    queueForm.addEventListener("change", syncQueue);
+  }
+  const resumeForm = document.getElementById("resume-form");
+  if (resumeForm && state.isOwner === true) resumeForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.target;
+    saveResume({
+      maxPerDay: form.maxPerDay.value === "" ? undefined : Number(form.maxPerDay.value),
+      minQuotaH: form.minQuotaH.value === "" ? undefined : Number(form.minQuotaH.value),
+      startAnytime: form.startAnytime.checked
+    });
+  });
+  const chatForm = document.getElementById("chat-form");
+  if (chatForm && state.isOwner === true) chatForm.addEventListener("submit", submitChat);
+  const doctorLinkForm = document.getElementById("doctor-link-form");
+  if (doctorLinkForm && state.isOwner === true) doctorLinkForm.addEventListener("submit", mintDoctor);
+  const doctorForm = document.getElementById("doctor-form");
+  if (doctorForm && location.pathname.endsWith("doctor.html")) doctorForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadDoctor(event.target.k.value.trim());
+    event.target.k.value = "";
+  });
+}
+async function openRun(runId) {
+  state.openRunId = state.openRunId === runId ? "" : runId;
+  state.runDetailError = "";
+  state.runDetail = null;
+  const token = ++state.runDetailToken;
+  if (!state.openRunId) { state.runLoading = false; render(); return; }
+  state.runLoading = true;
+  render();
+  try {
+    const res = await endpoint({ action: "run", runId: runId }, 45000);
+    if (token !== state.runDetailToken || state.openRunId !== runId) return;
+    if (res && res.ok && res.run && res.run.runId === runId) state.runDetail = res.run;
+    else if (res && res.ok) state.runDetailError = t("endpointUnreachable");
+    else state.runDetailError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) {
+    if (token !== state.runDetailToken || state.openRunId !== runId) return;
+    state.runDetailError = t("endpointUnreachable");
+  }
+  if (token !== state.runDetailToken) return;
+  state.runLoading = false;
+  render();
+  const detail = document.getElementById("run-detail");
+  if (detail) detail.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function doDispatch() {
+  if (state.startBusy) return;
+  if (!state.pick || state.pick.runId !== state.startRunId) { disarmStart(); state.startError = t("endpointUnreachable"); render(); return; }
+  if (!state.startArmed) { armStart(); render(); return; }
+  disarmStart();
+  state.startBusy = true; state.startError = ""; state.startResult = ""; render();
+  try {
+    const gate = state.pick && state.pick.gate;
+    const bypass = !!(gate && gate.state !== "pass" && gate.state !== "self" && state.override);
+    const res = await dispatchRun(state.startRunId, state.chosenAccount, bypass);
+    if (res && res.ok) {
+      state.startResult = t("startedOk") + ": " + (res.kernel || t("unknown")) + " · " + t("session") + " " + (res.session || t("unknown"));
+      await loadBoard(false);
+    } else state.startError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) { state.startError = t("endpointUnreachable"); }
+  state.startBusy = false;
+  disarmStart();
   render();
 }
-
-function onFieldChange(field, el) {
-  if (field === "search") state.search = el.value;
-  else if (field === "sort") state.sort = el.value;
-  else if (field === "startRun") { state.startRunId = el.value; state.pick = null; state.startArmed = false; state.chosenAccount = ""; state.override = false; }
-  else if (field === "override") state.override = el.checked;
-  else if (field === "queueRun") { state.queueForm.runId = el.value; state.queueArmed = false; }
-  else if (field === "queuePriority") { state.queueForm.priority = el.value; state.queueArmed = false; }
-  else if (field === "queueWant") { state.queueForm.want = el.value; state.queueArmed = false; }
-  else if (field === "queueDeadline") { state.queueForm.deadline = el.value; state.queueArmed = false; }
-  else if (field === "queueNote") { state.queueForm.note = el.value.slice(0, 200); state.queueArmed = false; }
-  else if (field === "queueAnytime") { state.queueForm.startAnytime = el.checked; state.queueArmed = false; }
-  else if (field === "maxPerDay" || field === "minQuotaH") {
-    if (!state.resumeDraft) state.resumeDraft = Object.assign({}, resumeSettings());
-    state.resumeDraft[field] = el.value === "" ? "" : Number(el.value);
-  } else if (field === "startAnytime") {
-    if (!state.resumeDraft) state.resumeDraft = Object.assign({}, resumeSettings());
-    state.resumeDraft.startAnytime = el.checked;
-  } else if (field === "chatInput") state.chatDraft = el.value;
-  else if (field === "doctorLabel") state.doctorLabel = el.value;
-  else if (field === "doctorKey") state.doctorKey = el.value;
+async function doSmoke(runId) {
+  if (state.smokeBusy) return;
+  if (state.smokeArmed !== runId) { armSmoke(runId); render(); return; }
+  disarmSmoke();
+  state.smokeBusy = true;
+  render();
+  try {
+    const pickRes = await endpoint({ action: "pick", runId: runId }, 45000);
+    const rec = pickRes && pickRes.pick && pickRes.pick.recommended;
+    if (!rec) { state.smokeBusy = false; toast(t("noAccount")); return; }
+    const res = await dispatchRun(runId, rec.kaggle, false);
+    if (res && res.ok) { toast(t("startedOk") + ": " + (res.kernel || "")); await loadBoard(true); }
+    else toast((res && res.error) || t("endpointUnreachable"));
+  } catch (err) { toast(t("endpointUnreachable")); }
+  state.smokeBusy = false;
+  render();
 }
-
-function onClick(event) {
-  const target = event.target.closest("[data-act]");
-  if (!target) return;
-  const act = target.getAttribute("data-act");
-  if (act === "prov-toggle") {
-    const id = target.getAttribute("data-prov");
-    const detail = document.querySelector('[data-prov-detail="' + id + '"]');
-    if (!detail) return;
-    const willOpen = detail.hasAttribute("hidden");
-    if (willOpen) detail.removeAttribute("hidden"); else detail.setAttribute("hidden", "");
-    target.setAttribute("aria-expanded", willOpen ? "true" : "false");
-    target.classList.toggle("is-open", willOpen);
-    return;
-  }
-  if (act === "more") { state.moreOpen = !state.moreOpen; render(); return; }
-  if (act === "lang") { setLang(state.lang === "ar" ? "en" : "ar"); return; }
-  if (act === "sign-in") { signIn(); return; }
-  if (act === "sign-out") { signOutUser(); return; }
-  if (act === "refresh-join") { refreshJoin(); return; }
-  if (act === "probe-check") { state.probeTries = 0; pollProbe(true); return; }
-  if (act === "chip") { state.chip = target.getAttribute("data-chip"); render(); return; }
-  if (act === "clear-search") { state.search = ""; render(); return; }
-  if (act === "filter-account") { state.accountFilter = target.getAttribute("data-account"); render(); return; }
-  if (act === "clear-account") { state.accountFilter = ""; render(); return; }
-  if (act === "open-run") { openRun(target.getAttribute("data-run")); return; }
-  if (act === "start-for") {
-    state.startRunId = target.getAttribute("data-run");
-    state.screen = "start";
-    state.pick = null;
-    state.chosenAccount = "";
-    location.hash = "#/start";
-    render();
-    loadPick();
-    return;
-  }
-  if (act === "load-pick") { loadPick(); return; }
-  if (act === "choose-account") { state.chosenAccount = target.getAttribute("data-account"); state.startArmed = false; render(); return; }
-  if (act === "start-run") { doStart(); return; }
-  if (act === "smoke") { runSmoke(); return; }
-  if (act === "queue-save") { saveQueue(); return; }
-  if (act === "queue-cancel") { cancelQueue(target.getAttribute("data-id")); return; }
-  if (act === "resume-mode") {
-    if (!state.resumeDraft) state.resumeDraft = Object.assign({}, resumeSettings());
-    state.resumeDraft.mode = target.getAttribute("data-mode");
-    state.resumeMsg = "";
-    render();
-    return;
-  }
-  if (act === "resume-save") { saveResume(); return; }
-  if (act === "reload-board") { loadBoard(true); return; }
-  if (act === "reload-members") { loadMembers(true); return; }
-  if (act === "approve") { memberAction("memberapprove", target.getAttribute("data-email")); return; }
-  if (act === "decline") {
-    const email = target.getAttribute("data-email");
-    if (state.confirm !== "decline:" + email) { state.confirm = "decline:" + email; render(); return; }
-    state.confirm = "";
-    memberAction("memberreject", email);
-    return;
-  }
-  if (act === "decline-account") {
-    const kaggle = target.getAttribute("data-kaggle");
-    const row = memberRowFor(kaggle);
-    if (!row) return;
-    if (state.confirm !== "decline:" + kaggle) { state.confirm = "decline:" + kaggle; render(); return; }
-    state.confirm = "";
-    memberAction("memberreject", row.email);
-    return;
-  }
-  if (act === "reload-log") { loadLog(true); return; }
-  if (act === "compare-pick") {
-    const runId = target.getAttribute("data-run");
-    const index = state.compareIds.indexOf(runId);
-    if (index >= 0) state.compareIds.splice(index, 1);
-    else if (state.compareIds.length < 4) state.compareIds.push(runId);
-    render();
-    return;
-  }
-  if (act === "chat-example") { state.chatDraft = target.getAttribute("data-text"); render(); return; }
-  if (act === "mint-link") {
-    if (state.confirm !== "mint") { state.confirm = "mint"; render(); return; }
-    state.confirm = "";
-    mintDoctorLink();
-    return;
-  }
-  if (act === "revoke-link") {
-    const id = target.getAttribute("data-id");
-    if (state.confirm !== "revoke:" + id) { state.confirm = "revoke:" + id; render(); return; }
-    state.confirm = "";
-    revokeDoctorLink(id);
-    return;
-  }
-  if (act === "copy-link") { copyLink(); return; }
-  if (act === "doctor-open") {
-    const key = (state.doctorKey || "").trim();
-    if (!key) { state.doctorError = { code: "doctorKeyRequired" }; render(); return; }
-    loadDoctor(key);
-    return;
-  }
-  if (act === "doctor-refresh") {
-    const key = (state.doctorKey || state.doctorKeyLive || "").trim();
-    if (key) loadDoctor(key);
-    else toast(t("doctorKeyRequired"));
-    return;
-  }
+async function doStop(runId) {
+  if (state.stopBusy || runId !== state.openRunId) return;
+  if (!(state.board && state.board.capabilities && state.board.capabilities.stop === true)) return;
+  if (state.stopArmed !== runId) { armStop(runId); render(); return; }
+  disarmStop();
+  state.stopBusy = true; render();
+  try {
+    const prep = await endpoint({ action: "stoprequest", runId: runId }, 45000);
+    const res = prep && prep.ok && prep.confirmToken
+      ? await endpoint({ action: "stoprequest", runId: runId, confirmToken: prep.confirmToken }, 45000)
+      : prep;
+    if (res && res.ok) { toast(t("saved")); await loadBoard(false); }
+    else toast((res && res.error) || t("endpointUnreachable"));
+  } catch (err) { toast(t("endpointUnreachable")); }
+  state.stopBusy = false;
+  render();
 }
-
-function onSubmit(event) {
-  const form = event.target;
-  const name = form.getAttribute("data-form");
+async function submitQueue(event) {
   event.preventDefault();
-  if (name === "join") { submitJoin(form); return; }
-  if (name === "chat") {
-    const input = form.querySelector('[data-field="chatInput"]');
-    askChat(input ? input.value : state.chatDraft);
-  }
+  readQueueForm(event.target);
+  if (state.queueBusy) return;
+  if (!state.queueArmed || !state.queueArmedForm) { armQueue(state.queueForm); render(); return; }
+  if (queueFormChanged(state.queueForm, state.queueArmedForm)) { armQueue(state.queueForm); render(); return; }
+  const f = queueSnapshot(state.queueArmedForm);
+  disarmQueue();
+  state.queueBusy = true; state.queueError = ""; state.queueMsg = ""; render();
+  try {
+    const res = await endpoint({
+      action: "queueadd", runId: f.runId, want: f.want, priority: f.priority,
+      deadline: f.deadline ? new Date(f.deadline).toISOString() : null,
+      note: f.note, startAnytime: f.startAnytime
+    });
+    if (res && res.ok) {
+      state.queueMsg = t("queued") + (res.gate && res.gate.state ? " · " + t("gate") + ": " + statusText(res.gate.state) : "");
+      await loadBoard(false);
+    } else state.queueError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) { state.queueError = t("endpointUnreachable"); }
+  state.queueBusy = false;
+  disarmQueue();
+  render();
 }
-
-function onInput(event) {
-  const el = event.target;
-  const field = el.getAttribute("data-field");
-  if (!field) return;
-  onFieldChange(field, el);
-  if (field === "search") render();
+async function cancelQueue(id) {
+  try {
+    const res = await endpoint({ action: "queuecancel", id: id });
+    if (res && res.ok) toast(t("saved"));
+    else toast((res && res.error) || t("endpointUnreachable"));
+  } catch (err) { toast(t("endpointUnreachable")); }
+  await loadBoard(true);
 }
-
-function onRoute() {
-  const hash = location.hash || "#/board";
-  const name = hash.replace(/^#\/?/, "").split("?")[0];
-  let screen = SCREENS.indexOf(name) >= 0 ? name : "board";
-  if (visibleScreens().indexOf(screen) < 0) screen = "board";
-  state.moreOpen = false;
-  state.confirm = "";
-  if (screen !== state.screen) {
-    state.screen = screen;
-    state.openRunId = "";
-    state.runDetail = null;
-    state.startArmed = false;
-    state.queueArmed = false;
+async function submitChat(event) {
+  event.preventDefault();
+  const q = event.target.q.value.trim();
+  if (!q || state.chatBusy) return;
+  state.chatBusy = true; state.chatError = ""; render();
+  try {
+    const history = state.chat.slice(-4).map((turn) => ({ q: turn.q, a: turn.a }));
+    const res = await endpoint({ action: "chat", q: q, history: history }, 45000);
+    if (res && res.ok) state.chat.push({ q: q, a: res.answer || "", grounded: res.grounded || null });
+    else state.chatError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) { state.chatError = t("endpointUnreachable"); }
+  state.chatBusy = false;
+  render();
+}
+async function mintDoctor(event) {
+  event.preventDefault();
+  state.doctorLinkError = "";
+  try {
+    const res = await endpoint({ action: "doctorlink", label: event.target.label.value.trim() });
+    if (res && res.ok) state.doctorLink = res;
+    else state.doctorLinkError = (res && res.error) || t("endpointUnreachable");
+  } catch (err) { state.doctorLinkError = t("endpointUnreachable"); }
+  render();
+}
+async function revokeDoctor(id) {
+  try {
+    const res = await endpoint({ action: "doctorrevoke", id: id });
+    if (res && res.ok) { state.doctorLink = null; toast(t("saved")); }
+    else toast((res && res.error) || t("endpointUnreachable"));
+  } catch (err) { toast(t("endpointUnreachable")); }
+  render();
+}
+function route() {
+  const hash = location.hash.replace("#/", "").split("?")[0];
+  if (hash === "doctor" && !location.pathname.endsWith("doctor.html")) {
+    state.screen = "board";
+    history.replaceState(null, "", location.pathname + location.search + "#/board");
+  } else if (SCREENS.includes(hash)) {
+    if (state.isOwner === false && hash !== "board") {
+      state.screen = "board";
+      history.replaceState(null, "", location.pathname + location.search + "#/board");
+    } else state.screen = hash;
   }
   render();
-  if (screen === "experiments") loadLog(false);
-  if (screen === "members" && !state.members && state.user) loadMembers(false);
 }
-
-// ---- timers ----
-
-function startTimers() {
-  setInterval(() => {
-    if (!state.user || !isVisible() || typingNow()) return;
-    if (state.join && state.join.next === "member") loadBoard(false);
-  }, 60000);
-  setInterval(() => {
-    if (!state.user || !isVisible() || typingNow()) return;
-    if (state.screen === "members" || state.screen === "board" || state.screen === "ops") loadMembers(false);
-  }, 30000);
-}
-
-// ---- boot ----
-
 function readDoctorFragment() {
   const hash = location.hash || "";
   const match = hash.match(/k=([^&]+)/);
-  if (!match) return "";
-  const key = decodeURIComponent(match[1]);
-  history.replaceState(null, "", location.pathname + location.search);
-  return key;
-}
-
-function boot() {
-  try {
-    const saved = localStorage.getItem(LANG_KEY);
-    if (saved === "ar" || saved === "en") state.lang = saved;
-  } catch (err) { state.lang = "en"; }
-  state.doctorPage = /doctor\.html$/.test(location.pathname);
-  document.addEventListener("click", onClick);
-  document.addEventListener("submit", onSubmit);
-  document.addEventListener("input", onInput);
-  document.addEventListener("change", onInput);
-  window.addEventListener("hashchange", onRoute);
-  window.addEventListener("online", () => { state.offline = false; render(); });
-  window.addEventListener("offline", () => { state.offline = true; render(); });
-  loadVersion();
-  if (state.doctorPage) {
-    render();
-    const key = readDoctorFragment();
-    if (key) loadDoctor(key);
-  } else {
-    state.screen = (location.hash || "#/board").replace(/^#\/?/, "") || "board";
-    if (SCREENS.indexOf(state.screen) < 0) state.screen = "board";
-    render();
-    initAuth();
+  if (match) {
+    const key = decodeURIComponent(match[1]);
+    const isDoctorPage = location.pathname.endsWith("doctor.html");
+    if (!isDoctorPage) {
+      history.replaceState(null, "", location.pathname + location.search + "#/board");
+      state.screen = "board";
+      render();
+      return true;
+    }
+    history.replaceState(null, "", location.pathname + location.search);
+    loadDoctor(key);
+    return true;
   }
+  return false;
 }
-
-boot();
+window.addEventListener("storage", (event) => {
+  if (event.key !== "teamdash-lang") return;
+  const next = event.newValue === "ar" ? "ar" : event.newValue === "en" ? "en" : "";
+  if (!next || next === state.lang) return;
+  state.lang = next;
+  render();
+});
+window.addEventListener("hashchange", () => {
+  if (!readDoctorFragment()) route();
+});
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  state.nowMs = Date.now();
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
+  render();
+}, 30000);
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
+  loadBoard(false);
+}, 60000);
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
+  if (state.isOwner === true && (state.screen === "members" || state.screen === "board" || state.screen === "ops")) loadMembers(false).then(render);
+}, 30000);
+(async function init() {
+  const isDoctorPage = location.pathname.endsWith("doctor.html");
+  if (isDoctorPage) {
+    render();
+    readDoctorFragment();
+    return;
+  }
+  route();
+  if (readDoctorFragment()) return;
+  await initAuth();
+  render();
+})();

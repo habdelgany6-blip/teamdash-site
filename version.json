@@ -1,15 +1,12 @@
 {
-  "build": "2026-12-25T23:52:00Z",
-  "deployedAt": "2026-12-25T23:52:00Z",
+  "build": "2026-12-26T17:26:00Z muse build",
+  "deployedAt": "2026-12-26T17:26:00Z",
+  "source": "muse branch tip bf13602 (muse/ folder)",
   "assets": {
-    "theme.js": "934bc4b918",
-    "styles.v3.css": "80b9c2b7bf",
-    "app.v4.js": "3d342c2020",
-    "styles.v2.css": "47a6287fd3",
-    "ops.v2.js": "67d828cef7",
-    "experiments.v1.css": "70950ce810",
-    "experiments.v1.js": "978dd15c5e",
-    "chat.v1.css": "caee8451c2",
-    "chat.v1.js": "b00d7fec1f"
+    "index.html": "2bf88552df0ad7a4e9528153f1fdd029695908e8ee86dfbe4f519a40f3397cbc",
+    "app.js": "5bda61b42725e8435f064f5ae4395fbcdc8571725c9a74057bec2f6cadf1a32f",
+    "styles.css": "74683a2552d48ba7a599ae3365003c7de591ebeb16c5b2587a3f2fa94b482163",
+    "404.html": "8f9843b3aa3ebf39dba1a7f60c08341b9cb5dbfff172a1b010394fc887d3cf6a",
+    "doctor.html": "24683cb92f865149c64c6421a02dff846111f297720d8c83160c3e296e810751"
   }
 }
