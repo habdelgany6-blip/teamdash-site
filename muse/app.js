@@ -83,7 +83,7 @@ const STR = {
     statusDone: "done", statusFinished: "finished", statusFailed: "failed", statusStalled: "stalled",
     statusNotAdvancing: "not advancing", statusQueued: "queued", statusDispatched: "dispatched",
     statusCancelled: "cancelled", statusComplete: "complete",
-    gatePass: "pass", gateFail: "fail", gateSelf: "self",
+    gatePass: "pass", gateFail: "fail", gateSelf: "self", gateMissing: "missing", gateStale: "stale", gateRunning: "running", asOf: "as of", ago: "ago",
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
     chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
@@ -155,7 +155,7 @@ const STR = {
     statusDone: "خلصت", statusFinished: "خلصت", statusFailed: "فشلت", statusStalled: "واقفة",
     statusNotAdvancing: "مش بتتقدم", statusQueued: "في الانتظار", statusDispatched: "اتبدأت",
     statusCancelled: "اتلغت", statusComplete: "اكتملت",
-    gatePass: "ناجحة", gateFail: "فاشلة", gateSelf: "ذاتية",
+    gatePass: "ناجحة", gateFail: "فاشلة", gateSelf: "ذاتية", gateMissing: "مفقودة", gateStale: "قديمة", gateRunning: "شغالة", asOf: "حسب قراءة من", ago: "فاتت",
     nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
     candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
     chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
@@ -261,6 +261,82 @@ function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function isNum(value) { return typeof value === "number" && Number.isFinite(value); }
+function repairTitle(value) {
+  return String(value == null ? "" : value)
+    .replace(/\uFFFD/g, "\u2014")
+    .replace(/\s+\?\s+/g, " \u2014 ")
+    .replace(/\s+\u2013\s+/g, " \u2014 ");
+}
+function reasonText(value) {
+  const text = (Array.isArray(value) ? value.join("; ") : String(value == null ? "" : value)).trim();
+  if (!text || state.lang !== "ar") return text;
+  let out = text;
+  const pairs = [
+    [/^smoke gate:\s*/i, "بوابة الاختبار: "],
+    [/\b(?:the )?session ended cleanly/gi, "الجلسة خلصت بنظافة"],
+    [/with steps left in the plan/gi, "ولسه فيه خطوات في الخطة"],
+    [/nothing is running/gi, "مفيش حاجة شغالة"],
+    [/this run has no step target on record, so whether the plan is complete is unknown/gi, "التشغيلة دي مفيش هدف خطوات مسجل ليها، فمش معروف الخطة كاملة ولا لا"],
+    [/the run recorded that it finished/gi, "التشغيلة سجلت إنها خلصت"],
+    [/the run recorded that it died/gi, "التشغيلة سجلت إنها ماتت"],
+    [/the run recorded that it failed/gi, "التشغيلة سجلت إنها فشلت"],
+    [/the run recorded a failure/gi, "التشغيلة سجلت فشل"],
+    [/Kaggle reported the kernel complete/gi, "Kaggle قال إن النواة اكتملت"],
+    [/Kaggle reported the kernel ended in error/gi, "Kaggle قال إن النواة خلصت بخطأ"],
+    [/no session has been started/gi, "لسه مفيش جلسة بدأت"],
+    [/no session record yet/gi, "لسه مفيش سجل جلسة"],
+    [/no session record was ever written/gi, "مفيش سجل جلسة اتكتب أبدًا"],
+    [/its record moved/gi, "سجلها اتحرك"],
+    [/no record for/gi, "مفيش سجل من"],
+    [/the process may have died or may be silent/gi, "العملية ممكن تكون ماتت أو ساكتة"],
+    [/there is no such run spec in the store/gi, "مفيش مواصفة تشغيلة كده في المخزن"],
+    [/the run spec is no longer in the store/gi, "مواصفة التشغيلة ما بقتش في المخزن"],
+    [/the spec is no longer in the store/gi, "المواصفة ما بقتش في المخزن"],
+    [/this is the smoke itself, so it is not gated/gi, "ده الاختبار نفسه، فمش عليه بوابة"],
+    [/no smoke is named on this run's spec \(smokeRunId\), so no smoke has been proven for it/gi, "مفيش اختبار متسمي في مواصفة التشغيلة دي (smokeRunId)، فمفيش اختبار مثبت ليها"],
+    [/the spec names smoke ([^,]+), but there is no such run in the store/gi, "المواصفة مسمية الاختبار $1، بس مفيش تشغيلة كده في المخزن"],
+    [/the smoke ([^ ]+) could not be read from the store, so nothing is proven/gi, "الاختبار $1 ما اتقراش من المخزن، فمفيش حاجة مثبتة"],
+    [/the smoke ([^ ]+) is running now/gi, "الاختبار $1 شغال دلوقتي"],
+    [/so nothing is proven yet/gi, "فمفيش حاجة مثبتة لسه"],
+    [/so nothing is proven/gi, "فمفيش حاجة مثبتة"],
+    [/the smoke ([^ ]+) failed/gi, "الاختبار $1 فشل"],
+    [/the smoke ([^ ]+) ended without recording a step, so it proves nothing/gi, "الاختبار $1 خلص من غير ما يسجل خطوة، فمش بيثبت حاجة"],
+    [/the smoke ([^ ]+) stopped at/gi, "الاختبار $1 وقف عند"],
+    [/the gate needs/gi, "البوابة محتاجة"],
+    [/the last passing smoke ([^ ]+) is/gi, "آخر اختبار ناجح $1 عمره"],
+    [/the code and data in the store have moved since/gi, "الكود والبيانات في المخزن اتغيروا من وقتها"],
+    [/smoke ([^ ]+) reached/gi, "الاختبار $1 وصل"],
+    [/the smoke ([^ ]+) is/gi, "الاختبار $1"],
+    [/in an unknown state/gi, "في حالة غير معروفة"],
+    [/no reason recorded/gi, "مفيش سبب مسجل"],
+    [/which is not a pass/gi, "وده مش نجاح"],
+    [/no step recorded/gi, "لا خطوة مسجلة"],
+    [/step ([\d,]+) of its ([\d,]+) budget/gi, "خطوة $1 من ميزانيته $2"],
+    [/the account it asks for \(([^)]+)\) has no Kaggle token on the board/gi, "الحساب اللي طالباه ($1) مفيش توكن Kaggle ليه على اللوحة"],
+    [/the account it asks for \(([^)]+)\) is not on the board/gi, "الحساب اللي طالباه ($1) مش على اللوحة"],
+    [/no account can take it right now/gi, "مفيش حساب يقدر ياخدها دلوقتي"],
+    [/no account can take it/gi, "مفيش حساب يقدر ياخدها"],
+    [/a long run \(about ([^)]+) h\)/gi, "تشغيلة طويلة (حوالي $1 ساعة)"],
+    [/a long run/gi, "تشغيلة طويلة"],
+    [/dispatch is off in this pass/gi, "البدء مقفول في المرور ده"],
+    [/the start failed/gi, "البدء فشل"],
+    [/no answer from Kaggle/gi, "مفيش رد من Kaggle"],
+    [/already re-started ([\d]+) times today \(cap ([\d]+)\)/gi, "اتعاد بدؤها $1 مرة النهاردة (الحد $2)"],
+    [/last attempt/gi, "آخر محاولة"],
+    [/waiting the ([\d]+)-minute backoff/gi, "منتظرة مهلة $1 دقيقة"],
+    [/its best account has ([\d.]+) h left, under the ([\d.]+) h floor/gi, "أفضل حساب ليها فاضل فيه $1 ساعة، أقل من حد $2 ساعة"],
+    [/could not be checked/gi, "ما اتفحصش"],
+    [/night window closed/gi, "نافذة الليل مقفولة"],
+    [/smoke ok/gi, "الاختبار ناجح"],
+    [/\(exit ([^)]+)\)/gi, "(خروج $1)"],
+    [/([\d.]+) days old/gi, "$1 يوم"],
+    [/([\d,]+) steps/gi, "$1 خطوة"],
+    [/dispatched/gi, "اتبدأت"],
+    [/ago/gi, "فاتت"]
+  ];
+  pairs.forEach(([re, ar]) => { out = out.replace(re, ar); });
+  return out;
+}
 function fmtNum(value, digits) {
   if (!isNum(value)) return t("unknown");
   return value.toLocaleString(state.lang === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: digits == null ? 2 : digits });
@@ -290,7 +366,7 @@ function liveAgeMin(iso, fallbackAgeMin, payloadAt) {
   return null;
 }
 function whyChip(why) {
-  const text = String(why || "").trim();
+  const text = reasonText(why);
   if (!text) return "";
   const short = text.length > 140 ? text.slice(0, 137) + "…" : text;
   return `<span class="chip" title="${esc(text)}">${esc(t("reason"))}: ${esc(short)}</span>`;
@@ -555,7 +631,7 @@ function statusText(value) {
     stalled: "statusStalled", not_advancing: "statusNotAdvancing", queued: "statusQueued",
     dispatched: "statusDispatched", cancelled: "statusCancelled", canceled: "statusCancelled",
     complete: "statusComplete", completed: "statusComplete",
-    pass: "gatePass", fail: "gateFail", self: "gateSelf",
+    pass: "gatePass", fail: "gateFail", self: "gateSelf", missing: "gateMissing", stale: "gateStale", running_gate: "gateRunning",
     off: "modeOff", suggest: "suggest", auto: "auto", restart: "restart", none: "none",
     low: "low", normal: "normal", high: "high"
   };
@@ -691,12 +767,16 @@ function quotaCard(m, prominent) {
   const quota = state.board.quota || {};
   const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
   const reset = quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown");
-  const readAt = m.panel ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : fmtLocal(quota.panelReadAt, quota.panelReadAtLocal);
-  const running = m.running ? `${esc(m.running.title || m.running.runId)} · ${esc(t("step"))} ${isNum(m.running.step) ? fmtNum(m.running.step, 0) : esc(t("noStep"))}` : esc(t("free"));
+  const hasPanelReading = !!(m.panel && (m.panel.readAt || m.panel.readAtLocal));
+  const readAt = hasPanelReading ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded");
+  const readAgeMin = hasPanelReading ? liveAgeMin(m.panel.readAt, null, state.board && state.board.at) : null;
+  const staleReading = !hasPanelReading || (isNum(readAgeMin) && readAgeMin > 60);
+  const staleSuffix = staleReading ? " · " + t("asOf") + " " + (isNum(readAgeMin) ? ageText(readAgeMin) + " " + t("ago") : t("notRecorded")) : "";
+  const running = m.running ? `${esc(repairTitle(m.running.title || m.running.runId))} · ${esc(t("step"))} ${isNum(m.running.step) ? fmtNum(m.running.step, 0) : esc(t("noStep"))}${esc(staleSuffix)}` : esc(t("free") + staleSuffix);
   const measured = isNum(m.usedH);
   const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
   return `<div class="card quota-card${prominent ? " quota-prominent" : ""}">
-    <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : "done"}">${esc(m.running ? t("busy") : t("free"))}</span></div>
+    <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : staleReading ? "paused" : "done"}">${esc((m.running ? t("busy") : t("free")) + staleSuffix)}</span></div>
     <div class="quota-layout">
       ${quotaRing(m, prominent)}
       <div class="quota-stats">
@@ -793,7 +873,7 @@ function stopHtml(run) {
 function runDetailHtml(run) {
   if (!run) return "";
   if (state.openRunId && run.runId !== state.openRunId) return `<section class="card" id="run-detail">${bannerHtml("info", t("loading"))}</section>`;
-  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(s.memberLabel || s.member))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
+  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(s.memberLabel || s.member || s.account || s.kaggle || run.memberLabel || run.member || run.account || run.kaggle))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
   const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? fmtNum(h.top1 * 100, 2) + "%" : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? fmtNum(h.top5 * 100, 2) + "%" : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
   return `<section class="card" id="run-detail">
     <div class="row"><h2 class="grow" style="margin:0">${esc(run.title || run.runId)}</h2><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
@@ -850,7 +930,7 @@ function boardHtml() {
 }
 function specOptions(selected) {
   const specs = dedupedSpecs();
-  return specs.map((s) => `<option value="${esc(s.runId)}" ${s.runId === selected ? "selected" : ""}>${esc(s.title || s.runId)} (${esc(s.runId)})</option>`).join("");
+  return specs.map((s) => `<option value="${esc(s.runId)}" ${s.runId === selected ? "selected" : ""}>${esc(repairTitle(s.title || s.runId))} (${esc(s.runId)})</option>`).join("");
 }
 function startHtml() {
   if (!state.board) return `<h1>${esc(t("start"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", state.boardError)}`;
@@ -873,8 +953,8 @@ function startHtml() {
       <span>${esc(n.running ? t("busy") : t("free"))}</span>
       ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
       <span>${esc(t("source"))}: ${esc(sourceText(n.usedFrom))}</span>
-      <span>${esc(t("readAt"))}: ${esc(fmtLocal(n.panelReadAt, n.panelReadAtLocal))}</span></span>
-      ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(state.lang === "ar" ? statusText(b) : b)}</span></span>`).join("")}
+      <span>${esc(t("readAt"))}: ${esc(isNum(n.usedH) && (n.panelReadAt || n.panelReadAtLocal) ? fmtLocal(n.panelReadAt, n.panelReadAtLocal) : t("notRecorded"))}</span></span>
+      ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(reasonText(b))}</span></span>`).join("")}
     </label>`;
   }).join("");
   return `<h1>${esc(t("start"))}</h1>
@@ -917,7 +997,7 @@ function queueEntriesHtml(queue) {
   const entries = (queue && queue.entries) || [];
   if (!entries.length) return `<div class="card">${esc(t("queueEmpty"))}</div>`;
   return entries.map((e) => `<div class="card" style="margin-bottom:10px">
-    <div class="row"><strong class="grow">${esc(e.title || e.runId)}</strong><span class="chip waiting">${esc(statusText(e.state))}</span></div>
+    <div class="row"><strong class="grow">${esc(repairTitle(e.title || e.runId))}</strong><span class="chip waiting">${esc(statusText(e.state))}</span></div>
     <div class="meta">
       <span>${esc(t("position"))}: ${e.position == null ? esc(t("unknown")) : esc(e.position)}</span>
       <span>${esc(t("priority"))}: ${esc(statusText(e.priority))}</span>
@@ -968,7 +1048,7 @@ function resumeHtml() {
   if (!resume) return `<h1>${esc(t("resume"))}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.resumeError)}`;
   const s = resume.settings || {};
   const modes = [["off", t("modeOff")], ["suggest", t("modeSuggest")], ["auto", t("modeAuto")]];
-  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${esc(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(state.lang === "ar" && row.lastWhy ? statusText(row.lastWhy) : (row.lastWhy || ""))}</td></tr>`).join("");
+  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${esc(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(reasonText(row.lastWhy || ""))}</td></tr>`).join("");
   const candidates = resumeCandidates();
   const candidateHtml = candidates.length ? candidates.map(({ run, action, account, why }) => {
     const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, Math.max(0, run.step / run.targetSteps * 100)) : null;
@@ -1017,7 +1097,7 @@ function opsHtml() {
   const runs = state.board.runs || [];
   const needs = runs.filter((r) => ["failed", "not_advancing", "paused"].includes(r.phase));
   const events = [];
-  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, session: s.session, state: s.state, step: s.step, at: s.at, member: s.memberLabel || s.member })));
+  runs.forEach((r) => (r.sessions || []).forEach((s) => events.push({ runId: r.runId, title: r.title, session: s.session, state: s.state, step: s.step, at: s.at, member: s.memberLabel || s.member || s.account || s.kaggle || r.memberLabel || r.member || r.account || r.kaggle })));
   events.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const memberByKaggle = {};
   (state.members || []).forEach((m) => { if (m.kaggle) memberByKaggle[m.kaggle] = m; });
@@ -1158,12 +1238,12 @@ function membersHtml() {
         <span>${esc(t("kaggleAcceptedAt"))}: ${esc(m.kaggleAt ? fmtTime(m.kaggleAt) : t("notRecorded"))}</span>
       </div>
       <div class="meta"><span class="chip">${esc(probeSentence(m))}</span></div>
-      ${q ? `<div class="meta"><span>GPU: ${isNum(q.usedH) ? fmtNum(q.usedH) + " " + esc(t("hours")) + " " + esc(t("used")) : esc(t("notCounted"))}</span>
-      <span>${isNum(q.hoursLeft) ? fmtNum(q.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("unknown"))}</span>
+      ${q ? `<div class="meta">${isNum(q.usedH) ? `<span>GPU: ${fmtNum(q.usedH) + " " + esc(t("hours")) + " " + esc(t("used"))}</span>
+      <span>${isNum(q.hoursLeft) ? fmtNum(q.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("unknown"))}</span>` : ""}
       <span>${esc(t("reset"))}: ${esc(quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown"))}</span>
       <span>${esc(q.running ? t("busy") : t("free"))}</span>
       <span>${esc(t("source"))}: ${esc(sourceText(q.usedFrom))}</span>
-      <span>${esc(t("lastRead"))}: ${esc(q.panel ? fmtLocal(q.panel.readAt, q.panel.readAtLocal) : t("notRecorded"))}</span></div>
+      <span>${esc(t("lastRead"))}: ${esc(q.panel && (q.panel.readAt || q.panel.readAtLocal) ? fmtLocal(q.panel.readAt, q.panel.readAtLocal) : t("notRecorded"))}</span></div>
       <div class="member-quota">${quotaRing(q, "compact")}${isNum(q.usedPct) || isNum(q.usedH) ? `<div class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}"><i style="width:${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%"></i></div>` : ""}</div>`
       : `<div class="meta"><span>GPU: ${esc(t("unknown"))}</span></div>`}
       ${m.pending && !m.rejected && !m.owner ? `<div class="row">
