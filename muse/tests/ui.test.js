@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,authErrorText};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -343,5 +343,19 @@ console.log(n + " tests passed");
   x2.state.theme = "dark";
   ok(x2.themeButton().includes("<svg") && !/>[^<]*المظهر/.test(x2.themeButton()) && x2.themeButton().includes('aria-label="المظهر: غامق'), "theme icon only, label in aria");
   ok(!x2.boardHtml().includes("<span>منتظرة: في الانتظار"), "no explanatory filter text visible");
+  // auth/internal-error: CSP must allow Firebase auth iframe + Google script, error friendly
+  for (const rel of ["firebase.json", "backend/firebase.json"]) {
+    const csp = JSON.parse(fs.readFileSync(path.join(root, rel), "utf8")).hosting.headers[0].headers.find((h) => h.key === "Content-Security-Policy").value;
+    ok(/script-src[^;]*https:\/\/apis\.google\.com/.test(csp), rel + " CSP script-src apis.google.com");
+    ok(/frame-src[^;]*https:\/\/teamdash-934a0\.firebaseapp\.com/.test(csp), rel + " CSP frame-src firebaseapp auth iframe");
+    ok(/connect-src[^;]*https:\/\/teamdash-934a0\.firebaseapp\.com/.test(csp), rel + " CSP connect-src firebaseapp");
+  }
+  x2.state.lang = "ar";
+  const authErr = x2.authErrorText({ code: "auth/internal-error" });
+  ok(authErr === "تسجيل الدخول ما كملش، جرّب تاني" && !authErr.includes("auth/"), "internal-error friendly arabic, no raw code");
+  ok(!x2.authErrorText({ code: "auth/whatever-new" }).includes("auth/"), "unknown auth code never shown raw");
+  x2.state.lang = "en";
+  ok(!x2.authErrorText({ code: "auth/internal-error" }).includes("auth/"), "internal-error friendly english, no raw code");
+  ok(app.includes('code.includes("internal-error")') && app.includes("state.authRedirect = true"), "internal-error offers redirect fallback");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
