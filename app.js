@@ -1977,11 +1977,9 @@ function navHtml() {
 }
 
 function sidebarHtml() {
-  const build = state.version ? L(state.version) : esc(t("buildUnknown"));
   const who = state.user && state.user.email ? L(state.user.email) : "";
   return '<aside class="sidebar">' +
     '<div class="brand">Team<span class="brand-accent">dash</span></div>' +
-    '<div class="build-line">' + esc(t("build")) + ": " + build + "</div>" +
     navHtml() +
     '<div class="side-foot">' +
     (who ? '<div class="small muted">' + esc(t("signedInAs")) + " " + who + "</div>" : "") +
