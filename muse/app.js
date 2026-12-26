@@ -64,7 +64,7 @@ const STR = {
     doctorKeyRequired: "Key required",
     inAppBrowser: "Open in Chrome / Safari",
     popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
-    signInFailed: "Sign-in failed", authUnavailable: "Sign-in unavailable",
+    signInFailed: "Sign-in didn't finish — try again", signInRetry: "Sign-in didn't finish — try again", authUnavailable: "Sign-in unavailable",
     endpointUnreachable: "Offline", lastGood: "·",
     quotaWarning: "Quota warning", myQuota: "My GPU quota", gpuQuota: "GPU quota", total: "Total",
     of: "of", updated: "Updated", exitCode: "Exit code",
@@ -136,7 +136,7 @@ const STR = {
     doctorKeyRequired: "المفتاح مطلوب",
     inAppBrowser: "افتح في كروم / سفاري",
     popupBlocked: "النافذة اتحظرت", popupClosed: "نافذة جوجل اتقفلت", useRedirect: "كمّل في نفس التبويب", signingInHint: "كمّل في نافذة جوجل", signInCancelled: "اتلغى تسجيل الدخول", unauthorizedDomain: "الدومين غير مسموح",
-    signInFailed: "فشل تسجيل الدخول", authUnavailable: "تسجيل الدخول غير متاح",
+    signInFailed: "تسجيل الدخول ما كملش، جرّب تاني", signInRetry: "تسجيل الدخول ما كملش، جرّب تاني", authUnavailable: "تسجيل الدخول غير متاح",
     endpointUnreachable: "غير متصل", lastGood: "·",
     quotaWarning: "تحذير حصة", myQuota: "حصة GPU بتاعتي", gpuQuota: "حصة GPU", total: "الإجمالي",
     of: "من", updated: "اتحدث", exitCode: "كود الخروج",
@@ -476,8 +476,9 @@ function authErrorText(err) {
   if (code.includes("popup-closed") || code.includes("cancelled-popup-request")) return t("popupClosed");
   if (code.includes("popup-blocked")) return t("popupBlocked");
   if (code.includes("unauthorized-domain")) return t("unauthorizedDomain");
+  if (code.includes("internal-error") || code.includes("network-request-failed")) return t("signInRetry");
   if (inAppBrowser()) return t("inAppBrowser");
-  return t("signInFailed") + (code ? ": " + code : "");
+  return t("signInFailed");
 }
 async function signIn(redirect) {
   if (!state.auth || !state.authMod) { state.authError = t("authUnavailable"); render(); return; }
@@ -492,7 +493,7 @@ async function signIn(redirect) {
   } catch (err) {
     const code = err && err.code ? String(err.code) : "";
     if (state.signInCancelled) state.authError = t("signInCancelled");
-    else if (code.includes("popup-blocked") || code.includes("popup-closed") || code.includes("cancelled-popup-request") || code.includes("operation-not-supported")) {
+    else if (code.includes("popup-blocked") || code.includes("popup-closed") || code.includes("cancelled-popup-request") || code.includes("operation-not-supported") || code.includes("internal-error")) {
       state.authError = authErrorText(err);
       state.authRedirect = true;
     } else state.authError = authErrorText(err);
