@@ -1690,7 +1690,7 @@ function doctorHtml() {
       '<div class="row-actions"><button type="button" class="btn" data-act="doctor-open">' + esc(t("open")) + "</button></div>" + doctorKeyForm() + "</section>";
   }
   if (!state.doctorData) {
-    return header + '<div class="small muted">' + esc(t("doctorKeyRequired")) + "</div>" + doctorKeyForm() + "</section>";
+    return header + doctorKeyForm() + "</section>";
   }
   return header +
     '<div class="small">' + esc(t("label")) + ": " + L(state.doctorData.label || "—") + " · " + esc(t("build")) + ": " + L(state.doctorData.build || t("unknown")) + "</div>" +
