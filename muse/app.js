@@ -36,7 +36,7 @@ const STR = {
     step: "Step", best: "Best", bestStep: "Best step", sessions: "Sessions", history: "History",
     epoch: "Epoch", trainLoss: "Train loss", valLoss: "Val loss", top1: "Top-1", top5: "Top-5",
     state: "State", started: "Started", minutes: "Minutes", resumed: "Resumed", yes: "Yes", no: "No",
-    runSmoke: "Smoke · 100", tapAgainSmoke: "Tap again to run smoke", pickRun: "Run", checkNow: "Check",
+    runSmoke: "Run smoke · 100 steps", tapAgainSmoke: "Tap again to run smoke", pickRun: "Run", checkNow: "Check",
     gate: "Smoke gate", needHours: "Estimated length", hours: "h", recommended: "Recommended",
     startAnyway: "Start anyway", startOn: "Start on",
     tapAgainStart: "Tap again to start", starting: "Starting", startedOk: "Started",
@@ -82,7 +82,7 @@ const STR = {
     statusStarting: "starting", statusPaused: "paused", statusPausedBetween: "paused between sessions",
     statusDone: "done", statusFinished: "finished", statusFailed: "failed", statusStalled: "stalled",
     statusNotAdvancing: "not advancing", statusQueued: "queued", statusDispatched: "dispatched",
-    statusCancelled: "cancelled", statusComplete: "complete",
+    statusCancelled: "cancelled", statusComplete: "complete", statusHeld: "held", statusBearer: "bearer token", statusBasic: "basic auth",
     gatePass: "pass", gateFail: "fail", gateSelf: "self", gateMissing: "missing", gateStale: "stale", gateRunning: "running", asOf: "as of", ago: "ago",
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
@@ -108,7 +108,7 @@ const STR = {
     step: "الخطوة", best: "الأفضل", bestStep: "أفضل خطوة", sessions: "الجلسات", history: "السجل",
     epoch: "دورة التدريب", trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "Top-1", top5: "Top-5",
     state: "الحالة", started: "بدأ", minutes: "دقائق", resumed: "استُؤنف", yes: "نعم", no: "لا",
-    runSmoke: "اختبار · 100", tapAgainSmoke: "اضغط تاني لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "افحص",
+    runSmoke: "تشغيل الاختبار · 100 خطوة", tapAgainSmoke: "اضغط تاني لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "افحص",
     gate: "بوابة الاختبار", needHours: "المدة التقديرية", hours: "ساعة", recommended: "موصى به",
     startAnyway: "ابدأ على أي حال", startOn: "ابدأ على",
     tapAgainStart: "اضغط تاني للبدء", starting: "جاري البدء", startedOk: "بدأ",
@@ -154,7 +154,7 @@ const STR = {
     statusStarting: "بتبدأ", statusPaused: "متوقفة مؤقتًا", statusPausedBetween: "متوقفة بين الجلسات",
     statusDone: "خلصت", statusFinished: "خلصت", statusFailed: "فشلت", statusStalled: "واقفة",
     statusNotAdvancing: "مش بتتقدم", statusQueued: "في الانتظار", statusDispatched: "اتبدأت",
-    statusCancelled: "اتلغت", statusComplete: "اكتملت",
+    statusCancelled: "اتلغت", statusComplete: "اكتملت", statusHeld: "موقوفة مؤقتًا (held)", statusBearer: "توكن مباشر (bearer)", statusBasic: "مصادقة أساسية",
     gatePass: "ناجحة", gateFail: "فاشلة", gateSelf: "ذاتية", gateMissing: "مفقودة", gateStale: "قديمة", gateRunning: "شغالة", asOf: "حسب قراءة من", ago: "فاتت",
     nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
     candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
@@ -336,6 +336,7 @@ function reasonText(value) {
     [/ago/gi, "فاتت"]
   ];
   pairs.forEach(([re, ar]) => { out = out.replace(re, ar); });
+  out = out.replace(/\[([^\]]*)\]/g, "($1)").replace(/;/g, "\u061b").replace(/\s+\u061b/g, "\u061b");
   return out;
 }
 function fmtNum(value, digits) {
@@ -394,7 +395,7 @@ function whyChip(why) {
   const text = reasonText(why);
   if (!text) return "";
   const short = text.length > 140 ? text.slice(0, 137) + "…" : text;
-  return `<span class="chip" title="${esc(text)}">${esc(t("reason"))}: ${esc(short)}</span>`;
+  return `<span class="chip reason-chip" title="${esc(text)}">${esc(t("reason"))}: ${esc(short)}</span>`;
 }
 function toast(message) {
   state.toast = message;
@@ -655,7 +656,7 @@ function statusText(value) {
     done: "statusDone", finished: "statusFinished", failed: "statusFailed", died: "statusFailed",
     stalled: "statusStalled", not_advancing: "statusNotAdvancing", queued: "statusQueued",
     dispatched: "statusDispatched", cancelled: "statusCancelled", canceled: "statusCancelled",
-    complete: "statusComplete", completed: "statusComplete",
+    complete: "statusComplete", completed: "statusComplete", held: "statusHeld", hold: "statusHeld", bearer: "statusBearer", basic: "statusBasic",
     pass: "gatePass", fail: "gateFail", self: "gateSelf", missing: "gateMissing", stale: "gateStale", running_gate: "gateRunning",
     off: "modeOff", suggest: "suggest", auto: "auto", restart: "restart", none: "none",
     low: "low", normal: "normal", high: "high"
@@ -769,7 +770,7 @@ function navHtml() {
   const links = allowedScreens().map((s) => `<a href="#/${s}" class="${active === s ? "active" : ""}">${esc(t(s))}</a>`).join("");
   const single = allowedScreens().length === 1;
   return `<aside class="side"><div class="brand">${brandHtml()}</div><nav class="nav">${links}</nav></aside>
-  <nav class="bottomnav${single ? " single" : ""}">${links}</nav>`;
+  <nav class="bottomnav${single ? " single" : ""}" aria-label="Screens">${links}</nav>`;
 }
 function topbarHtml() {
   return `<div class="topbar"><div class="who" title="${esc(state.user ? state.user.email : "")}">${esc(state.user ? state.user.email : "")}</div><div class="row">${themeButton()}${langButton()}<button type="button" data-action="refresh">${esc(t("refresh"))}</button><button type="button" data-action="signout">${esc(t("signOut"))}</button></div></div>`;
@@ -962,7 +963,7 @@ function runDetailHtml(run) {
       <div class="card"><div class="k">${esc(t("step"))}</div><div class="v num">${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))}</div></div>
       <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</div></div>
       <div class="card"><div class="k">${esc(t("best"))}</div><div class="v">${bestHtml(run)}</div></div>
-      <div class="card"><div class="k">${esc(t("account"))}</div><div class="v">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
+      <div class="card account-tile"><div class="k">${esc(t("account"))}</div><div class="v account-name" title="${esc(accountLabel(run.memberLabel || run.member))}">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
       <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
     </div>
@@ -1246,7 +1247,7 @@ function experimentsHtml() {
   const picker = runs.map((r) => `<label class="radio-card ${state.compareIds.includes(r.runId) ? "selected" : ""}">
     <input type="checkbox" data-compare="${esc(r.runId)}" ${state.compareIds.includes(r.runId) ? "checked" : ""}>
     <strong>${esc(r.title || r.runId)}</strong> <span class="muted small">${esc(r.runId)}</span>
-    <span class="meta"><span>${esc(statusText(r.state))}</span></span></label>`).join("");
+    <span class="meta"><span>${esc(r.held ? statusText("held") : statusText(r.state))}</span></span></label>`).join("");
   let compare = "";
   if (selected.length === 1) compare = bannerHtml("info", t("pickMore"));
   if (selected.length >= 2) {
