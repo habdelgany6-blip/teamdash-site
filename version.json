@@ -1,12 +1,1 @@
-{
-  "build": "2026-12-26T17:26:00Z muse build",
-  "deployedAt": "2026-12-26T17:26:00Z",
-  "source": "muse branch tip bf13602 (muse/ folder)",
-  "assets": {
-    "index.html": "2bf88552df0ad7a4e9528153f1fdd029695908e8ee86dfbe4f519a40f3397cbc",
-    "app.js": "5bda61b42725e8435f064f5ae4395fbcdc8571725c9a74057bec2f6cadf1a32f",
-    "styles.css": "74683a2552d48ba7a599ae3365003c7de591ebeb16c5b2587a3f2fa94b482163",
-    "404.html": "8f9843b3aa3ebf39dba1a7f60c08341b9cb5dbfff172a1b010394fc887d3cf6a",
-    "doctor.html": "24683cb92f865149c64c6421a02dff846111f297720d8c83160c3e296e810751"
-  }
-}
+{"build":"current","note":"Build hash is not hardcoded; see the deployed commit in GitHub Actions."}
