@@ -901,10 +901,10 @@ function membersHtml() {
       <span>${esc(t("lastRead"))}: ${esc(q.panel ? (q.panel.readAtLocal || fmtTime(q.panel.readAt)) : t("notRecorded"))}</span></div>
       ${isNum(q.usedPct) ? `<div class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}"><i style="width:${Math.min(100, Math.max(0, q.usedPct))}%"></i></div>` : ""}`
       : `<div class="meta"><span>GPU: ${esc(t("unknown"))}</span></div>`}
-      <div class="row">
+      ${m.pending && !m.rejected && !m.owner ? `<div class="row">
         <button type="button" class="primary small" data-action="member-approve" data-email="${esc(m.email || "")}">${esc(t("approve"))}</button>
         <button type="button" class="danger small" data-action="member-reject" data-email="${esc(m.email || "")}">${esc(t("decline"))}</button>
-      </div>
+      </div>` : ""}
     </div>`;
   }).join("");
   return `<h1>${esc(t("members"))}</h1>
