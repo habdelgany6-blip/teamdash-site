@@ -13,7 +13,7 @@ ok(!/String\(body\.sup\)\.trim\(\) ===/.test(ep), "supervisor key not plain comp
 ok(ep.includes("rawBody.length > 65536"), "request size cap");
 ok(ep.includes("body.history.slice(-8)"), "chat history capped");
 ok(ep.includes("memberLabel: member.username"), "dispatch returns label not email");
-for (const a of ["supervise","tickinstall","selftest","queueadd","queuecancel","autoresume"])
+for (const a of ["supervise","tickinstall","selftest","queueadd","queuecancel","autoresume","stoprequest"])
   ok(new RegExp("action === '" + a + "'[\\s\\S]{0,200}isOwnerEmail").test(ep), a + " owner-only");
 ok(rules.includes("tokenOnFile == false"), "rules: self-create pending only");
 ok(rules.includes("email_verified == true"), "rules: verified email");
@@ -22,4 +22,7 @@ ok(rules.includes("match /{document=**}"), "rules: default deny");
 ok(!/(KGAT_[A-Za-z0-9]{10,}|hf_[A-Za-z0-9]{10,})/.test(ep + app), "no Kaggle/HF secrets hardcoded (Firebase web apiKey is public config)");
 ok(app.includes("visibilityState"), "frontend polling pauses when hidden");
 ok(app.includes("replaceState"), "doctor key removed from address bar");
+ok(ep.includes("capabilities: capabilitiesView()"), "board capabilities exposed");
+ok(ep.includes("confirmRequired: true"), "stop two-step confirm");
+ok(app.includes('action: "stoprequest"'), "frontend uses stoprequest");
 console.log(n + " tests passed");
