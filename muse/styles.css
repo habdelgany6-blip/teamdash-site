@@ -102,3 +102,6 @@ tr:last-child td{border-bottom:0}
 .bottomnav a.active{color:var(--accent2);font-weight:700}
 .msg{max-width:96%}
 }
+.boot-spinner{animation:boot-spin .8s linear infinite}
+@keyframes boot-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.boot-spinner{animation:none}}

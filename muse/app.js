@@ -58,6 +58,7 @@ const STR = {
     fieldsDiffer: "compared fields differ", generatedAt: "Log generated",
     doctorInvalid: "This link is not valid any more.", checkingLink: "Checking the link",
     doctorKey: "Doctor key", openDoctor: "Open", label: "Label",
+    doctorKeyRequired: "Enter the doctor key first, then press Open.",
     deploymentBehind: "The deployed backend is behind: its build has no +probefirst, so joining may be refused.",
     inAppBrowser: "Google sign-in is blocked inside in-app browsers such as WhatsApp and Instagram. Open this page in Chrome or Safari.",
     popupBlocked: "The sign-in popup was blocked. Allow popups for this site and try again.",
@@ -123,6 +124,7 @@ const STR = {
     fieldsDiffer: "حقل مقارن مختلف", generatedAt: "أُنشئ السجل",
     doctorInvalid: "الرابط ده مش صالح خلاص.", checkingLink: "جاري فحص الرابط",
     doctorKey: "مفتاح الطبيب", openDoctor: "افتح", label: "الاسم",
+    doctorKeyRequired: "اكتب مفتاح الطبيب الأول، وبعدين اضغط افتح.",
     deploymentBehind: "الباك إند المنشور متأخر: بناؤه من غير +probefirst، فالانضمام ممكن يترفض.",
     inAppBrowser: "تسجيل جوجل محظور داخل متصفحات التطبيقات زي واتساب وإنستجرام. افتح الصفحة في كروم أو سفاري.",
     popupBlocked: "نافذة تسجيل الدخول اتحظرت. اسمح بالنوافذ المنبثقة وحاول تاني.",
@@ -864,7 +866,13 @@ function doctorHtml() {
   <div style="margin-top:16px">${body}</div>`;
 }
 async function loadDoctor(key) {
-  if (!key) return;
+  if (!key) {
+    state.doctorError = t("doctorKeyRequired");
+    render();
+    const input = document.getElementById("doctor-key");
+    if (input) input.focus();
+    return;
+  }
   state.doctorKey = key;
   state.doctorError = "";
   render();
