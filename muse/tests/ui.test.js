@@ -297,5 +297,22 @@ console.log(n + " tests passed");
   ok(app.includes("lastSeen") && app.includes("anyMinutes"), "10/11 sessions last seen + duration column conditional");
   ok(app.includes('state.boardError && !state.boardLoading') && app.includes('state.logError && !state.logLoading'), "19 retry only on fail");
   ok(x2.themeButton().includes("الحالي"), "20 theme current label");
+
+  // owner 11
+  ok(css.includes(".reason-chip{display:block;flex:1 1 100%") && css.includes(".row>*,.meta>*"), "O1-3 reason bar flex min-width root cause");
+  ok(css.includes("grid-template-columns:minmax(0,1fr)") && css.includes(".tablewrap{width:100%"), "O1-2 tables/shell shrink mobile");
+  ok(css.includes("mask-image:linear-gradient") && css.includes("scroll-snap-type:x"), "O4 bottomnav scroll hint fade");
+  ok(css.includes(".account-name{flex:1 1 auto;min-width:0;white-space:nowrap") && app.includes("account-tile"), "O5 account name no mid break");
+  const nf = fs.readFileSync(path.join(root, "404.html"), "utf8");
+  ok(nf.includes('src="404.js"') && !nf.includes("(function") && fs.existsSync(path.join(root, "404.js")), "O6 404 external script CSP");
+  ok(fs.readFileSync(path.join(root, "index.html"), "utf8").includes('src="boot.js"'), "O6 index boot external CSP");
+  x2.state.lang = "ar";
+  ok(x2.statusText("bearer").includes("bearer") && !x2.statusText("bearer").includes("غير معروف"), "O7 bearer arabic");
+  ok(x2.statusText("held").includes("held") && !x2.statusText("held").includes("غير معروف"), "O8 held arabic");
+  const ver = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
+  ok(ver.build === "current" && !/^[0-9a-f]{7,}$/.test(ver.build), "O9 version.json no stale hash");
+  const arReason = x2.reasonText("[exit 0]; nothing is running");
+  ok(!arReason.includes("[") && !arReason.includes(";") && arReason.includes("؛"), "O10 arabic reason punctuation");
+  ok(x2.t("runSmoke").includes("الاختبار") && !x2.t("runSmoke").includes("اختار"), "O11 smoke label arabic");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
