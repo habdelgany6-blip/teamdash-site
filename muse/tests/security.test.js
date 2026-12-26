@@ -25,4 +25,31 @@ ok(app.includes("replaceState"), "doctor key removed from address bar");
 ok(ep.includes("capabilities: capabilitiesView()"), "board capabilities exposed");
 ok(ep.includes("confirmRequired: true"), "stop two-step confirm");
 ok(app.includes('action: "stoprequest"'), "frontend uses stoprequest");
+
+ok(ep.includes("JOIN_ALLOWLIST") && ep.includes("function joinAllowed"), "join allowlist hook");
+ok(ep.includes("function doGet") && ep.includes("Keys are not accepted in a URL"), "doGet rejects keys in URL");
+ok(ep.includes("function doPost"), "doPost entrypoint in source");
+const supSection = ep.slice(ep.indexOf("body.sup && supKeyOk"), ep.indexOf("var who = verify"));
+ok(!supSection.includes("action === 'chat'") && !supSection.includes("stoprequest"),
+   "supervisor key scope: no chat, no stop");
+ok(!ep.includes("String(err)") && !ep.includes("error: String("), "no raw String(err) to members/records");
+ok(!/catch \(\w+\) \{\}/.test(ep), "no empty catches");
+ok(ep.includes("rate limit unavailable") && ep.includes("lock unavailable"), "rateLimit/withLock fail closed");
+ok(ep.includes("var SNAP_MIN = 11;"), "snapshot window 11 min");
+ok((ep.match(/health\/board\.json/g) || []).length >= 2 &&
+   !ep.slice(ep.indexOf("function boardView"), ep.indexOf("The read-only doctor")).includes("hfCommit"),
+   "board read does not write snapshot");
+ok(!ep.includes("last.json"), "poll dead last.json fetch removed");
+ok(ep.includes("pct: frac === null ? null"), "unknown quota pct null");
+ok(ep.includes("Math.max(0, Math.round((GPU_H_WEEK - usedH)"), "hoursLeft clamped");
+ok(ep.includes("panelStale"), "quota panel stale flag");
+ok(ep.includes("r.held !== true"), "picker dedupe excludes held");
+ok(ep.includes("fetchesNote") && ep.includes("loader fetch"), "fetch counter loader note");
+ok(ep.includes("PROP_TOKENS_MEMO") && ep.includes("QUEUE_MEMO") && ep.includes("member-list"),
+   "token store / queue / memberlist caches");
+ok(ep.includes("stillRunning") && ep.includes("kernelKilled: false"), "stop cooperative status fields");
+ok(ep.includes("quota-unknown") && ep.includes("not eligible until the Quotas panel"),
+   "quota unknown blocks long runs (picker + server)");
+ok(!ep.includes("tokenLen") && !ep.includes("tokenKind:"), "onboard log: no token-derived fields");
+ok(ep.includes("dispatchedAt: atIso"), "dispatchedAt recorded and preserved");
 console.log(n + " tests passed");

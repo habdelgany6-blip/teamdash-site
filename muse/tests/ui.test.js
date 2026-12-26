@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,authErrorText,experimentsHtml,queueHtml,unknownHtml,route,BUILD,infoDetails};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,authErrorText,experimentsHtml,queueHtml,unknownHtml,route,BUILD,infoDetails,needsYouHtml,accountStripCard,quotaAgeText,stopResultText,buildFooter};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -51,7 +51,7 @@ ok(resume.includes("تشغيلات للاستئناف") && resume.includes("flow
 const ring = x.quotaRing({ kaggle: "heshamabdelgany", measured: false, usedH: 26.43, hoursLeft: 3.57, hoursTotal: 30 }, false);
 ok(ring.includes("quota-ring") && ring.includes("<svg") && ring.includes("<circle"), "quota ring circular svg");
 const ringUnknown = x.quotaRing({ kaggle: "heshamab234", measured: false, usedH: null, hoursTotal: 30 }, true);
-ok(ringUnknown.includes("quota-ring unknown") && ringUnknown.includes("quota-ring unknown") && !ringUnknown.includes("غير محسوب"), "quota ring unknown visible");
+ok(ringUnknown.includes("quota-ring unknown") && ringUnknown.includes("لسه مش محسوبة") && ringUnknown.includes("لا توجد قراءة من Kaggle بعد"), "quota ring unknown = not counted yet + reason");
 ok(app.includes('quotaRing(q, "compact")'), "members quota ring not just bar");
 
 const row = x.runRow({ runId: "flow-001", title: "T", phase: "paused", step: 999999, targetSteps: 84880, memberLabel: "unassigned" });
@@ -198,7 +198,7 @@ console.log(n + " tests passed");
   ok(x2.queueEntriesHtml(x2.state.board.queue).includes("TSN flow R50 \u2014 resumed"), "1 Queue title repaired");
   x2.state.nowMs = new Date("2026-12-26T17:25:00Z").getTime();
   const noReadCard = x2.quotaCard(x2.state.board.quota.members[0], false);
-  ok(noReadCard.includes("—") && !noReadCard.includes("26 Dec 02:25"), "2 no read time without panel reading");
+  ok(noReadCard.includes("لسه مش محسوبة") && !noReadCard.includes("26 Dec 02:25"), "2 no read time without panel reading, not counted yet");
   ok(noReadCard.includes("قراءة اللوحة"), "7 stale/no-reading Free labelled with age basis");
   const staleCard = x2.quotaCard({ kaggle: "heshamabdelgany", usedH: 0, hoursLeft: 30, hoursTotal: 30, usedFrom: "kaggle panel", panel: { readAt: "2026-12-26T00:25:00Z", readAtLocal: "26 Dec 02:25 EET" }, running: null }, false);
   ok(staleCard.includes("متاح") && staleCard.includes("منذ"), "7 Free carries 17h reading age");
@@ -207,13 +207,13 @@ console.log(n + " tests passed");
   const ops2 = x2.opsHtml();
   const eventsPart = ops2.slice(ops2.indexOf("الأحداث"));
   ok(eventsPart.includes("heshamabdelgany") && !eventsPart.includes("غير مسندة"), "3 ops events account from run");
-  ok(css.includes(".quota-ring.unknown .quota-ring-center strong{font-size:19px}") && css.includes("overflow-wrap:anywhere"), "4 quota ring arabic overflow css");
+  ok(css.includes(".quota-ring.unknown{width:92px") && css.includes("overflow-wrap:anywhere"), "4 unknown ring smaller + arabic overflow css");
   const reason = x2.reasonText("the session ended cleanly (exit 0) with steps left in the plan; nothing is running");
   ok(reason.includes("انتهت الجلسة دون خطأ") && reason.includes("لا شيء قيد التشغيل") && !/session ended|nothing is running/.test(reason), "5 reason sentence arabic");
   const gateReason = x2.reasonText("smoke gate: no smoke is named on this run's spec (smokeRunId), so no smoke has been proven for it");
   ok(gateReason.includes("بوابة الاختبار") && !gateReason.includes("no smoke is named"), "5 gate reason arabic");
   const members2 = x2.membersHtml();
-  ok(!members2.includes("GPU: لسه مش محسوبة") && !members2.includes("لسه مش محسوبة · غير معروف") && members2.includes("quota-ring unknown"), "6 members unknown once (ring only)");
+  ok(members2.includes("quota-ring unknown") && members2.includes("لسه مش محسوبة"), "6 members unknown labelled not counted yet");
   ok(x2.statusText("missing") === "مفقودة" && x2.statusText("missing") !== x2.statusText("unknown"), "8 smoke missing distinct from unknown ar");
   ok(css.includes(".runrow>.chip{max-width:150px") && css.includes("white-space:normal"), "9 paused badge wraps inside oval");
   // Remaining three round
@@ -235,8 +235,8 @@ console.log(n + " tests passed");
   const freshEn = x2.quotaCard({ kaggle: "heshamabdelgany", usedH: 0, hoursLeft: 30, hoursTotal: 30, usedFrom: "kaggle panel", panel: { readAt: new Date(x2.state.nowMs - 5 * 60000).toISOString() }, running: null }, false);
   ok(freshEn.includes("Available") && !freshEn.includes("Last known") && !freshEn.includes("Last known"), "R2 fresh Free still Running now");
   x2.state.lang = "ar";
-  ok(css.includes('html[lang="en"] .quota-ring.unknown .quota-ring-center strong{font-size:16px;white-space:nowrap;overflow-wrap:normal;word-break:normal'), "R3 english unknown ring word cannot break");
-  ok(css.includes('html[lang="en"] .quota-ring.compact.unknown .quota-ring-center strong{font-size:12.5px}'), "R3 english unknown compact ring fits");
+  ok(css.includes('html[lang="en"] .quota-ring.unknown .quota-ring-center strong{font-size:13px;white-space:normal'), "R3 english unknown ring label wraps in smaller ring");
+  ok(css.includes('html[lang="en"] .quota-ring.compact.unknown .quota-ring-center strong{font-size:10.5px}'), "R3 english unknown compact ring fits");
   const fj = JSON.parse(fs.readFileSync(path.join(root, "firebase.json"), "utf8"));
   ok(fj.hosting.ignore.includes("muse/backend/**") && fj.hosting.ignore.includes("muse/tests/**"), "firebase ignores muse backend/tests");
 
@@ -251,14 +251,14 @@ console.log(n + " tests passed");
     quota: { limitH: 30, members: [] } };
   x2.state.boardReadAt = new Date(x2.state.nowMs);
   const fresh = x2.freshnessHtml();
-  ok(fresh.includes("آخر نشاط للتشغيلات منذ") && fresh.includes("وقت قراءة البيانات") && !fresh.includes("قديمة ·"), "M2 old run activity not labelled stale data");
+  ok(fresh.includes("لا شيء قيد التشغيل") && fresh.includes("آخر تحرك للتدريب") && fresh.includes("وصلت إلى الواجهة") && !fresh.includes("البيانات قديمة"), "M2 banner split: nothing running first, ages small, no warning");
   x2.state.board.supervisor.lastTickAt = new Date(x2.state.nowMs - 120*60000).toISOString();
   ok(x2.freshnessHtml().includes("البيانات قديمة"), "M2 stale supervisor still stale banner");
   x2.state.board.supervisor.lastTickAt = new Date(x2.state.nowMs - 3*60000).toISOString();
   x2.state.isOwner = false; x2.state.join = { next: "member", kaggle: "heshamab234" };
   x2.state.board.quota.members = [{ kaggle: "heshamab234", usedH: null, hoursLeft: null, hoursTotal: 30, usedFrom: null, panel: null, running: null }];
   const memberBoard = x2.boardHtml();
-  ok(memberBoard.includes("لا توجد قراءة من Kaggle بعد") && memberBoard.includes("فحص اللوحة") && memberBoard.includes("EET"), "M3 member quota unknown reason + checked timestamp");
+  ok(memberBoard.includes("لسه مش محسوبة") && memberBoard.includes("لا توجد قراءة من Kaggle بعد") && memberBoard.includes("اسأل المالك مباشرة"), "M3 member quota not counted + reason + owner action");
   x2.state.board.quota.members = [];
   ok(x2.boardHtml().includes("لا يوجد سجل حصة بعد"), "M3 member quota no-record reason");
   ok(x2.sessionStateText({ phase: "paused" }, { state: "running" }).includes("سجل قديم"), "M4 stopped run running session labelled historical");
@@ -281,8 +281,8 @@ console.log(n + " tests passed");
   ok(css.includes(".quota-kv .reset-tile{grid-column:1/-1") && css.includes(".reset-tile .v{white-space:normal") && app.includes('class="reset-date"') && !app.includes('<bdi class="nowrap">${esc(reset)}'), "reset date full-width tile wraps, no overflow");
   x2.state.theme = "light"; ok(x2.themeButton().includes("المظهر: فاتح"), "F3 theme button shows current light");
   x2.state.theme = "dark"; ok(x2.themeButton().includes("المظهر: داكن"), "F3 theme button shows current dark");
-  ok(x2.t("notCounted").includes("غير محسوب") && x2.t("quotaUnknownReason").length < 40, "F4 not counted clear + no action needed");
-  ok(x2.t("contactOwner").includes("محادثة الفريق"), "F4 no-record tells member action");
+  ok(x2.t("notCounted") === "لسه مش محسوبة" && x2.t("quotaUnknownReason").length < 40, "F4 not counted yet clear");
+  ok(x2.t("contactOwner") === "اسأل المالك مباشرة" && !app.includes("محادثة الفريق"), "F4 no misleading team-chat link, assistant only");
   ok(x2.sessionStateText({ phase: "paused" }, { state: "running" }) === "ليست قيد التشغيل الآن (سجل قديم)", "F5 historical session clear not running now");
   const chart = x2.sparkline([["2026-12-26T00:00:00Z", 0], ["2026-12-26T01:00:00Z", 23251]]);
   ok(chart.includes("الخطوات عبر الوقت") && chart.includes("23,251") && chart.includes("figcaption"), "F6 chart title + scale");
@@ -290,7 +290,7 @@ console.log(n + " tests passed");
   ok(css.includes("overflow-x:hidden") && css.includes(".bottomnav.single{display:none}") && css.includes("minmax(min(150px,100%)"), "16 mobile overflow guards + single nav hidden");
   ok(x2.ageText(1.9*1440).includes("1.9") && x2.ageText(2*1440)==="ساعتان" || x2.ageText(2*1440).includes("48"), "2/25 age precision + grammar");
   ok(x2.t("epoch")==="دورة التدريب" && x2.t("theme")==="المظهر", "21/24 epoch + appearance terms");
-  ok(x2.t("searchRuns").includes("العنوان") && x2.t("sortBest").includes("أول إجابة"), "29/30 sort/search labels");
+  ok(x2.t("searchRuns").includes("ابحث بالعنوان") && x2.t("sortBest") === "أفضل نتيجة (Top-1)", "29/30 sort/search labels + placeholder");
   ok(app.includes("filterDefs") && app.includes("pausedNote") && app.includes("historySample"), "13/27/28 definitions notes");
   ok(app.includes("info-expander") && app.includes("contactOwner"), "5/6 quota split + contact hint");
   ok(css.includes(".account-name") && css.includes("word-break:keep-all"), "9 account name no mid-word break");
@@ -320,7 +320,7 @@ console.log(n + " tests passed");
   ok(kaggleRow.includes("info-expander") && kaggleRow.includes("أبلغ Kaggle"), "7 kaggle completion vs last activity explained");
   const probeRow = x2.runRow({ runId: "probe-1", title: "P", phase: "done", chip: "done", step: null, targetSteps: 100, memberLabel: "heshamabdelgany", phaseWhy: "the session ended cleanly" });
   ok((probeRow.match(/آخر نشاط/g) || []).length <= 1, "33 probe row no duplicate last-moved line");
-  ok(!probeRow.includes("الخطوة الخطوة") && probeRow.includes("—"), "34 step label not duplicated");
+  ok(!probeRow.includes("الخطوة الخطوة") && probeRow.includes("الخطوة غير مُبلَّغة"), "34 step not reported label, not duplicated");
   x2.state.lang = "en";
   const chartEn = x2.sparkline([["2026-12-26T00:00:00Z", 0], ["2026-12-26T01:00:00Z", 23251]]);
   ok(chartEn.includes("steps") && !/>[^<]*\bStep<\//.test(chartEn), "15 steps unit plural en");
@@ -328,7 +328,7 @@ console.log(n + " tests passed");
   const chartAr = x2.sparkline([["2026-12-26T00:00:00Z", 0], ["2026-12-26T01:00:00Z", 23251]]);
   ok(chartAr.includes("خطوة") && chartAr.includes("23,251"), "32 rtl steps unit before range");
   ok(x2.westernDigits("٢٦ ديسمبر ٢٠٢٦") === "26 ديسمبر 2026" && !/[٠-٩]/.test(x2.fmtLocal(null, "٢٦ ديسمبر ٠٢:٢٥")), "22 western numerals in arabic dates");
-  ok(x2.t("unknown") === "—" && x2.t("notRecorded") === "—" && x2.t("noRuns").startsWith("لا توجد"), "23 egyptian dialect labels");
+  ok(x2.t("unknown") === "غير معروف" && x2.t("notRecorded") === "غير مسجل" && x2.t("noRuns").startsWith("لا توجد"), "23 unknown labels are words, not dash alone");
   ok(css.includes(".topbar{flex-wrap:nowrap") && css.includes(".themebtn{") && css.includes("text-overflow:ellipsis;white-space:nowrap;font-size:12px"), "31/39 compact mobile header email ellipsis");
   ok(x2.sinceAgeText(2*60) === "منذ ساعتين" && x2.sinceAgeText(60) === "منذ ساعة" && x2.sinceAgeText(4*1440) === "منذ 4 أيام", "35 منذ يومين grammar");
   ok(x2.reasonText("the session ended cleanly").startsWith("متوقفة مؤقتًا —"), "36 ar reason starts with state like en");
@@ -338,11 +338,11 @@ console.log(n + " tests passed");
   const loadingDetail = x2.runDetailHtml({ runId: "flow-001", title: "F", phase: "paused", sessions: [{ session: "s1", state: "finished", step: 1, at: "2026-12-26T10:00:00Z" }], points: [["2026-12-26T00:00:00Z", 0], ["2026-12-26T01:00:00Z", 10]] });
   ok(loadingDetail.includes('aria-busy="true"') && loadingDetail.includes("جارٍ التحميل") && loadingDetail.includes("detail-loading") && loadingDetail.includes("جارٍ التحميل"), "37 detail loading state chart+sessions");
   x2.state.runLoading = false;
-  ok(x2.t("sortBest").includes("أول إجابة") && x2.t("top1").includes("أول إجابة"), "38 Top-1 explained arabic");
+  ok(x2.t("sortBest") === "أفضل نتيجة (Top-1)" && x2.t("top1") === "أفضل نتيجة (Top-1)" && x2.t("doctor") === "الطبيب", "38 Top-1 + Doctor arabic");
   ok(app.includes("function toggleTheme()") && app.includes("applyTheme(); }") && !/action === "theme"[\s\S]{0,120}render\(\);/.test(app), "40 theme label updates immediately without full render");
   x2.state.theme = "dark";
   ok(x2.themeButton().includes("<svg") && !/>[^<]*المظهر/.test(x2.themeButton()) && x2.themeButton().includes('aria-label="المظهر: داكن'), "theme icon only, label in aria");
-  ok(!x2.boardHtml().includes("filterDefs"), "no explanatory filter text visible");
+  ok(x2.boardHtml().includes("filter-defs") && x2.boardHtml().includes("بين الجلسات ويمكن استئنافها"), "filter definitions restored short + tooltip");
   // auth/internal-error: CSP must allow Firebase auth iframe + Google script, error friendly
   for (const rel of ["firebase.json", "backend/firebase.json"]) {
     const csp = JSON.parse(fs.readFileSync(path.join(root, rel), "utf8")).hosting.headers[0].headers.find((h) => h.key === "Content-Security-Policy").value;
@@ -375,7 +375,7 @@ console.log(n + " tests passed");
   ok(x2.t("statusDone") === x2.t("statusFinished") && x2.t("keySaved") === x2.t("tokenOnFile"), "73-11/54 unified done/key terms");
   const pausedRow = x2.runRow({ runId: "flow-001", title: "F", phase: "paused", chip: "paused", step: 1, targetSteps: 10, memberLabel: "heshamabdelgany", phaseWhy: "session ended cleanly" });
   ok(pausedRow.includes('data-action="resume-run"') && pausedRow.includes("Resume"), "verdict resume button paused row");
-  ok(x2.unknownHtml().includes('title="Unknown"') && x2.unknownHtml().includes("—"), "verdict dash + tooltip");
+  ok(x2.unknownHtml().includes("unknown-label") && !x2.unknownHtml().includes(">—<"), "unknown visible label, not dash alone");
   x2.state.chat = []; ok(x2.chatHtml().includes("Answers appear here"), "74/75 chat answer area placeholder");
   x2.state.log = { generatedAt: new Date(x2.state.nowMs - 8*3600000).toISOString(), runs: [{ runId: "a", title: "A", state: "done", values: {} }], fields: [] };
   x2.state.compareIds = ["a"]; x2.state.logError = "";
@@ -389,5 +389,99 @@ console.log(n + " tests passed");
   ok(app.includes("state.refreshing = true") && app.includes("refresh-spinner"), "73-67 refresh indicator");
   ok(app.includes("loadLog(true)") && !app.includes("state.log = null; state.logError"), "73-65 experiments offline keeps data");
   ok(x2.BUILD === "2026-12-26.73", "73-69 build shown");
+
+  // honest quota / needs-you / start / controls round
+  x2.state.lang = "ar"; x2.state.isOwner = true; x2.state.nowMs = new Date("2026-12-27T12:00:00Z").getTime();
+  x2.state.board = { at: "2026-12-27T12:00:00Z", supervisor: { lastTickAt: "2026-12-27T11:58:00Z" },
+    runs: [
+      { runId: "flow-001", title: "Two-stream RAFT", phase: "paused", chip: "paused", step: 23251, targetSteps: 84880, bestNum: 94.2, memberLabel: "heshamabdelgany", phaseWhy: "the session ended cleanly (exit 0) with steps left in the plan; nothing is running", heartbeatAt: "2026-12-25T12:00:00Z" },
+      { runId: "done-1", title: "Done run", phase: "done", chip: "done", step: 10, targetSteps: 10, bestNum: null, memberLabel: "heshamab234", updatedAt: "2026-12-26T12:00:00Z" }
+    ],
+    specs: [{ runId: "flow-001", title: "Two-stream RAFT", targetSteps: 84880 }],
+    quota: { limitH: 30, window: { resetAt: "2027-01-01T00:00:00Z" }, members: [
+      { kaggle: "heshamabdelgany", usedH: 0, hoursLeft: 30, hoursTotal: 30, usedFrom: "kaggle panel", panel: { readAt: new Date(x2.state.nowMs - 22.8*3600000).toISOString() }, running: null },
+      { kaggle: "heshamab234", usedH: null, hoursLeft: null, hoursTotal: 30, usedFrom: null, panel: null, running: null }
+    ] },
+    smoke: { ready: true, runId: "smoke-1" } };
+  x2.state.boardReadAt = new Date(x2.state.nowMs);
+  x2.state.search = ""; x2.state.chip = "all"; x2.state.accountFilter = ""; x2.state.sort = "newest"; x2.state.openRunId = "";
+  const board2 = x2.boardHtml();
+  ok(board2.indexOf("يحتاج إلى تدخل") < board2.indexOf("الحسابات") && board2.includes("flow-001") && board2.includes('data-action="resume-run"'), "needs you at top of Board with paused run + Resume");
+  ok(board2.includes("انتهت الجلسة دون خطأ") && board2.includes("23,251") && board2.includes("27.4%"), "needs you reason + step + progress %");
+  ok(board2.includes("accounts-strip") && board2.includes("account-strip-card") && !board2.includes("quota-grid"), "accounts compressed strip");
+  ok(board2.includes("30 ساعة متبقية") && board2.includes("من قراءة منذ 22.8 ساعة"), "known quota shows age: 30h from 22.8h ago");
+  ok(board2.includes("لسه مش محسوبة") && board2.includes("لا توجد قراءة من Kaggle بعد"), "unknown quota not counted yet + reason visible");
+  ok(board2.indexOf("لا شيء قيد التشغيل") < board2.indexOf("أبلغ Kaggle") && board2.includes("فحص المشرف") && board2.includes("وصلت إلى الواجهة") && board2.includes("آخر تحرك للتدريب"), "banner split + freshness 4 clocks");
+  ok(!board2.includes("البيانات قديمة"), "warning only on problem");
+  ok(board2.includes("smoke-row") && board2.indexOf("smoke-row") < board2.indexOf('id="run-search"'), "smoke away from filters");
+  ok(!board2.includes('data-chip="running"') && !board2.includes('data-chip="failed"') && board2.includes('data-chip="paused"'), "zero chips hidden");
+  ok(board2.includes("عرض التشغيلات") && board2.includes("heshamabdelgany"), "account button label show runs");
+  x2.state.accountFilter = "heshamabdelgany";
+  ok(x2.boardHtml().includes("عرض التشغيلات · اضغط للإلغاء"), "account button shows filter state");
+  x2.state.accountFilter = "";
+  ok(board2.includes("يمكن استئناف التشغيلة المتوقفة") && board2.includes("بوابة اختبار ناجحة"), "paused resume/no-quota note with caveats");
+  ok(board2.includes('class="runrow" data-run="flow-001"') && app.includes('closest("button, a, summary, details'), "whole row clickable");
+  ok(css.includes(".runrow{cursor:pointer;overflow:visible}") && css.includes(".info-expander .info-body{z-index:60}"), "info popover not clipped desktop");
+  ok(css.includes(".account-name{white-space:normal;overflow:visible"), "account name not cut");
+  ok(css.includes(".bottomnav a:focus-visible") && css.includes(".bottomnav::after") && css.includes("flex:1 1 0"), "bottom nav fit/scroll indicator + focus visible");
+  // start selection
+  x2.state.startRunId = ""; x2.state.pick = null;
+  const startNone = x2.startHtml();
+  ok(startNone.includes("اختر تشغيلة") && startNone.includes("disabled") && !startNone.includes("ستبدأ"), "start none selected by default, not will-start");
+  x2.state.startRunId = "flow-001";
+  const startSel = x2.startHtml();
+  ok(startSel.includes("المُختارة") && startSel.includes("متوقفة مؤقتًا") && startSel.includes("23,251") && startSel.includes("94.2%"), "start selected shows state/step/best");
+  ok(app.includes("state.startFromResume = true") && app.includes('hash === "start" && state.screen !== "start" && !state.startFromResume'), "resume preselects, plain Start entry clears");
+  ok(!app.includes("if (!state.startRunId && firstSpec)"), "loadBoard does not preselect first spec");
+  // unknown distinctions + zero
+  const zeroRow = x2.runRow({ runId: "z1", title: "Zero", phase: "waiting", chip: "waiting", step: 0, targetSteps: null, bestNum: 0, memberLabel: "a" });
+  ok(zeroRow.includes("الخطوة: 0") && zeroRow.includes("0.0%") && zeroRow.includes("الخطة غير معروفة"), "zero shown as zero, plan unknown distinct");
+  ok(x2.bestHtml({ bestNum: null }).includes("لا نتيجة بعد"), "no result distinct label");
+  // search paused + language preserves
+  x2.state.search = "paused"; x2.state.chip = "all";
+  ok(x2.filteredRuns().map(r=>r.runId).join(",") === "flow-001", "search paused works en");
+  x2.state.search = "متوقفة";
+  ok(x2.filteredRuns().map(r=>r.runId).join(",") === "flow-001", "search paused works ar");
+  x2.state.chip = "paused"; x2.state.sort = "best";
+  x2.state.lang = "en";
+  const boardEn = x2.boardHtml();
+  ok(boardEn.includes('value="متوقفة"') && boardEn.includes('data-chip="paused"') && boardEn.includes("active"), "language switch preserves filter/search");
+  ok(boardEn.includes("not counted yet") && boardEn.includes("30 hours left") && boardEn.includes("from a reading 22.8 h ago"), "english honest quota age");
+  x2.state.lang = "ar"; x2.state.search = ""; x2.state.chip = "all"; x2.state.sort = "newest";
+  // detail close + history caption + failed session reason
+  x2.state.openRunId = "flow-001"; x2.state.runLoading = false;
+  const detail2 = x2.runDetailHtml({ runId: "flow-001", title: "Two-stream RAFT", phase: "failed", chip: "failed", step: 5, targetSteps: 10, phaseWhy: "Kaggle reported the kernel ended in error",
+    sessions: [{ session: "s1", state: "failed", step: 5, at: "2026-12-26T10:00:00Z" }],
+    history: [{ epoch: 1, step: 5, train_loss: 1, val_loss: 2, top1: 0.5, top5: 0.9, at: "2026-12-26T10:00:00Z" }] });
+  ok(detail2.includes('data-action="close-run"') && detail2.includes("إغلاق"), "detail close button");
+  ok(detail2.includes("history-caption") && detail2.includes("صفوف عينة"), "history sample caption restored visible");
+  ok(detail2.includes("أبلغ Kaggle عن انتهاء النواة بخطأ"), "failed session reason shown");
+  ok(x2.fmtTime("2026-12-27T12:00:00Z").includes("\u2066EET\u2069"), "EET isolated");
+  ok(x2.buildFooter().includes('dir="ltr"') && x2.buildFooter().includes("نسخة الواجهة"), "version LTR + build meaning visible");
+  ok(detail2.includes('<bdi class="run-title">Two-stream RAFT</bdi>'), "run titles not translated, bidi isolated");
+  // stop result states, no developer text
+  ok(x2.stopResultText({ ok: true }).includes("طُلب الإيقاف") && x2.stopResultText({ ok: true }).includes("تستهلك حصة GPU"), "stop requested + still using quota");
+  ok(x2.stopResultText({ ok: true, stopped: true }).includes("توقفت"), "stop stopped state");
+  ok(x2.stopResultText(null).includes("تعذر الوصول"), "stop unreachable state");
+  ok(!app.includes("backend has no stop action") && x2.t("stopUnavailable") === "الإيقاف غير متاح", "stop no developer text");
+  ok(x2.statusText("complete") === x2.statusText("finished") && x2.statusText("done") === x2.statusText("finished"), "state labels dedupe finished");
+  // members you + duplicate
+  x2.state.user = { email: "Owner@Example.com" };
+  x2.state.members = [
+    { email: "owner@example.com", kaggle: "heshamabdelgany", hasKey: true, approved: true },
+    { email: "dup@example.com", kaggle: "heshamab234", hasKey: true, approved: true },
+    { email: "DUP@example.com", kaggle: "other", hasKey: false, approved: false, pending: true }
+  ];
+  const members3 = x2.membersHtml();
+  ok(members3.includes("own-member") && members3.includes(">أنت<"), "members own marked You");
+  ok((members3.match(/بريد مكرر/g) || []).length === 2, "members duplicate email check display");
+  ok(members3.includes("progress-pct") || members3.includes("لسه مش محسوبة"), "members progress/quota labelled");
+  // ops source cell + scroll hint
+  const ops4 = x2.opsHtml();
+  ok(ops4.includes("source-cell") && ops4.includes("غير مُبلَّغ") && ops4.includes("مرر جانبيًا للمزيد"), "ops source cell + 320 scroll hint label");
+  ok(css.includes("@media (max-width:400px)"), "ops 320 css guard");
+  // chat assistant only + placeholder
+  const chat2 = x2.chatHtml();
+  ok(chat2.includes("مساعد التشغيلات") && chat2.includes("placeholder=") && !chat2.includes("محادثة الفريق"), "team chat misleading link removed, assistant only + placeholder");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
