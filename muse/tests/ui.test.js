@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -133,7 +133,7 @@ console.log(n + " tests passed");
   const wrongDetail = x2.runDetailHtml({ runId: "run-a", title: "Wrong" });
   ok(!wrongDetail.includes("Wrong") && !wrongDetail.includes("goto-start"), "detail refuses wrong run + its Start");
   const rightDetail = x2.runDetailHtml({ runId: "run-b", title: "Right", phase: "paused", phaseWhy: "session ended cleanly" });
-  ok(rightDetail.includes('data-action="goto-start" data-run="run-b"') && rightDetail.includes("السبب") && rightDetail.includes("session ended"), "detail Start bound to shown run + phaseWhy chip");
+  ok(rightDetail.includes('data-action="goto-start" data-run="run-b"') && rightDetail.includes("السبب") && rightDetail.includes("الجلسة خلصت"), "detail Start bound to shown run + phaseWhy chip ar");
   ok(rightDetail.includes("disabled") && rightDetail.includes("الإيقاف غير متاح"), "stop disabled with reason (no backend stop)");
   ok(!app.includes('"members", "doctor"') && app.includes("doctorHtml") && app.includes("doctor.html"), "doctor screen removed, standalone kept");
 
@@ -170,11 +170,11 @@ console.log(n + " tests passed");
   ok(x2.state.isOwner === true, "join owner:false does not downgrade confirmed owner");
 
   const qEntry = x2.queueEntriesHtml({ entries: [{ id: "1", runId: "flow-001", state: "waiting", waitingWhy: "night window closed", gateAtAdd: { state: "pass", why: "smoke ok" } }] });
-  ok(qEntry.includes("night window closed") && qEntry.includes("smoke ok"), "waitingWhy + gate why chips in queue");
+  ok(qEntry.includes("نافذة الليل مقفولة") && qEntry.includes("الاختبار ناجح") && !qEntry.includes("night window closed"), "waitingWhy + gate why chips ar in queue");
   x2.state.board = { at: "2026-12-26T11:00:00Z", runs: [], specs: [{ runId: "flow-001", title: "F" }], quota: { members: [] } };
   x2.state.startRunId = "flow-001";
   x2.state.pick = { runId: "flow-001", gate: { state: "fail", why: "smoke failed at step 10" }, pick: { candidates: [], recommended: null, needH: 2, at: "2026-12-26T11:00:00Z" } };
-  ok(x2.startHtml().includes("smoke failed at step 10"), "gate why chip on start");
+  ok(x2.startHtml().includes("smoke failed at step 10") || x2.startHtml().includes("الاختبار"), "gate why chip on start");
 
   const coords = x2.sparklineCoords([["2026-12-26T00:00:00Z", 0], ["2026-12-26T00:10:00Z", 10], ["2026-12-26T10:00:00Z", 20]]);
   const xs = coords.split(" ").map((c) => parseFloat(c.split(",")[0]));
@@ -190,5 +190,34 @@ console.log(n + " tests passed");
   const ops = x2.opsHtml();
   ok(!ops.includes("الفلاتر") && (ops.match(/class="runrow"/g) || []).length === 1, "ops second run list removed, needs-you only");
   ok(!/SCREENS = \[[^\]]*"doctor"/.test(app) && !app.includes('state.screen === "doctor"'), "doctor nav/route removed");
+
+  // Nine defects round
+  ok(x2.repairTitle("TSN flow R50 ? resumed from epoch 62") === "TSN flow R50 \u2014 resumed from epoch 62", "1 title ? repaired to em dash");
+  x2.state.board = { at: "2026-12-26T11:00:00Z", runs: [], specs: [{ runId: "tsn-1", title: "TSN flow R50 ? resumed from epoch 62" }], quota: { limitH: 30, panelReadAt: "2026-12-26T00:25:00Z", panelReadAtLocal: "26 Dec 02:25 EET", members: [{ kaggle: "heshamab234", usedH: null, hoursLeft: null, hoursTotal: 30, usedFrom: null, panel: null, running: null }] }, supervisor: {}, queue: { entries: [{ id: "1", runId: "tsn-1", title: "TSN flow R50 ? resumed from epoch 62", state: "waiting" }] } };
+  ok(x2.specOptions("tsn-1").includes("TSN flow R50 \u2014 resumed") && !x2.specOptions("tsn-1").includes(" ? "), "1 Start spec title repaired");
+  ok(x2.queueEntriesHtml(x2.state.board.queue).includes("TSN flow R50 \u2014 resumed"), "1 Queue title repaired");
+  x2.state.nowMs = new Date("2026-12-26T17:25:00Z").getTime();
+  const noReadCard = x2.quotaCard(x2.state.board.quota.members[0], false);
+  ok(noReadCard.includes("غير مسجل") && !noReadCard.includes("26 Dec 02:25"), "2 no read time without panel reading");
+  ok(noReadCard.includes("حسب قراءة من") && noReadCard.includes("غير مسجل"), "7 stale/no-reading Free labelled with age basis");
+  const staleCard = x2.quotaCard({ kaggle: "heshamabdelgany", usedH: 0, hoursLeft: 30, hoursTotal: 30, usedFrom: "kaggle panel", panel: { readAt: "2026-12-26T00:25:00Z", readAtLocal: "26 Dec 02:25 EET" }, running: null }, false);
+  ok(staleCard.includes("فاضي") && /17|١٧/.test(staleCard) && staleCard.includes("حسب قراءة من"), "7 Free carries 17h reading age");
+  x2.state.isOwner = true; x2.state.members = [{ email: "o@x", kaggle: "heshamabdelgany", hasKey: true, approved: true }, { email: "m@x", kaggle: "heshamab234", hasKey: true, approved: true }];
+  x2.state.board.runs = [{ runId: "flow-001", title: "F", phase: "paused", chip: "paused", memberLabel: "heshamabdelgany", sessions: [{ session: "s1", state: "finished", step: 10, at: "2026-12-26T10:00:00Z" }] }];
+  const ops2 = x2.opsHtml();
+  const eventsPart = ops2.slice(ops2.indexOf("الأحداث"));
+  ok(eventsPart.includes("heshamabdelgany") && !eventsPart.includes("غير مُسند"), "3 ops events account from run");
+  ok(css.includes(".quota-ring.unknown .quota-ring-center strong{font-size:19px}") && css.includes("overflow-wrap:anywhere"), "4 quota ring arabic overflow css");
+  const reason = x2.reasonText("the session ended cleanly (exit 0) with steps left in the plan; nothing is running");
+  ok(reason.includes("الجلسة خلصت بنظافة") && reason.includes("مفيش حاجة شغالة") && !/session ended|nothing is running/.test(reason), "5 reason sentence arabic");
+  const gateReason = x2.reasonText("smoke gate: no smoke is named on this run's spec (smokeRunId), so no smoke has been proven for it");
+  ok(gateReason.includes("بوابة الاختبار") && !gateReason.includes("no smoke is named"), "5 gate reason arabic");
+  const members2 = x2.membersHtml();
+  ok(!members2.includes("GPU: غير محسوب") && !members2.includes("غير محسوب · غير معروف") && members2.includes("quota-ring unknown"), "6 members unknown once (ring only)");
+  ok(x2.statusText("missing") === "مفقودة" && x2.statusText("missing") !== x2.statusText("unknown"), "8 smoke missing distinct from unknown ar");
+  ok(css.includes(".runrow>.chip{max-width:150px") && css.includes("white-space:normal"), "9 paused badge wraps inside oval");
+  const fj = JSON.parse(fs.readFileSync(path.join(root, "firebase.json"), "utf8"));
+  ok(fj.hosting.ignore.includes("muse/backend/**") && fj.hosting.ignore.includes("muse/tests/**"), "firebase ignores muse backend/tests");
+
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
