@@ -2325,6 +2325,7 @@ function joinStatus(email) {
   else if (rec.approved === false) next = (rec.rejectedAt ? 'rejected' : 'waiting-approval');
   else next = 'member';
   return { ok: true, build: BUILD, email: e, next: next, member: member,
+           owner: isOwnerEmail(e), kaggle: (rec && rec.username) || '',
            approved: !!(rec && rec.approved !== false), hasKey: hasKey,
            pending: !!(rec && rec.pending === true),
            rejected: !!(rec && rec.approved === false && rec.rejectedAt),
