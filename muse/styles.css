@@ -127,3 +127,12 @@ tr:last-child td{border-bottom:0}
 .boot-spinner{animation:boot-spin .8s linear infinite}
 @keyframes boot-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.boot-spinner{animation:none}}
+
+.brand-lockup{display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:.3px}
+.brand-lockup>span>span{color:var(--accent2)}
+.logo-mark{width:34px;height:34px;flex:none}
+.auth-brand{margin:0 0 20px}
+.auth-brand .brand-lockup{font-size:28px}
+.auth-brand .logo-mark{width:44px;height:44px}
+.boot-text{color:#9db8a9;font-size:14px}
+.notfound-code{font-size:56px;font-weight:800;color:var(--accent2);line-height:1}

@@ -14,7 +14,7 @@ const OWNER_ACTIONS = ["goto-start", "goto-queue", "load-pick", "dispatch", "run
 const STR = {
   en: {
     board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
-    experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor",
+    experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor", switchLang: "Switch to Arabic",
     signIn: "Continue with Google", signOut: "Sign out", signingIn: "Signing in",
     joinTitle: "Join Teamdash", name: "Name", email: "Email", kaggleUser: "Kaggle username",
     kaggleKey: "Kaggle key", join: "Join", joining: "Checking the key",
@@ -75,7 +75,7 @@ const STR = {
   },
   ar: {
     board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
-    experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "الطبيب",
+    experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "التشخيص", switchLang: "Switch to English",
     signIn: "المتابعة بجوجل", signOut: "تسجيل الخروج", signingIn: "جاري تسجيل الدخول",
     joinTitle: "الانضمام إلى Teamdash", name: "الاسم", email: "البريد", kaggleUser: "يوزر Kaggle",
     kaggleKey: "مفتاح Kaggle", join: "انضم", joining: "جاري فحص المفتاح",
@@ -104,7 +104,7 @@ const STR = {
     modeOff: "مقفول", modeSuggest: "اقتراح بس", modeAuto: "إعادة تشغيل تلقائي",
     maxPerDay: "أقصى إعادة لكل تشغيلة في اليوم", minQuota: "أقل ساعات متبقية في الحساب",
     attempts: "المحاولات", noAttempts: "لا محاولات", save: "حفظ", saved: "اتحفظ",
-    needsYou: "محتاجك", accounts: "الحسابات", events: "الأحداث", newDoctorLink: "رابط طبيب جديد",
+    needsYou: "محتاجك", accounts: "الحسابات", events: "الأحداث", newDoctorLink: "رابط تشخيص جديد",
     doctorLabel: "اسم الرابط", copy: "انسخ", copied: "اتنسخ", revoke: "الغ الرابط",
     ownerOnly: "للمالك بس", ask: "اسأل", question: "السؤال",
     thinking: "بيفكر", runsWord: "تشغيلة", specsWord: "مواصفة",
@@ -116,7 +116,7 @@ const STR = {
     pickRuns: "اختار من 2 إلى 4 تشغيلات", nothingDiffers: "لا فروق",
     fieldsDiffer: "حقل مقارن مختلف", generatedAt: "أُنشئ السجل",
     doctorInvalid: "رابط غير صالح", checkingLink: "جاري الفحص",
-    doctorKey: "مفتاح الطبيب", openDoctor: "افتح", label: "الاسم",
+    doctorKey: "مفتاح التشخيص", openDoctor: "افتح", label: "الاسم",
     doctorKeyRequired: "المفتاح مطلوب",
     inAppBrowser: "افتح في كروم / سفاري",
     popupBlocked: "النافذة اتحظرت", unauthorizedDomain: "الدومين غير مسموح",
@@ -138,7 +138,7 @@ const STR = {
 const state = {
   lang: localStorage.getItem("teamdash-lang") || "en",
   user: null, auth: null, authError: "", signingIn: false,
-  version: "", versionError: "", join: null, joinError: "", probeTimer: null, probeTries: 0,
+  join: null, joinError: "", probeTimer: null, probeTries: 0,
   isOwner: null, board: null, boardReadAt: null, boardError: "", boardLoading: false,
   members: null, membersReadAt: null, membersError: "",
   screen: "board", search: "", chip: "all", sort: "newest", accountFilter: "",
@@ -148,7 +148,7 @@ const state = {
   queueForm: { runId: "", want: "auto", priority: "normal", deadline: "", note: "", startAnytime: false },
   queueArmed: false, queueBusy: false, queueMsg: "", queueError: "",
   resume: null, resumeError: "", resumeMsg: "",
-  doctorLink: null, doctorLinkError: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorKey: "",
+  doctorLink: null, doctorLinkError: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorKey: "", doctorKeyShown: false,
   log: null, logError: "", logLoading: false, logTried: false, compareIds: [],
   chat: [], chatBusy: false, chatError: "", toast: ""
 };
@@ -190,7 +190,7 @@ function toast(message) {
 }
 async function endpoint(body, timeoutMs) {
   const payload = Object.assign({}, body);
-  if (payload.action !== "version" && payload.action !== "doctor") {
+  if (payload.action !== "doctor") {
     if (!state.user) throw new Error(t("signInFailed"));
     payload.idToken = await state.user.getIdToken();
   }
@@ -216,13 +216,6 @@ async function endpoint(body, timeoutMs) {
 }
 function inAppBrowser() {
   return /WhatsApp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent || "");
-}
-async function loadVersion() {
-  try {
-    const res = await endpoint({ action: "version" }, 20000);
-    if (res && res.ok) state.version = res.build || "";
-    else state.versionError = (res && res.error) || t("endpointUnreachable");
-  } catch (err) { state.versionError = t("endpointUnreachable"); }
 }
 async function initAuth() {
   try {
@@ -397,20 +390,36 @@ function chipWord(run) {
 function phaseText(run) {
   return run.phaseLabel || run.phase || t("unknown");
 }
+function logoMark() {
+  return `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="8" fill="#0b2e20" stroke="#10b981" stroke-width="2"/><path d="M9 21V11M16 24V8M23 18v-5" stroke="#34d399" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
+function brandHtml() {
+  return `<div class="brand-lockup">${logoMark()}<span>Team<span>dash</span></span></div>`;
+}
 function langButton() {
-  return `<button type="button" class="langbtn" data-action="lang">${state.lang === "en" ? "عربي" : "EN"}</button>`;
+  const toArabic = state.lang === "en";
+  return `<button type="button" class="langbtn" data-action="lang" lang="${toArabic ? "ar" : "en"}" aria-label="${esc(t("switchLang"))}">${toArabic ? "عربي" : "EN"}</button>`;
 }
 function navHtml() {
   const active = canOpenScreen(state.screen) ? state.screen : "board";
   const links = allowedScreens().map((s) => `<a href="#/${s}" class="${active === s ? "active" : ""}">${esc(t(s))}</a>`).join("");
-  return `<aside class="side"><div class="brand">Team<span>dash</span></div><nav class="nav">${links}</nav></aside>
+  return `<aside class="side"><div class="brand">${brandHtml()}</div><nav class="nav">${links}</nav></aside>
   <nav class="bottomnav">${links}</nav>`;
 }
 function topbarHtml() {
   return `<div class="topbar"><div class="who">${esc(state.user ? state.user.email : "")}</div><div class="row">${langButton()}<button type="button" data-action="refresh">${esc(t("refresh"))}</button><button type="button" data-action="signout">${esc(t("signOut"))}</button></div></div>`;
 }
 function bannerHtml(kind, text) {
-  return text ? `<div class="banner ${kind}" role="status">${esc(text)}</div>` : "";
+  if (!text) return "";
+  const alert = kind === "bad";
+  return `<div class="banner ${kind}" role="${alert ? "alert" : "status"}" aria-live="${alert ? "assertive" : "polite"}">${esc(text)}</div>`;
+}
+function doctorErrorText(message) {
+  const text = String(message || "");
+  if (!text) return t("doctorInvalid");
+  if (/invalid|revoked|not found|no such|expired|unauthori[sz]ed|forbidden/i.test(text)) return t("doctorInvalid");
+  if (/rate|too many|busy/i.test(text)) return t("endpointUnreachable");
+  return state.lang === "ar" ? t("doctorInvalid") : text;
 }
 function ownQuotaMember() {
   const members = quotaMembers();
@@ -901,12 +910,14 @@ function doctorHtml() {
       ${sparkline(r.points)}
     </div>`).join("") || `<div class="card">${esc(t("noRuns"))}</div>`}`;
   }
+  const hasError = !!state.doctorError;
   return `<h1>${esc(t("doctor"))}</h1>
-  <form id="doctor-form"><div class="field"><label for="doctor-key">${esc(t("doctorKey"))}</label>
-  <input id="doctor-key" name="k" type="password" autocomplete="off" value=""></div>
+  <form id="doctor-form" aria-describedby="doctor-status"><div class="field"><label for="doctor-key">${esc(t("doctorKey"))}</label>
+  <div class="row"><input id="doctor-key" name="k" type="${state.doctorKeyShown ? "text" : "password"}" autocomplete="off" value="" style="flex:1" aria-invalid="${hasError ? "true" : "false"}"${hasError ? ` aria-describedby="doctor-status"` : ""}>
+  <button type="button" class="small" data-action="toggle-key" data-target="doctor-key" aria-controls="doctor-key" aria-pressed="${state.doctorKeyShown ? "true" : "false"}">${esc(state.doctorKeyShown ? t("hideKey") : t("showKey"))}</button></div></div>
   <div class="row"><button type="submit" class="primary">${esc(t("openDoctor"))}</button>
   ${state.doctorKey ? `<button type="button" data-action="doctor-refresh">${esc(t("refresh"))}</button>` : ""}</div></form>
-  <div style="margin-top:16px">${body}</div>`;
+  <div id="doctor-status" style="margin-top:16px" aria-live="polite">${body}</div>`;
 }
 async function loadDoctor(key) {
   if (!key) {
@@ -926,7 +937,7 @@ async function loadDoctor(key) {
       state.doctorReadAt = new Date().toISOString();
       state.doctorError = "";
     } else {
-      state.doctorError = (res && res.error) || t("doctorInvalid");
+      state.doctorError = doctorErrorText(res && res.error);
       if (!state.doctorData) state.doctorData = null;
     }
   } catch (err) { state.doctorError = t("endpointUnreachable"); }
@@ -936,15 +947,15 @@ function authHtml() {
   const join = state.join;
   let inner = "";
   if (!state.user) {
-    inner = `<h1>Teamdash</h1>
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1>
     ${bannerHtml("bad", state.authError)}
     ${inAppBrowser() ? bannerHtml("", t("inAppBrowser")) : ""}
     <button type="button" class="primary" data-action="signin" ${state.signingIn ? "disabled" : ""} style="width:100%">${esc(state.signingIn ? t("signingIn") : t("signIn"))}</button>`;
   } else if (!join) {
-    inner = `<h1>Teamdash</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.joinError)}
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.joinError)}
     <button type="button" data-action="join-refresh">${esc(t("retry"))}</button>`;
   } else if (join.next === "add-key") {
-    inner = `<h1>${esc(t("joinTitle"))}</h1>
+    inner = `<div class="auth-brand">${brandHtml()}</div><h1>${esc(t("joinTitle"))}</h1>
     ${bannerHtml("bad", state.joinError)}
     <form id="join-form">
       <div class="field"><label for="join-name">${esc(t("name"))}</label><input id="join-name" name="name" autocomplete="name" value="${esc(state.user.displayName || "")}"></div>
@@ -952,21 +963,21 @@ function authHtml() {
       <div class="field"><label for="join-user">${esc(t("kaggleUser"))}</label><input id="join-user" name="username" autocomplete="username" required></div>
       <div class="field"><label for="join-token">${esc(t("kaggleKey"))}</label>
       <div class="row"><input id="join-token" name="token" type="password" autocomplete="off" required style="flex:1">
-      <button type="button" class="small" data-action="toggle-key">${esc(t("showKey"))}</button></div></div>
+      <button type="button" class="small" data-action="toggle-key" data-target="join-token" aria-controls="join-token" aria-pressed="false">${esc(t("showKey"))}</button></div></div>
       <button type="submit" class="primary" style="width:100%">${esc(t("join"))}</button>
     </form>`;
   } else if (join.next === "waiting-probe") {
-    inner = `<h1>Teamdash</h1><div class="meta" style="margin-bottom:14px"><span class="chip waiting">${esc(t("waitingProbe"))}</span></div>
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1><div class="meta" style="margin-bottom:14px"><span class="chip waiting">${esc(t("waitingProbe"))}</span></div>
     ${bannerHtml("bad", state.joinError)}
     <button type="button" data-action="probe-check">${esc(t("probeRetry"))}</button>`;
   } else if (join.next === "waiting-approval") {
-    inner = `<h1>Teamdash</h1><div class="meta" style="margin-bottom:14px"><span class="chip waiting">${esc(t("waitingApproval"))}</span>${join.probe ? `<span class="chip">${esc(probeSentence({ probe: join.probe, hasKey: join.hasKey }))}</span>` : ""}</div>
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1><div class="meta" style="margin-bottom:14px"><span class="chip waiting">${esc(t("waitingApproval"))}</span>${join.probe ? `<span class="chip">${esc(probeSentence({ probe: join.probe, hasKey: join.hasKey }))}</span>` : ""}</div>
     ${bannerHtml("bad", state.joinError)}
     <button type="button" data-action="join-refresh">${esc(t("refreshStatus"))}</button>`;
   } else if (join.next === "rejected") {
-    inner = `<h1>Teamdash</h1><div class="meta" style="margin-bottom:14px"><span class="chip failed">${esc(t("rejected"))}</span></div>${bannerHtml("bad", state.joinError)}`;
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1><div class="meta" style="margin-bottom:14px"><span class="chip failed">${esc(t("rejected"))}</span></div>${bannerHtml("bad", state.joinError)}`;
   } else {
-    inner = `<h1>Teamdash</h1>${bannerHtml("info", t("loading"))}`;
+    inner = `<h1 class="auth-brand">${brandHtml()}</h1>${bannerHtml("info", t("loading"))}`;
   }
   return `<div class="center"><div class="authbox">
     <div class="row" style="justify-content:flex-end;margin-bottom:12px">${langButton()}
@@ -992,7 +1003,7 @@ function render() {
   const app = document.getElementById("app");
   const isDoctorPage = location.pathname.endsWith("doctor.html");
   if (isDoctorPage) {
-    app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">Team<span>dash</span></div>${langButton()}</div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
+    app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">${brandHtml()}</div>${langButton()}</div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
     bind();
     return;
   }
@@ -1034,9 +1045,14 @@ function bind() {
       else if (action === "join-refresh") refreshJoin();
       else if (action === "probe-check") { state.probeTries = 0; pollProbe(true); }
       else if (action === "toggle-key") {
-        const input = document.getElementById("join-token");
+        const input = document.getElementById(el.dataset.target || "join-token");
+        if (!input) return;
         input.type = input.type === "password" ? "text" : "password";
-        el.textContent = input.type === "password" ? t("showKey") : t("hideKey");
+        const shown = input.type === "text";
+        if (input.id === "doctor-key") state.doctorKeyShown = shown;
+        el.setAttribute("aria-pressed", shown ? "true" : "false");
+        el.textContent = shown ? t("hideKey") : t("showKey");
+        input.focus();
       } else if (action === "refresh") { await loadBoard(true); await loadMembers(false); render(); }
       else if (action === "chip") { state.chip = el.dataset.chip; render(); }
       else if (action === "account-filter") { state.accountFilter = el.dataset.account; state.screen = "board"; render(); }
@@ -1250,6 +1266,13 @@ function readDoctorFragment() {
   }
   return false;
 }
+window.addEventListener("storage", (event) => {
+  if (event.key !== "teamdash-lang") return;
+  const next = event.newValue === "ar" ? "ar" : event.newValue === "en" ? "en" : "";
+  if (!next || next === state.lang) return;
+  state.lang = next;
+  render();
+});
 window.addEventListener("hashchange", () => {
   if (!readDoctorFragment()) route();
 });
@@ -1267,7 +1290,6 @@ setInterval(() => {
 }, 30000);
 (async function init() {
   const isDoctorPage = location.pathname.endsWith("doctor.html");
-  await loadVersion();
   if (isDoctorPage) {
     render();
     readDoctorFragment();

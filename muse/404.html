@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>404 · Teamdash</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="center">
+<main class="authbox" aria-labelledby="nf-title">
+<div class="row" style="justify-content:space-between;margin-bottom:20px">
+<div class="brand-lockup"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="8" fill="#0b2e20" stroke="#10b981" stroke-width="2"/><path d="M9 21V11M16 24V8M23 18v-5" stroke="#34d399" stroke-width="3" stroke-linecap="round"/></svg><span>Team<span>dash</span></span></div>
+<button type="button" class="langbtn" id="nf-lang" lang="ar" aria-label="Switch to Arabic">عربي</button>
+</div>
+<div class="notfound-code" aria-hidden="true">404</div>
+<h1 id="nf-title" data-en="Not found" data-ar="غير موجود">Not found</h1>
+<div class="row">
+<a href="./"><button type="button" class="primary" data-en="Board" data-ar="اللوحة">Board</button></a>
+<a href="doctor.html"><button type="button" data-en="Doctor" data-ar="التشخيص">Doctor</button></a>
+</div>
+</main>
+</div>
+<script>
+(function () {
+  var lang = "en";
+  try { lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en"; } catch (e) {}
+  var btn = document.getElementById("nf-lang");
+  function apply(next) {
+    lang = next;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.dataset[lang]; });
+    btn.textContent = lang === "en" ? "عربي" : "EN";
+    btn.lang = lang === "en" ? "ar" : "en";
+    btn.setAttribute("aria-label", lang === "en" ? "Switch to Arabic" : "Switch to English");
+  }
+  btn.addEventListener("click", function () {
+    apply(lang === "en" ? "ar" : "en");
+    try { localStorage.setItem("teamdash-lang", lang); } catch (e) {}
+  });
+  window.addEventListener("storage", function (event) {
+    if (event.key === "teamdash-lang" && (event.newValue === "ar" || event.newValue === "en")) apply(event.newValue);
+  });
+  apply(lang);
+})();
+</script>
+</body>
+</html>
