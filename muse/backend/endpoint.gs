@@ -1475,6 +1475,7 @@ function specsView() {
   var hit = cache.get('specs-view');
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var list = [];
+  var seen = {};
   try {
     var files = hfTree('runs');
     for (var i = 0; i < files.length; i++) {
@@ -1482,9 +1483,16 @@ function specsView() {
       if (!/\.json(\.hold)?$/.test(path)) continue;
       var sp = hfJson(path);
       if (!sp || !sp.runId) continue;
-      list.push({ runId: sp.runId, title: sp.title || null, held: /\.hold$/.test(path),
+      var row = { runId: sp.runId, title: sp.title || null, held: /\.hold$/.test(path),
         job: sp.job || null, gpu: sp.gpu !== false,
-        targetSteps: sp.targetSteps || null, epochs: sp.epochs || null });
+        targetSteps: sp.targetSteps || null, epochs: sp.epochs || null };
+      var prev = seen[sp.runId];
+      if (!prev) { seen[sp.runId] = row; list.push(row); continue; }
+      var score = function (x) { return (x.held ? 0 : 4) + (x.title ? 2 : 0) + (x.targetSteps ? 1 : 0); };
+      if (score(row) > score(prev)) {
+        list[list.indexOf(prev)] = row;
+        seen[sp.runId] = row;
+      }
     }
   } catch (e) {}
   try { cache.put('specs-view', JSON.stringify(list), 300); } catch (e) {}
