@@ -5,7 +5,7 @@ const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
 const ep = fs.readFileSync(path.join(root, "backend/endpoint.gs"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("ok -", m); };
 
-const el = () => ({ innerHTML: "", dataset: {}, style: {}, addEventListener() {}, querySelectorAll: () => [], focus() {} });
+const el = () => ({ innerHTML: "", dataset: {}, style: {}, addEventListener() {}, querySelectorAll: () => [], focus() {}, scrollIntoView() {} });
 const ctx = {
   console, setTimeout, clearTimeout, setInterval: () => 0, URL, AbortController, fetch: async () => ({ ok: false }),
   localStorage: { getItem: () => "ar", setItem() {} },
@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -62,3 +62,71 @@ ok(css.includes(".quota-ring.unknown .quota-ring-track"), "unknown ring track vi
 ok(x.chatHtml().includes("مساعد التشغيلات") && !x.chatHtml().includes("قراءة بس"), "chat label ar assistant");
 ok(ep.includes("var seen = {};") && ep.includes("seen[sp.runId]"), "backend specs deduped");
 console.log(n + " tests passed");
+
+(async () => {
+  const x2 = x;
+  ok(app.includes('import("./vendor/firebase-app.js")') && app.includes('import("./vendor/firebase-auth.js")') && !app.includes("../vendor/"), "vendor local imports");
+  ok(fs.existsSync(path.join(root, "vendor/firebase-app.js")) && fs.existsSync(path.join(root, "vendor/firebase-auth.js")), "vendor files bundled");
+  ok(fs.readFileSync(path.join(root, "vendor/firebase-auth.js"), "utf8").includes('from"./firebase-app.js"'), "vendor auth imports sibling app");
+
+  const merged = x2.mergeLogs([
+    { generatedAt: "2026-12-24T00:00:00Z", fields: [{ key: "a" }], runs: [{ runId: "r1", title: "old", values: { a: { v: 1 } } }, { runId: "r2", values: {} }] },
+    { generatedAt: "2026-12-25T00:00:00Z", fields: [{ key: "b" }], runs: [{ runId: "r1", title: "new", values: { b: { v: 2 } } }, { runId: "r3", values: {} }] },
+    null
+  ]);
+  ok(merged.runs.length === 3 && merged.fields.length === 2 && merged.generatedAt.startsWith("2026-12-25"), "experiments merge both logs runs+fields");
+  const r1 = merged.runs.find((r) => r.runId === "r1");
+  ok(r1.title === "new" && r1.values.a.v === 1 && r1.values.b.v === 2, "experiments merge newer wins values union");
+  ok(app.includes("app/log.json") && app.includes("app/experiments/log.json") && app.includes('"./log.json"'), "experiments reads both log files");
+
+  ok(x2.ARM_MS === 10000, "arm timeout 10s");
+  x2.armStart(); ok(x2.state.startArmed === true && !!x2.state.startArmedTimer, "start armed with timer");
+  x2.disarmStart(); ok(x2.state.startArmed === false && !x2.state.startArmedTimer, "start disarm clears timer");
+  ok(/setTimeout\(\(\) => \{ state\.startArmed = false/.test(app), "start auto-disarms after timeout");
+
+  let fetchCalls = 0;
+  ctx.fetch = async () => { fetchCalls++; return { json: async () => ({ ok: false, error: "busy" }) }; };
+  x2.state.user = { getIdToken: async () => "x" };
+  x2.state.isOwner = true; x2.state.members = [{ email: "a@b" }];
+  await x2.loadMembers(false);
+  ok(x2.state.isOwner === true && x2.state.members.length === 1, "owner kept after failed memberlist + retry");
+  x2.state.isOwner = null;
+  ctx.fetch = async () => ({ json: async () => ({ ok: false, error: "Only the owner can read the member list." }) });
+  await x2.loadMembers(false);
+  ok(x2.state.isOwner === false, "explicit not-owner still downgrades unconfirmed");
+
+  fetchCalls = 0;
+  ctx.fetch = async () => { fetchCalls++; return { json: async () => ({ ok: true }) }; };
+  x2.disarmSmoke(); x2.state.smokeBusy = false;
+  await x2.doSmoke("smoke-1");
+  ok(fetchCalls === 0 && x2.state.smokeArmed === "smoke-1", "smoke first tap only arms");
+  x2.state.smokeBusy = true;
+  await x2.doSmoke("smoke-1");
+  ok(fetchCalls === 0, "smoke double-click guard while busy");
+  x2.state.smokeBusy = false; x2.disarmSmoke();
+
+  const note = { id: "q-note", name: "note", type: "text", value: "typed note", tagName: "INPUT" };
+  const secret = { id: "join-token", name: "token", type: "password", value: "secret", tagName: "INPUT" };
+  ctx.document.querySelectorAll = () => [note, secret];
+  ctx.document.activeElement = Object.assign(note, { selectionStart: 5, selectionEnd: 5, focus() { this.focused = true; }, setSelectionRange(a, b) { this.sel = [a, b]; } });
+  ctx.document.getElementById = (id) => (id === "q-note" ? note : el());
+  const snap = x2.snapshotInputs();
+  ok(snap.values["q-note"].value === "typed note" && !snap.values["join-token"], "snapshot keeps typing, excludes password");
+  note.value = ""; note.focused = false;
+  x2.restoreInputs(snap);
+  ok(note.value === "typed note" && note.focused && note.sel[0] === 5, "restore typing + focus + cursor");
+  ctx.document.querySelectorAll = () => []; ctx.document.activeElement = null;
+
+  const delays = { "run-a": 60, "run-b": 5 };
+  ctx.fetch = async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    await new Promise((r) => setTimeout(r, delays[body.runId] || 0));
+    return { json: async () => ({ ok: true, run: { runId: body.runId, title: body.runId } }) };
+  };
+  x2.state.openRunId = ""; x2.state.runDetail = null;
+  const pa = x2.openRun("run-a");
+  const pb = x2.openRun("run-b");
+  await Promise.all([pa, pb]);
+  ok(x2.state.openRunId === "run-b" && x2.state.runDetail && x2.state.runDetail.runId === "run-b", "run detail race token guard");
+  console.log(n + " tests passed (with async)");
+})().catch((e) => { console.error(e); process.exit(1); });
