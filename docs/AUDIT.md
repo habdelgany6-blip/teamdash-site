@@ -127,3 +127,30 @@ Auth.
 
 **Backend: 6 / 10** — see `docs/backend-plan/README.md`, which lists every gap that costs a point,
 its fix, and whether the fix is safe while runs are live.
+
+## Round 3 — the second signed-in pass
+
+Five more defects, each fixed and deployed; checks runs #9 and #10 are green on the commits that carry
+them. The deployed `app.js` (sha256 `92cae7ab…`) is byte-identical to the file in the branch.
+
+| Found | Cause | Fix |
+| --- | --- | --- |
+| Experiments showed "24 Dec 02:41" while the published log says 25 Dec 10:43 | not staleness in the page: the spec's URL (`app/experiments/log.json`) holds an old file (24 Dec, 8 runs) while the live app reads `app/log.json` (25 Dec, 12 runs). Pinning by dataset sha returns the same old bytes, because that is what is committed. | the page reads both published copies and shows the newer one, naming it: "Log generated: 25 Dec, 10:43 EET · app/log.json". |
+| The owner's own row still offered Decline | the condition was "approved and not pending", and the live owner record is approved with `pending` still true | any approved row shows "Approved"; the row for the signed-in address shows "your account" with no controls. |
+| Queue said "Checked: not recorded" beside "Waiting: 0" | `queue.checkedAt` is null in the payload | the line shows the page's own read time when the endpoint sends none. |
+| The runs line said 13 specs but accounted for 12 | the payload carries 13 specs with one `runId` twice; the count used the raw list while the "no record" list deduplicated | specs are deduplicated by `runId` everywhere, and the line says when it did: "12 specs in the store (13 with duplicates)". |
+| The queue's run picker listed `flow-001` twice | same duplicate | same fix. |
+| Arabic kept the panel read in English, and the error banner ended in two full stops | the panel string was echoed as sent; a period was appended to a sentence that already had one | the read time is formatted from its ISO instant in Arabic and says when it is old ("القراءة عمرها 1.3 ساعة"); the banner adds no second stop. |
+| Sign-in gave no feedback for 50 seconds | the button changed label but nothing else happened while the popup was open | after 20 seconds a banner says "Still waiting for Google…" and the button stays usable. |
+
+Also: the last control on a 360-wide screen was sliding under the tab bar; the content padding now
+clears it.
+
+**What this round could not verify.** No signed-in session was available in the browser profiles, so
+the deployed build was checked by rendering its exact bytes against payloads matching the live facts
+(13 specs with one duplicated, `checkedAt` null, panel read 26 Dec 02:25 EET with an age, owner row
+approved with `pending` true). Those renders are evidence about the deployed code, not a live
+session, and they are labelled that way in the report to the owner.
+
+Known cosmetic left: hours inside the Arabic billing lines read "3 ساعة" rather than "3 ساعات"; the
+ages use proper plurals, those lines do not yet.
