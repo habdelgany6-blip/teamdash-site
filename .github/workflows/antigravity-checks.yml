@@ -76,10 +76,13 @@ jobs:
         run: |
           set -e
           fail=0
-          if grep -rniE 'on(click|change|submit|input|load|error)[[:space:]]*=' antigravity --include=*.html --include=*.js; then
-            echo "::error::an inline event handler is in the shipped files"; fail=1
+          if grep -rnE '[[:space:]]on[a-z]+[[:space:]]*=' antigravity --include=*.html; then
+            echo "::error::an inline event handler is in the shipped pages"; fail=1
           fi
-          if grep -rniE '<script(?![^>]*src=)' antigravity --include=*.html; then
+          if grep -rnE 'setAttribute\([[:space:]]*["'"'"']on|\.on[a-z]+[[:space:]]*=' antigravity --include=*.js; then
+            echo "::error::a handler is assigned as a property in the shipped code"; fail=1
+          fi
+          if grep -rn '<script' antigravity --include=*.html | grep -v 'src='; then
             echo "::error::an inline script tag is in the shipped pages"; fail=1
           fi
           if grep -rnE '\beval\(|new Function\(' antigravity --include=*.js; then
