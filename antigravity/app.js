@@ -24,7 +24,7 @@ const STR = {
     brand: "Teamdash", loading: "Loading Teamdash", loadingDoctor: "Loading Doctor",
     board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
     experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor",
-    signInTitle: "Sign in to Teamdash", signInBody: "Teamdash is private to the team.",
+    signInTitle: "Sign in to Teamdash",
     signIn: "Continue with Google", signingIn: "Signing in", signOut: "Sign out",
     signedInAs: "Signed in as", retry: "Retry", refresh: "Refresh", refreshStatus: "Refresh my status",
     joinTitle: "Join the board", name: "Name", email: "Email", kaggleUser: "Kaggle username",
@@ -39,7 +39,6 @@ const STR = {
     rejected: "The owner did not approve this account.",
     probeRunning: "The probe is running", probeFailed: "The probe failed", probeOkSentence: "Kaggle accepted the key and this account ran a real kernel at",
     probeCheckAgain: "Check the probe again", probeStopped: "Stopped checking after a few minutes.",
-    addKeyNote: "Your Kaggle key is sent to the endpoint once and never kept in this browser.",
     readingBoard: "Reading the board", boardEmpty: "No runs in the store.",
     boardFailed: "The board could not be read.", lastGood: "Showing the last good reading from",
     neverRead: "Nothing read yet.", supervisorSeen: "Supervisor last seen", dataAge: "Newest run record",
@@ -101,7 +100,7 @@ const STR = {
     fieldsDiffer: "compared fields differ", ofWord: "of", comparedFields: "compared fields",
     noLogRuns: "The log has no runs.", field: "Field", group: "Group", value: "Value", fromFile: "From",
     groupModel: "Model and data", groupTraining: "Training", groupHarness: "Harness", groupLaunch: "Launch", groupResult: "Result",
-    chatTitle: "Ask about the board", chatReadOnly: "Read-only: answers come from the board's own data.",
+    chatTitle: "Ask about the board",
     ask: "Ask", question: "Question", thinking: "Thinking", answeredFrom: "Answered from",
     chatEmpty: "No question yet.", example1: "Why is flow-001 paused?",
     example2: "Which account has the most GPU time left?", example3: "What is the best result so far?",
@@ -111,8 +110,7 @@ const STR = {
     approve: "Approve", decline: "Decline", approving: "Approving", declining: "Declining",
     savedAt: "Saved", approvedAt: "Approved at", rejectedAt: "Rejected at", membersReading: "Reading the members",
     doctorTitle: "Teamdash Doctor", doctorKey: "Doctor key", open: "Open", checkingLink: "Checking the link",
-    doctorInvalid: "This link is not valid any more.", doctorKeyRequired: "Enter the doctor key first, then press Open.",
-    doctorReadOnly: "Read-only view. No sign-in, no controls that write.", doctorEmpty: "No runs in this link.",
+    doctorInvalid: "This link is not valid any more.", doctorKeyRequired: "Enter the doctor key first, then press Open.", doctorEmpty: "No runs in this link.",
     doctorFailed: "The link could not be read",
     endpointUnreachable: "The endpoint could not be reached.", endpointTimeout: "The endpoint did not answer in time.",
     signInFailed: "Sign-in failed", authUnavailable: "Sign-in could not load. Check the connection and retry.",
@@ -134,7 +132,7 @@ const STR = {
     brand: "Teamdash", loading: "جاري تحميل Teamdash", loadingDoctor: "جاري تحميل صفحة الطبيب",
     board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
     experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "الطبيب",
-    signInTitle: "الدخول إلى Teamdash", signInBody: "Teamdash خاصة بالفريق.",
+    signInTitle: "الدخول إلى Teamdash",
     signIn: "المتابعة بحساب Google", signingIn: "جاري الدخول", signOut: "تسجيل الخروج",
     signedInAs: "الداخل", retry: "إعادة المحاولة", refresh: "تحديث", refreshStatus: "تحديث حالتي",
     joinTitle: "الانضمام إلى اللوحة", name: "الاسم", email: "البريد", kaggleUser: "اسم مستخدم Kaggle",
@@ -149,7 +147,6 @@ const STR = {
     rejected: "المالك لم يعتمد هذا الحساب.",
     probeRunning: "الاختبار يعمل", probeFailed: "فشل الاختبار", probeOkSentence: "قبل Kaggle المفتاح وشغّل هذا الحساب نواة حقيقية في",
     probeCheckAgain: "تحقق من الاختبار مرة أخرى", probeStopped: "توقف التحقق بعد بضع دقائق.",
-    addKeyNote: "يُرسل مفتاح Kaggle إلى نقطة النهاية مرة واحدة ولا يُحفظ في هذا المتصفح.",
     readingBoard: "جاري قراءة اللوحة", boardEmpty: "لا توجد تشغيلات في المخزن.",
     boardFailed: "تعذر قراءة اللوحة.", lastGood: "آخر قراءة سليمة من",
     neverRead: "لم تُقرأ بعد.", supervisorSeen: "آخر ظهور للمشرف", dataAge: "أحدث سجل تشغيل",
@@ -211,7 +208,7 @@ const STR = {
     fieldsDiffer: "حقول مقارنة تختلف", ofWord: "من", comparedFields: "حقول مقارنة",
     noLogRuns: "لا تشغيلات في السجل.", field: "الحقل", group: "المجموعة", value: "القيمة", fromFile: "من",
     groupModel: "النموذج والبيانات", groupTraining: "التدريب", groupHarness: "الأدوات", groupLaunch: "التشغيل", groupResult: "النتيجة",
-    chatTitle: "اسأل عن اللوحة", chatReadOnly: "للقراءة فقط: الإجابات من بيانات اللوحة نفسها.",
+    chatTitle: "اسأل عن اللوحة",
     ask: "اسأل", question: "السؤال", thinking: "جاري التفكير", answeredFrom: "الإجابة من",
     chatEmpty: "لا سؤال بعد.", example1: "لماذا flow-001 متوقف؟",
     example2: "أي حساب لديه أكثر وقت GPU متبقٍ؟", example3: "ما أفضل نتيجة حتى الآن؟",
@@ -221,8 +218,7 @@ const STR = {
     approve: "اعتماد", decline: "رفض", approving: "جاري الاعتماد", declining: "جاري الرفض",
     savedAt: "حُفظ", approvedAt: "اعتُمد", rejectedAt: "رُفض", membersReading: "جاري قراءة الأعضاء",
     doctorTitle: "طبيب Teamdash", doctorKey: "مفتاح الطبيب", open: "افتح", checkingLink: "جاري فحص الرابط",
-    doctorInvalid: "هذا الرابط لم يعد صالحا.", doctorKeyRequired: "أدخل مفتاح الطبيب أولا ثم اضغط افتح.",
-    doctorReadOnly: "عرض للقراءة فقط. بلا تسجيل دخول وبلا أدوات كتابة.", doctorEmpty: "لا تشغيلات في هذا الرابط.",
+    doctorInvalid: "هذا الرابط لم يعد صالحا.", doctorKeyRequired: "أدخل مفتاح الطبيب أولا ثم اضغط افتح.", doctorEmpty: "لا تشغيلات في هذا الرابط.",
     doctorFailed: "تعذر قراءة الرابط",
     endpointUnreachable: "تعذر الوصول إلى نقطة النهاية.", endpointTimeout: "لم تجب نقطة النهاية في الوقت المحدد.",
     signInFailed: "فشل تسجيل الدخول", authUnavailable: "تعذر تحميل تسجيل الدخول. تحقق من الاتصال وأعد المحاولة.",
@@ -1536,7 +1532,7 @@ function chatHtml() {
   }).join("");
   const chips = ["example1", "example2", "example3"].map((k) =>
     '<button type="button" class="chip chip-btn" data-act="chat-example" data-text="' + esc(t(k)) + '">' + esc(t(k)) + "</button>").join("");
-  return '<section class="card"><h2>' + esc(t("chatTitle")) + '</h2><div class="small muted">' + esc(t("chatReadOnly")) + "</div>" +
+  return '<section class="card"><h2>' + esc(t("chatTitle")) + "</h2>" +
     '<div class="chips">' + chips + "</div>" +
     '<div class="chat-log">' + (messages || '<div class="small muted">' + esc(t("chatEmpty")) + "</div>") + "</div>" +
     '<form class="chat-form" data-form="chat">' +
@@ -1622,8 +1618,7 @@ function doctorRunsHtml(data) {
 
 function doctorHtml() {
   const header = '<section class="card"><div class="row-between"><h2>' + esc(t("doctorTitle")) + "</h2>" +
-    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button></div>" +
-    '<div class="small muted">' + esc(t("doctorReadOnly")) + "</div>";
+    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button></div>";
   if (state.doctorLoading) return header + '<div class="small muted">' + esc(t("checkingLink")) + "</div></section>";
   if (state.doctorError) {
     return header + '<div class="banner banner-bad">' + esc(state.doctorError) + "</div>" +
@@ -1703,7 +1698,6 @@ function authHtml() {
   return '<div class="auth-wrap"><div class="auth-card card">' +
     '<div class="brand brand-lg">Team<span class="brand-accent">dash</span></div>' +
     '<h1>' + esc(t("signInTitle")) + "</h1>" +
-    '<div class="small muted">' + esc(t("signInBody")) + "</div>" +
     (state.authError ? '<div class="banner banner-bad">' + esc(state.authError) + "</div>" : "") +
     '<button type="button" class="btn btn-primary btn-wide" data-act="sign-in"' + (state.signingIn ? " disabled" : "") + ">" + esc(state.signingIn ? t("signingIn") : t("signIn")) + "</button>" +
     (behind ? '<div class="banner banner-warn">' + esc(t("deploymentBehind")) + "</div>" : "") +
@@ -1726,7 +1720,7 @@ function joinBodyHtml() {
       '<div class="small muted">' + esc(t("keyHint")) + "</div>" +
       (state.joinError ? '<div class="banner banner-bad">' + esc(state.joinError) + "</div>" : "") +
       '<button type="submit" class="btn btn-primary"' + (state.joinBusy ? " disabled" : "") + ">" + esc(state.joinBusy ? t("joining") : t("join")) + "</button>" +
-      '<div class="small muted">' + esc(t("addKeyNote")) + "</div></form>";
+      "</form>";
   }
   if (join.next === "waiting-probe") {
     return '<div class="small">' + esc(t("waitingProbe")) + "</div>" +
