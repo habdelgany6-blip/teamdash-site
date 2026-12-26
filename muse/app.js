@@ -1546,7 +1546,10 @@ async function doStop(runId) {
   disarmStop();
   state.stopBusy = true; render();
   try {
-    const res = await endpoint({ action: "stop", runId: runId }, 45000);
+    const prep = await endpoint({ action: "stoprequest", runId: runId }, 45000);
+    const res = prep && prep.ok && prep.confirmToken
+      ? await endpoint({ action: "stoprequest", runId: runId, confirmToken: prep.confirmToken }, 45000)
+      : prep;
     if (res && res.ok) { toast(t("saved")); await loadBoard(false); }
     else toast((res && res.error) || t("endpointUnreachable"));
   } catch (err) { toast(t("endpointUnreachable")); }
