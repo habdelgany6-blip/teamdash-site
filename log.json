@@ -1,6 +1,6 @@
 {
  "build": "experiments-log-1",
- "generatedAt": "2026-12-25T08:43:16Z",
+ "generatedAt": "2026-12-24T00:41:45Z",
  "store": "heshamabdelgany/teamdash-data",
  "fields": [
   {
@@ -216,311 +216,6 @@
   "Result"
  ],
  "runs": [
-  {
-   "runId": "gpuprobe-001",
-   "title": "GPU steps/min probe",
-   "spec": "runs/gpuprobe-001.json",
-   "held": false,
-   "repo": "heshamabdelgany/teamdash-run-gpuprobe-001",
-   "created": null,
-   "state": "finished",
-   "values": {
-    "job": {
-     "v": "code/gpu_probe_job.py",
-     "src": "runs/gpuprobe-001.json",
-     "at": "job"
-    },
-    "gpu": {
-     "v": "yes",
-     "src": "runs/gpuprobe-001.json",
-     "at": "gpu"
-    },
-    "push_every": {
-     "v": 120,
-     "src": "runs/gpuprobe-001.json",
-     "at": "pushEveryS"
-    },
-    "batch": {
-     "v": 8,
-     "src": "code/gpu_probe_job.py",
-     "at": "line 31, BATCH"
-    },
-    "frames": {
-     "v": 32,
-     "src": "code/gpu_probe_job.py",
-     "at": "line 32, NUM_FRAMES"
-    },
-    "flow_stack": {
-     "v": 10,
-     "src": "code/gpu_probe_job.py",
-     "at": "line 33, FLOW_STACK"
-    },
-    "img_size": {
-     "v": 112,
-     "src": "code/gpu_probe_job.py",
-     "at": "line 34, SIDE"
-    },
-    "state": {
-     "v": "finished",
-     "src": "kept from the last build: this run's own repo was deleted on purpose to free Hugging Face storage, so its weights are gone and this is the last record of what it did",
-     "at": "state"
-    },
-    "step": {
-     "v": 32,
-     "src": "teamdash-run-gpuprobe-001/session.json",
-     "at": "step"
-    },
-    "sessions": {
-     "v": 2,
-     "src": "teamdash-run-gpuprobe-001/session.json",
-     "at": "sessions"
-    },
-    "steps_lost": {
-     "v": 0,
-     "src": "teamdash-run-gpuprobe-001/session.json",
-     "at": "steps_lost"
-    },
-    "exit_code": {
-     "v": 0,
-     "src": "teamdash-run-gpuprobe-001/session.json",
-     "at": "exit_code"
-    },
-    "finished_at": {
-     "v": "2026-12-23T23:10:27Z",
-     "src": "teamdash-run-gpuprobe-001/session.json",
-     "at": "at"
-    }
-   },
-   "missing": [
-    "model",
-    "backbones",
-    "classes",
-    "optimizer",
-    "lr_head",
-    "lr_backbone",
-    "lr_flow",
-    "weight_decay",
-    "label_smoothing",
-    "epochs",
-    "warmup",
-    "early_stop",
-    "augment",
-    "session_budget",
-    "every_steps",
-    "keep_last",
-    "seed",
-    "datasets",
-    "best_top1",
-    "best_step",
-    "best_val_loss"
-   ],
-   "history": []
-  },
-  {
-   "runId": "train-smoke-001",
-   "title": "Two-stream smoke, 100 steps",
-   "spec": "runs/train-smoke-001.json",
-   "held": false,
-   "repo": "heshamabdelgany/teamdash-run-train-smoke-001",
-   "created": "2026-12-24T00:08:33+00:00",
-   "state": "finished",
-   "values": {
-    "job": {
-     "v": "code/ucf_smoke_job.py",
-     "src": "runs/train-smoke-001.json",
-     "at": "job"
-    },
-    "gpu": {
-     "v": "yes",
-     "src": "runs/train-smoke-001.json",
-     "at": "gpu"
-    },
-    "push_every": {
-     "v": 120,
-     "src": "runs/train-smoke-001.json",
-     "at": "pushEveryS"
-    },
-    "model": {
-     "v": "TwoStreamActionRecognition",
-     "src": "teamdash-run-train-smoke-001/run.json",
-     "at": "model"
-    },
-    "epochs": {
-     "v": 3,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "run.epochs"
-    },
-    "session_budget": {
-     "v": 15,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "loop.session_budget_min"
-    },
-    "every_steps": {
-     "v": 10,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "loop.every_steps"
-    },
-    "keep_last": {
-     "v": 2,
-     "src": "teamdash-run-train-smoke-001/run.json",
-     "at": "keep_last"
-    },
-    "seed": {
-     "v": 42,
-     "src": "teamdash-run-train-smoke-001/run.json",
-     "at": "seed"
-    },
-    "backbones": {
-     "v": "r2plus1d_18 (RGB) + r2plus1d_18 (flow)",
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "model.rgb_backbone, model.flow_backbone"
-    },
-    "flow_stack": {
-     "v": 3,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "data.flow_stack"
-    },
-    "frames": {
-     "v": 8,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "data.num_frames"
-    },
-    "img_size": {
-     "v": 224,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "data.img_size"
-    },
-    "classes": {
-     "v": 100,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "model.num_classes"
-    },
-    "batch": {
-     "v": 2,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "loop.batch_size"
-    },
-    "optimizer": {
-     "v": "AdamW",
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "optim.name"
-    },
-    "lr_head": {
-     "v": 0.0003,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "optim.head_lr"
-    },
-    "lr_backbone": {
-     "v": 5e-05,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "optim.backbone_lr"
-    },
-    "lr_flow": {
-     "v": 0.0001,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "optim.flow_backbone_lr"
-    },
-    "weight_decay": {
-     "v": 0.05,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "optim.weight_decay"
-    },
-    "label_smoothing": {
-     "v": 0.1,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "optim.label_smoothing"
-    },
-    "warmup": {
-     "v": 1,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "schedule.warmup_epochs"
-    },
-    "early_stop": {
-     "v": 99,
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "run.early_stopping_patience"
-    },
-    "augment": {
-     "v": "on",
-     "src": "code/ucf_job.json (smoke block merged in)",
-     "at": "augment.enabled"
-    },
-    "state": {
-     "v": "finished",
-     "src": "kept from the last build: this run's own repo was deleted on purpose to free Hugging Face storage, so its weights are gone and this is the last record of what it did",
-     "at": "state"
-    },
-    "step": {
-     "v": 96,
-     "src": "teamdash-run-train-smoke-001/session.json",
-     "at": "step"
-    },
-    "sessions": {
-     "v": 1,
-     "src": "teamdash-run-train-smoke-001/session.json",
-     "at": "sessions"
-    },
-    "steps_lost": {
-     "v": 0,
-     "src": "teamdash-run-train-smoke-001/session.json",
-     "at": "steps_lost"
-    },
-    "exit_code": {
-     "v": 0,
-     "src": "teamdash-run-train-smoke-001/session.json",
-     "at": "exit_code"
-    },
-    "finished_at": {
-     "v": "2026-12-24T00:09:47Z",
-     "src": "teamdash-run-train-smoke-001/session.json",
-     "at": "at"
-    },
-    "best_top1": {
-     "v": 0.3438,
-     "src": "teamdash-run-train-smoke-001/history.json",
-     "at": "best val_top1"
-    },
-    "best_step": {
-     "v": 64,
-     "src": "teamdash-run-train-smoke-001/history.json",
-     "at": "step of that epoch"
-    },
-    "best_val_loss": {
-     "v": 3.8786,
-     "src": "teamdash-run-train-smoke-001/history.json",
-     "at": "val_loss of that epoch"
-    }
-   },
-   "missing": [
-    "datasets"
-   ],
-   "history": [
-    {
-     "epoch": 0,
-     "step": 32,
-     "at": "2026-12-24T00:08:52+00:00",
-     "val_top1": 0.2812,
-     "val_loss": 4.4526,
-     "train_loss": 4.7326
-    },
-    {
-     "epoch": 1,
-     "step": 64,
-     "at": "2026-12-24T00:09:09+00:00",
-     "val_top1": 0.3438,
-     "val_loss": 3.8786,
-     "train_loss": 4.3448
-    },
-    {
-     "epoch": 2,
-     "step": 96,
-     "at": "2026-12-24T00:09:27+00:00",
-     "val_top1": 0.3438,
-     "val_loss": 4.3292,
-     "train_loss": 3.6854
-    }
-   ]
-  },
   {
    "runId": "proof-001",
    "title": "Harness proof",
@@ -825,6 +520,106 @@
    "history": []
   },
   {
+   "runId": "gpuprobe-001",
+   "title": "GPU steps/min probe",
+   "spec": "runs/gpuprobe-001.json",
+   "held": false,
+   "repo": "heshamabdelgany/teamdash-run-gpuprobe-001",
+   "created": null,
+   "state": "finished",
+   "values": {
+    "job": {
+     "v": "code/gpu_probe_job.py",
+     "src": "runs/gpuprobe-001.json",
+     "at": "job"
+    },
+    "gpu": {
+     "v": "yes",
+     "src": "runs/gpuprobe-001.json",
+     "at": "gpu"
+    },
+    "push_every": {
+     "v": 120,
+     "src": "runs/gpuprobe-001.json",
+     "at": "pushEveryS"
+    },
+    "batch": {
+     "v": 8,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 31, BATCH"
+    },
+    "frames": {
+     "v": 32,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 32, NUM_FRAMES"
+    },
+    "flow_stack": {
+     "v": 10,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 33, FLOW_STACK"
+    },
+    "img_size": {
+     "v": 112,
+     "src": "code/gpu_probe_job.py",
+     "at": "line 34, SIDE"
+    },
+    "state": {
+     "v": "finished",
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "state"
+    },
+    "step": {
+     "v": 32,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "step"
+    },
+    "sessions": {
+     "v": 2,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "sessions"
+    },
+    "steps_lost": {
+     "v": 0,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "steps_lost"
+    },
+    "exit_code": {
+     "v": 0,
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "exit_code"
+    },
+    "finished_at": {
+     "v": "2026-12-23T23:10:27Z",
+     "src": "teamdash-run-gpuprobe-001/session.json",
+     "at": "at"
+    }
+   },
+   "missing": [
+    "model",
+    "backbones",
+    "classes",
+    "optimizer",
+    "lr_head",
+    "lr_backbone",
+    "lr_flow",
+    "weight_decay",
+    "label_smoothing",
+    "epochs",
+    "warmup",
+    "early_stop",
+    "augment",
+    "session_budget",
+    "every_steps",
+    "keep_last",
+    "seed",
+    "datasets",
+    "best_top1",
+    "best_step",
+    "best_val_loss"
+   ],
+   "history": []
+  },
+  {
    "runId": "notify-001",
    "title": "Notification probe",
    "spec": "runs/notify-001.json",
@@ -1017,389 +812,209 @@
    "history": []
   },
   {
-   "runId": "flow-001",
-   "title": "Two-stream, RAFT flow, 80 epochs",
-   "spec": "runs/flow-001.json",
+   "runId": "train-smoke-001",
+   "title": "Two-stream smoke, 100 steps",
+   "spec": "runs/train-smoke-001.json",
    "held": false,
-   "repo": "heshamabdelgany/teamdash-run-flow-001",
-   "created": null,
-   "state": "paused",
+   "repo": "heshamabdelgany/teamdash-run-train-smoke-001",
+   "created": "2026-12-24T00:08:33+00:00",
+   "state": "finished",
    "values": {
     "job": {
-     "v": "code/ucf_flow80_job.py",
-     "src": "runs/flow-001.json",
+     "v": "code/ucf_smoke_job.py",
+     "src": "runs/train-smoke-001.json",
      "at": "job"
     },
     "gpu": {
      "v": "yes",
-     "src": "runs/flow-001.json",
+     "src": "runs/train-smoke-001.json",
      "at": "gpu"
     },
     "push_every": {
-     "v": 60,
-     "src": "runs/flow-001.json",
+     "v": 120,
+     "src": "runs/train-smoke-001.json",
      "at": "pushEveryS"
     },
     "model": {
      "v": "TwoStreamActionRecognition",
-     "src": "runs/flow-001/config.json",
-     "at": "model_name"
+     "src": "teamdash-run-train-smoke-001/run.json",
+     "at": "model"
+    },
+    "epochs": {
+     "v": 3,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "run.epochs"
+    },
+    "session_budget": {
+     "v": 15,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "loop.session_budget_min"
+    },
+    "every_steps": {
+     "v": 10,
+     "src": "code/ucf_job.json (smoke block merged in)",
+     "at": "loop.every_steps"
+    },
+    "keep_last": {
+     "v": 2,
+     "src": "teamdash-run-train-smoke-001/run.json",
+     "at": "keep_last"
+    },
+    "seed": {
+     "v": 42,
+     "src": "teamdash-run-train-smoke-001/run.json",
+     "at": "seed"
     },
     "backbones": {
      "v": "r2plus1d_18 (RGB) + r2plus1d_18 (flow)",
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "model.rgb_backbone, model.flow_backbone"
     },
     "flow_stack": {
      "v": 3,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "data.flow_stack"
     },
     "frames": {
-     "v": 32,
-     "src": "runs/flow-001/config.json",
+     "v": 8,
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "data.num_frames"
     },
     "img_size": {
      "v": 224,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "data.img_size"
     },
     "classes": {
      "v": 100,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "model.num_classes"
     },
     "batch": {
-     "v": 8,
-     "src": "runs/flow-001/config.json",
+     "v": 2,
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "loop.batch_size"
     },
     "optimizer": {
      "v": "AdamW",
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "optim.name"
     },
     "lr_head": {
      "v": 0.0003,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "optim.head_lr"
     },
     "lr_backbone": {
      "v": 5e-05,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "optim.backbone_lr"
     },
     "lr_flow": {
      "v": 0.0001,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "optim.flow_backbone_lr"
     },
     "weight_decay": {
      "v": 0.05,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "optim.weight_decay"
     },
     "label_smoothing": {
      "v": 0.1,
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "optim.label_smoothing"
     },
-    "epochs": {
-     "v": 80,
-     "src": "runs/flow-001/config.json",
-     "at": "run.epochs"
-    },
     "warmup": {
-     "v": 3,
-     "src": "runs/flow-001/config.json",
+     "v": 1,
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "schedule.warmup_epochs"
     },
     "early_stop": {
-     "v": 5,
-     "src": "runs/flow-001/config.json",
+     "v": 99,
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "run.early_stopping_patience"
     },
     "augment": {
      "v": "on",
-     "src": "runs/flow-001/config.json",
+     "src": "code/ucf_job.json (smoke block merged in)",
      "at": "augment.enabled"
     },
-    "session_budget": {
-     "v": 540,
-     "src": "runs/flow-001/config.json",
-     "at": "loop.session_budget_min"
-    },
-    "every_steps": {
-     "v": 100,
-     "src": "runs/flow-001/config.json",
-     "at": "loop.every_steps"
-    },
     "state": {
-     "v": "paused",
-     "src": "teamdash-run-flow-001/session.json",
-     "at": "paused: the session ended cleanly (exit code 0) with 60 epochs of the 80-epoch plan left"
+     "v": "finished",
+     "src": "teamdash-run-train-smoke-001/session.json",
+     "at": "state"
     },
     "step": {
-     "v": 23251,
-     "src": "teamdash-run-flow-001/session.json",
+     "v": 96,
+     "src": "teamdash-run-train-smoke-001/session.json",
      "at": "step"
     },
     "sessions": {
-     "v": 2,
-     "src": "teamdash-run-flow-001/session.json",
+     "v": 1,
+     "src": "teamdash-run-train-smoke-001/session.json",
      "at": "sessions"
     },
     "steps_lost": {
      "v": 0,
-     "src": "teamdash-run-flow-001/session.json",
+     "src": "teamdash-run-train-smoke-001/session.json",
      "at": "steps_lost"
     },
     "exit_code": {
      "v": 0,
-     "src": "teamdash-run-flow-001/session.json",
+     "src": "teamdash-run-train-smoke-001/session.json",
      "at": "exit_code"
     },
     "finished_at": {
-     "v": "2026-12-24T21:59:15Z",
-     "src": "teamdash-run-flow-001/session.json",
+     "v": "2026-12-24T00:09:47Z",
+     "src": "teamdash-run-train-smoke-001/session.json",
      "at": "at"
     },
     "best_top1": {
-     "v": 0.9415515409139213,
-     "src": "teamdash-run-flow-001/history.json",
+     "v": 0.3438,
+     "src": "teamdash-run-train-smoke-001/history.json",
      "at": "best val_top1"
     },
     "best_step": {
-     "v": 12732,
-     "src": "teamdash-run-flow-001/history.json",
+     "v": 64,
+     "src": "teamdash-run-train-smoke-001/history.json",
      "at": "step of that epoch"
     },
     "best_val_loss": {
-     "v": 0.2692007501426526,
-     "src": "teamdash-run-flow-001/history.json",
+     "v": 3.8786,
+     "src": "teamdash-run-train-smoke-001/history.json",
      "at": "val_loss of that epoch"
     }
    },
    "missing": [
-    "keep_last",
-    "seed",
     "datasets"
    ],
    "history": [
     {
      "epoch": 0,
-     "step": 1061,
-     "at": null,
-     "val_top1": 0.463336875664187,
-     "val_loss": 3.4370129612629774,
-     "train_loss": 4.085571813583374
+     "step": 32,
+     "at": "2026-12-24T00:08:52+00:00",
+     "val_top1": 0.2812,
+     "val_loss": 4.4526,
+     "train_loss": 4.7326
     },
     {
      "epoch": 1,
-     "step": 2122,
-     "at": null,
-     "val_top1": 0.8278427205100957,
-     "val_loss": 0.6798870049329924,
-     "train_loss": 2.202297568321228
+     "step": 64,
+     "at": "2026-12-24T00:09:09+00:00",
+     "val_top1": 0.3438,
+     "val_loss": 3.8786,
+     "train_loss": 4.3448
     },
     {
      "epoch": 2,
-     "step": 3183,
-     "at": null,
-     "val_top1": 0.9054197662061636,
-     "val_loss": 0.33615373129046877,
-     "train_loss": 1.6594416413988387
-    },
-    {
-     "epoch": 5,
-     "step": 6366,
-     "at": null,
-     "val_top1": 0.9341126461211477,
-     "val_loss": 0.25041881822025863,
-     "train_loss": 1.5375499606132508
-    },
-    {
-     "epoch": 8,
-     "step": 9549,
-     "at": null,
-     "val_top1": 0.9202975557917109,
-     "val_loss": 0.34025038964749493,
-     "train_loss": 1.2487500235438347
-    },
-    {
-     "epoch": 11,
-     "step": 12732,
-     "at": null,
-     "val_top1": 0.9415515409139213,
-     "val_loss": 0.2692007501426526,
-     "train_loss": 1.2316312789916992
-    },
-    {
-     "epoch": 14,
-     "step": 15915,
-     "at": null,
-     "val_top1": 0.924548352816153,
-     "val_loss": 0.3576630883549284,
-     "train_loss": 1.0430889874696732
-    },
-    {
-     "epoch": 17,
-     "step": 19098,
-     "at": null,
-     "val_top1": 0.9160467587672688,
-     "val_loss": 0.3696221208554177,
-     "train_loss": 1.1800595266478402
-    },
-    {
-     "epoch": 20,
-     "step": 22281,
-     "at": null,
-     "val_top1": 0.9309245483528161,
-     "val_loss": 0.3126985323956824,
-     "train_loss": 0.9771290421485901
+     "step": 96,
+     "at": "2026-12-24T00:09:27+00:00",
+     "val_top1": 0.3438,
+     "val_loss": 4.3292,
+     "train_loss": 3.6854
     }
    ]
-  },
-  {
-   "runId": "flowonly-001",
-   "title": "Flow stream alone, RAFT flow, 80 epochs",
-   "spec": "runs/flowonly-001.json.hold",
-   "held": true,
-   "repo": "heshamabdelgany/teamdash-run-flowonly-001",
-   "created": null,
-   "state": "held",
-   "values": {
-    "job": {
-     "v": "code/ucf_flowonly80_job.py",
-     "src": "runs/flowonly-001.json.hold",
-     "at": "job"
-    },
-    "gpu": {
-     "v": "yes",
-     "src": "runs/flowonly-001.json.hold",
-     "at": "gpu"
-    },
-    "push_every": {
-     "v": 60,
-     "src": "runs/flowonly-001.json.hold",
-     "at": "pushEveryS"
-    },
-    "model": {
-     "v": "TwoStreamActionRecognition",
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "model_name"
-    },
-    "backbones": {
-     "v": "r2plus1d_18 (RGB) + r2plus1d_18 (flow)",
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "model.rgb_backbone, model.flow_backbone"
-    },
-    "flow_stack": {
-     "v": 3,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "data.flow_stack"
-    },
-    "frames": {
-     "v": 32,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "data.num_frames"
-    },
-    "img_size": {
-     "v": 224,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "data.img_size"
-    },
-    "classes": {
-     "v": 100,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "model.num_classes"
-    },
-    "batch": {
-     "v": 8,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "loop.batch_size"
-    },
-    "optimizer": {
-     "v": "AdamW",
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "optim.name"
-    },
-    "lr_head": {
-     "v": 0.0003,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "optim.head_lr"
-    },
-    "lr_backbone": {
-     "v": 5e-05,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "optim.backbone_lr"
-    },
-    "lr_flow": {
-     "v": 0.0001,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "optim.flow_backbone_lr"
-    },
-    "weight_decay": {
-     "v": 0.05,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "optim.weight_decay"
-    },
-    "label_smoothing": {
-     "v": 0.1,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "optim.label_smoothing"
-    },
-    "epochs": {
-     "v": 80,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "run.epochs"
-    },
-    "warmup": {
-     "v": 3,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "schedule.warmup_epochs"
-    },
-    "early_stop": {
-     "v": 5,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "run.early_stopping_patience"
-    },
-    "augment": {
-     "v": "on",
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "augment.enabled"
-    },
-    "session_budget": {
-     "v": 690,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "loop.session_budget_min"
-    },
-    "every_steps": {
-     "v": 100,
-     "src": "code/ucf_job_flowonly80.json",
-     "at": "loop.every_steps"
-    },
-    "state": {
-     "v": "held",
-     "src": "runs/flowonly-001.json.hold",
-     "at": "the file name ends .hold, so the supervisor never starts it"
-    }
-   },
-   "missing": [
-    "keep_last",
-    "seed",
-    "datasets",
-    "step",
-    "best_top1",
-    "best_step",
-    "best_val_loss",
-    "sessions",
-    "steps_lost",
-    "exit_code",
-    "finished_at"
-   ],
-   "history": []
   },
   {
    "runId": "train-001",
@@ -1540,255 +1155,6 @@
     "finished_at"
    ],
    "history": []
-  },
-  {
-   "runId": "raft-001",
-   "title": "RAFT flow recompute, all 13,175 shards",
-   "spec": "runs/raft-001.json.hold",
-   "held": true,
-   "repo": "heshamabdelgany/teamdash-run-raft-001",
-   "created": null,
-   "state": "held",
-   "values": {
-    "job": {
-     "v": "code/raft_recompute_job.py",
-     "src": "runs/raft-001.json.hold",
-     "at": "job"
-    },
-    "gpu": {
-     "v": "yes",
-     "src": "runs/raft-001.json.hold",
-     "at": "gpu"
-    },
-    "push_every": {
-     "v": 120,
-     "src": "runs/raft-001.json.hold",
-     "at": "pushEveryS"
-    },
-    "state": {
-     "v": "held",
-     "src": "runs/raft-001.json.hold",
-     "at": "the file name ends .hold, so the supervisor never starts it"
-    },
-    "step": {
-     "v": 13175,
-     "src": "teamdash-run-raft-001/session.json",
-     "at": "step"
-    },
-    "exit_code": {
-     "v": 0,
-     "src": "teamdash-run-raft-001/session.json",
-     "at": "exit_code"
-    },
-    "finished_at": {
-     "v": "2026-12-24T05:45:42Z",
-     "src": "teamdash-run-raft-001/session.json",
-     "at": "at"
-    }
-   },
-   "missing": [
-    "model",
-    "backbones",
-    "flow_stack",
-    "frames",
-    "img_size",
-    "classes",
-    "batch",
-    "optimizer",
-    "lr_head",
-    "lr_backbone",
-    "lr_flow",
-    "weight_decay",
-    "label_smoothing",
-    "epochs",
-    "warmup",
-    "early_stop",
-    "augment",
-    "session_budget",
-    "every_steps",
-    "keep_last",
-    "seed",
-    "datasets",
-    "best_top1",
-    "best_step",
-    "best_val_loss",
-    "sessions",
-    "steps_lost"
-   ],
-   "history": []
-  },
-  {
-   "runId": "tsn-run-002",
-   "title": "TSN flow R50 \u2014 resumed from epoch 62",
-   "spec": "runs/tsn-run-002.json.hold",
-   "held": true,
-   "repo": "heshamabdelgany/teamdash-run-tsnflow-002",
-   "created": null,
-   "state": "finished",
-   "values": {
-    "job": {
-     "v": "code/tsn_train_kernel.py",
-     "src": "runs/tsn-run-002.json.hold",
-     "at": "job"
-    },
-    "gpu": {
-     "v": "yes",
-     "src": "runs/tsn-run-002.json.hold",
-     "at": "gpu"
-    },
-    "batch": {
-     "v": 16,
-     "src": "code/tsn_train_kernel.py",
-     "at": "line 64, BATCH"
-    },
-    "best_top1": {
-     "v": 0.8522848034006376,
-     "src": "teamdash-run-tsnflow-002/history.json",
-     "at": "best val_top1"
-    },
-    "epochs": {
-     "v": 110,
-     "src": "runs/tsn-run-002.json.hold",
-     "at": "epochs"
-    },
-    "state": {
-     "v": "finished",
-     "src": "runs/tsn-run-002.json.hold",
-     "at": "finished: the session closed complete at 2026-12-25T05:27:00+02:00, recorded in the spec from its own status"
-    },
-    "finished_at": {
-     "v": "2026-12-25T05:27:00+02:00",
-     "src": "runs/tsn-run-002.json.hold",
-     "at": "the session's end time"
-    }
-   },
-   "missing": [
-    "model",
-    "backbones",
-    "flow_stack",
-    "frames",
-    "img_size",
-    "classes",
-    "optimizer",
-    "lr_head",
-    "lr_backbone",
-    "lr_flow",
-    "weight_decay",
-    "label_smoothing",
-    "warmup",
-    "early_stop",
-    "augment",
-    "session_budget",
-    "every_steps",
-    "keep_last",
-    "seed",
-    "push_every",
-    "datasets",
-    "step",
-    "best_step",
-    "best_val_loss",
-    "sessions",
-    "steps_lost",
-    "exit_code"
-   ],
-   "history": [
-    {
-     "epoch": 0,
-     "step": null,
-     "at": null,
-     "val_top1": 0.3368756641870351,
-     "val_loss": null,
-     "train_loss": 3.3929358513502037
-    },
-    {
-     "epoch": 10,
-     "step": null,
-     "at": null,
-     "val_top1": 0.6705632306057385,
-     "val_loss": null,
-     "train_loss": 2.0547347588062284
-    },
-    {
-     "epoch": 20,
-     "step": null,
-     "at": null,
-     "val_top1": 0.720510095642933,
-     "val_loss": null,
-     "train_loss": 1.680662990388389
-    },
-    {
-     "epoch": 30,
-     "step": null,
-     "at": null,
-     "val_top1": 0.7268862911795961,
-     "val_loss": null,
-     "train_loss": 1.2976676854451694
-    },
-    {
-     "epoch": 40,
-     "step": null,
-     "at": null,
-     "val_top1": 0.7821466524973433,
-     "val_loss": null,
-     "train_loss": 1.4062662007820024
-    },
-    {
-     "epoch": 50,
-     "step": null,
-     "at": null,
-     "val_top1": 0.767268862911796,
-     "val_loss": null,
-     "train_loss": 1.2665538337902533
-    },
-    {
-     "epoch": 60,
-     "step": null,
-     "at": null,
-     "val_top1": 0.7800212539851222,
-     "val_loss": null,
-     "train_loss": 1.2035264596076802
-    },
-    {
-     "epoch": 70,
-     "step": null,
-     "at": null,
-     "val_top1": 0.8299681190223167,
-     "val_loss": null,
-     "train_loss": 1.078560817073429
-    },
-    {
-     "epoch": 80,
-     "step": null,
-     "at": null,
-     "val_top1": 0.8395324123273114,
-     "val_loss": null,
-     "train_loss": 0.7996125716099481
-    },
-    {
-     "epoch": 90,
-     "step": null,
-     "at": null,
-     "val_top1": 0.8459086078639745,
-     "val_loss": null,
-     "train_loss": 0.6464841731118727
-    },
-    {
-     "epoch": 100,
-     "step": null,
-     "at": null,
-     "val_top1": 0.844845908607864,
-     "val_loss": null,
-     "train_loss": 0.5384878237566946
-    },
-    {
-     "epoch": 109,
-     "step": null,
-     "at": null,
-     "val_top1": 0.8522848034006376,
-     "val_loss": null,
-     "train_loss": 0.5561919436347001
-    }
-   ]
   }
  ]
 }
