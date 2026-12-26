@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -51,7 +51,7 @@ ok(resume.includes("المرشحات") && resume.includes("flow-001") && resume.
 const ring = x.quotaRing({ kaggle: "heshamabdelgany", measured: false, usedH: 26.43, hoursLeft: 3.57, hoursTotal: 30 }, false);
 ok(ring.includes("quota-ring") && ring.includes("<svg") && ring.includes("<circle"), "quota ring circular svg");
 const ringUnknown = x.quotaRing({ kaggle: "heshamab234", measured: false, usedH: null, hoursTotal: 30 }, true);
-ok(ringUnknown.includes("quota-ring unknown") && ringUnknown.includes("لسه مش محسوبة"), "quota ring unknown visible");
+ok(ringUnknown.includes("quota-ring unknown") && ringUnknown.includes("ساعات الاستخدام لسه مش محسوبة"), "quota ring unknown visible");
 ok(app.includes('quotaRing(q, "compact")'), "members quota ring not just bar");
 
 const row = x.runRow({ runId: "flow-001", title: "T", phase: "paused", step: 999999, targetSteps: 84880, memberLabel: "unassigned" });
@@ -243,7 +243,7 @@ console.log(n + " tests passed");
 
   // member findings round
   x2.state.lang = "ar"; x2.state.theme = "dark";
-  ok(x2.themeButton().includes('data-action="theme"') && x2.themeButton().includes("الثيم"), "M1 theme toggle restored for member topbar");
+  ok(x2.themeButton().includes('data-action="theme"') && x2.themeButton().includes("المظهر"), "M1 theme toggle restored for member topbar");
   ok(css.includes('html[data-theme="light"]') && app.includes('localStorage.setItem("teamdash-theme"'), "M1 light theme css + persisted");
   const nowIso = new Date(x2.state.nowMs).toISOString();
   x2.state.board = { at: nowIso, supervisor: { lastTickAt: new Date(x2.state.nowMs - 3*60000).toISOString() },
@@ -251,7 +251,7 @@ console.log(n + " tests passed");
     quota: { limitH: 30, members: [] } };
   x2.state.boardReadAt = new Date(x2.state.nowMs);
   const fresh = x2.freshnessHtml();
-  ok(fresh.includes("آخر نشاط للرنز من") && fresh.includes("البيانات مقروءة") && !fresh.includes("قديمة ·"), "M2 old run activity not labelled stale data");
+  ok(fresh.includes("آخر نشاط للتشغيلات من") && fresh.includes("البيانات مقروءة") && !fresh.includes("قديمة ·"), "M2 old run activity not labelled stale data");
   x2.state.board.supervisor.lastTickAt = new Date(x2.state.nowMs - 120*60000).toISOString();
   ok(x2.freshnessHtml().includes("البيانات قديمة"), "M2 stale supervisor still stale banner");
   x2.state.board.supervisor.lastTickAt = new Date(x2.state.nowMs - 3*60000).toISOString();
@@ -279,12 +279,23 @@ console.log(n + " tests passed");
   ok(x2.fmtTime("2026-07-15T12:00:00Z").includes("EEST"), "F1 summer EEST dynamic");
   ok(x2.fmtLocal("2026-07-15T12:00:00Z", "15 Jul 02:00 EET").includes("EEST"), "F1 fmtLocal ignores stale hardcoded EET");
   ok(css.includes(".reset-tile .v{white-space:nowrap"), "F2 renewal tile no wrap");
-  x2.state.theme = "light"; ok(x2.themeButton().includes("الثيم: فاتح"), "F3 theme button shows current light");
-  x2.state.theme = "dark"; ok(x2.themeButton().includes("الثيم: غامق"), "F3 theme button shows current dark");
+  x2.state.theme = "light"; ok(x2.themeButton().includes("المظهر: فاتح"), "F3 theme button shows current light");
+  x2.state.theme = "dark"; ok(x2.themeButton().includes("المظهر: غامق"), "F3 theme button shows current dark");
   ok(x2.t("notCounted").includes("لسه") && x2.t("quotaUnknownReason").includes("مفيش حاجة مطلوبة منك"), "F4 not counted clear + no action needed");
   ok(x2.t("quotaNoRecordReason").includes("اطلب من المالك"), "F4 no-record tells member action");
   ok(x2.sessionStateText({ phase: "paused" }, { state: "running" }) === "مش شغالة دلوقتي (سجل قديم)", "F5 historical session clear not running now");
   const chart = x2.sparkline([["2026-12-26T00:00:00Z", 0], ["2026-12-26T01:00:00Z", 23251]]);
   ok(chart.includes("الخطوات مع الوقت") && chart.includes("23,251") && chart.includes("figcaption"), "F6 chart title + scale");
+  // 32 findings
+  ok(css.includes("overflow-x:hidden") && css.includes(".bottomnav.single{display:none}") && css.includes("minmax(min(150px,100%)"), "16 mobile overflow guards + single nav hidden");
+  ok(x2.ageText(1.9*1440).includes("1.9") && x2.ageText(2*1440)==="يومان", "2/25 age precision + grammar");
+  ok(x2.t("epoch")==="دورة التدريب" && x2.t("theme")==="المظهر", "21/24 epoch + appearance terms");
+  ok(x2.t("searchRuns").includes("العنوان") && x2.t("sortBest").includes("Top-1"), "29/30 sort/search labels");
+  ok(app.includes("filterDefs") && app.includes("pausedNote") && app.includes("historySample"), "13/27/28 definitions notes");
+  ok(app.includes("quota-note") && app.includes("contactOwner"), "5/6 quota split + contact hint");
+  ok(css.includes(".account-name") && css.includes("word-break:keep-all"), "9 account name no mid-word break");
+  ok(app.includes("lastSeen") && app.includes("anyMinutes"), "10/11 sessions last seen + duration column conditional");
+  ok(app.includes('state.boardError && !state.boardLoading') && app.includes('state.logError && !state.logLoading'), "19 retry only on fail");
+  ok(x2.themeButton().includes("الحالي"), "20 theme current label");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
