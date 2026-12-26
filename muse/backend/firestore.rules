@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function owner() { return signedIn() && request.auth.token.email.lower() == 'habdelgany6@gmail.com'; }
+    function member() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.tokenOnFile == true;
+    }
+    function ownPending() {
+      return signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email.lower() == request.auth.token.email.lower();
+    }
+    match /members/{memberId} {
+      allow get: if owner() || member() || (signedIn() && memberId == request.auth.uid);
+      allow list: if owner() || member();
+      allow create: if owner() || (memberId == request.auth.uid && ownPending()
+        && request.resource.data.tokenOnFile == false);
+      allow update: if owner() || (memberId == request.auth.uid && ownPending()
+        && resource.data.uid == request.auth.uid
+        && resource.data.email.lower() == request.auth.token.email.lower()
+        && request.resource.data.tokenOnFile == resource.data.tokenOnFile);
+      allow delete: if owner();
+    }
+    match /jobs/{jobId} {
+      allow read: if owner() || member();
+      allow create, update, delete: if owner();
+    }
+    match /ops/{docId} { allow read, write: if owner(); }
+    match /meta/{docId} { allow read: if signedIn(); allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
