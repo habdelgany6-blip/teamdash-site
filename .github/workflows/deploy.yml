@@ -66,7 +66,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           set -o pipefail
-          CHANNEL="$(printf '%s' "$BRANCH" | tr 'A-Z/' 'a-z-' | tr -cd 'a-z0-9-')"
+          CHANNEL="muselive"
           echo "channel: $CHANNEL"
           firebase hosting:channel:deploy "$CHANNEL" \
             --project teamdash-934a0 --expires 30d --non-interactive \
