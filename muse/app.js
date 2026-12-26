@@ -58,7 +58,7 @@ const STR = {
     doctorKey: "Doctor key", openDoctor: "Open", label: "Label",
     doctorKeyRequired: "Key required",
     inAppBrowser: "Open in Chrome / Safari",
-    popupBlocked: "Popup blocked", unauthorizedDomain: "Domain not authorized",
+    popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
     signInFailed: "Sign-in failed", authUnavailable: "Sign-in unavailable",
     endpointUnreachable: "Offline", lastGood: "·",
     quotaWarning: "Quota warning", myQuota: "My GPU quota", gpuQuota: "GPU quota", total: "Total",
@@ -119,7 +119,7 @@ const STR = {
     doctorKey: "مفتاح التشخيص", openDoctor: "افتح", label: "الاسم",
     doctorKeyRequired: "المفتاح مطلوب",
     inAppBrowser: "افتح في كروم / سفاري",
-    popupBlocked: "النافذة اتحظرت", unauthorizedDomain: "الدومين غير مسموح",
+    popupBlocked: "النافذة اتحظرت", popupClosed: "نافذة جوجل اتقفلت", useRedirect: "كمّل في نفس التبويب", signingInHint: "كمّل في نافذة جوجل", signInCancelled: "اتلغى تسجيل الدخول", unauthorizedDomain: "الدومين غير مسموح",
     signInFailed: "فشل تسجيل الدخول", authUnavailable: "تسجيل الدخول غير متاح",
     endpointUnreachable: "غير متصل", lastGood: "·",
     quotaWarning: "تحذير حصة", myQuota: "حصة GPU بتاعتي", gpuQuota: "حصة GPU", total: "الإجمالي",
@@ -137,7 +137,7 @@ const STR = {
 };
 const state = {
   lang: localStorage.getItem("teamdash-lang") || "en",
-  user: null, auth: null, authError: "", signingIn: false,
+  user: null, auth: null, authError: "", authRedirect: false, signingIn: false, signInCancelled: false,
   join: null, joinError: "", probeTimer: null, probeTries: 0,
   isOwner: null, board: null, boardReadAt: null, boardError: "", boardLoading: false,
   members: null, membersReadAt: null, membersError: "",
@@ -226,6 +226,13 @@ async function initAuth() {
     state.authMod = authMod;
     try { await authMod.getRedirectResult(state.auth); } catch (err) { state.authError = authErrorText(err); }
     authMod.onAuthStateChanged(state.auth, async (user) => {
+      if (user && state.signInCancelled) {
+        state.signInCancelled = false;
+        try { await authMod.signOut(state.auth); } catch (err) {}
+        state.user = null;
+        render();
+        return;
+      }
       state.user = user;
       state.join = null;
       state.isOwner = null;
@@ -239,24 +246,37 @@ async function initAuth() {
 }
 function authErrorText(err) {
   const code = err && err.code ? String(err.code) : "";
-  if (code.includes("popup-blocked") || code.includes("popup-closed")) return t("popupBlocked");
+  if (code.includes("popup-closed") || code.includes("cancelled-popup-request")) return t("popupClosed");
+  if (code.includes("popup-blocked")) return t("popupBlocked");
   if (code.includes("unauthorized-domain")) return t("unauthorizedDomain");
   if (inAppBrowser()) return t("inAppBrowser");
   return t("signInFailed") + (code ? ": " + code : "");
 }
-async function signIn() {
+async function signIn(redirect) {
   if (!state.auth || !state.authMod) { state.authError = t("authUnavailable"); render(); return; }
   if (inAppBrowser()) { state.authError = t("inAppBrowser"); render(); return; }
-  state.signingIn = true; state.authError = ""; render();
+  state.signingIn = true; state.signInCancelled = false; state.authError = ""; state.authRedirect = false; render();
   try {
+    if (redirect) {
+      await state.authMod.signInWithRedirect(state.auth, new state.authMod.GoogleAuthProvider());
+      return;
+    }
     await state.authMod.signInWithPopup(state.auth, new state.authMod.GoogleAuthProvider());
   } catch (err) {
     const code = err && err.code ? String(err.code) : "";
-    if (code.includes("popup-blocked") || code.includes("operation-not-supported")) {
-      try { await state.authMod.signInWithRedirect(state.auth, new state.authMod.GoogleAuthProvider()); return; }
-      catch (err2) { state.authError = authErrorText(err2); }
+    if (state.signInCancelled) state.authError = t("signInCancelled");
+    else if (code.includes("popup-blocked") || code.includes("popup-closed") || code.includes("cancelled-popup-request") || code.includes("operation-not-supported")) {
+      state.authError = authErrorText(err);
+      state.authRedirect = true;
     } else state.authError = authErrorText(err);
   } finally { state.signingIn = false; render(); }
+}
+function cancelSignIn() {
+  state.signInCancelled = true;
+  state.signingIn = false;
+  state.authError = t("signInCancelled");
+  state.authRedirect = true;
+  render();
 }
 async function signOutUser() {
   try { await state.authMod.signOut(state.auth); }
@@ -950,7 +970,10 @@ function authHtml() {
     inner = `<h1 class="auth-brand">${brandHtml()}</h1>
     ${bannerHtml("bad", state.authError)}
     ${inAppBrowser() ? bannerHtml("", t("inAppBrowser")) : ""}
-    <button type="button" class="primary" data-action="signin" ${state.signingIn ? "disabled" : ""} style="width:100%">${esc(state.signingIn ? t("signingIn") : t("signIn"))}</button>`;
+    <button type="button" class="primary" data-action="signin" ${state.signingIn ? "disabled" : ""} aria-busy="${state.signingIn ? "true" : "false"}" style="width:100%">${esc(state.signingIn ? t("signingIn") : t("signIn"))}</button>
+    ${state.signingIn ? `<div class="meta" style="margin-top:12px" role="status" aria-live="polite"><span class="chip waiting">${esc(t("signingInHint"))}</span></div>
+    <button type="button" data-action="signin-cancel" style="width:100%;margin-top:12px">${esc(t("cancel"))}</button>` : ""}
+    ${!state.signingIn && state.authRedirect ? `<button type="button" data-action="signin-redirect" style="width:100%;margin-top:12px">${esc(t("useRedirect"))}</button>` : ""}`;
   } else if (!join) {
     inner = `<h1 class="auth-brand">${brandHtml()}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.joinError)}
     <button type="button" data-action="join-refresh">${esc(t("retry"))}</button>`;
@@ -997,7 +1020,14 @@ function screenHtml() {
   if (state.screen === "doctor") return doctorHtml();
   return boardHtml();
 }
+function restoreFocus(action) {
+  if (!action) return;
+  const el = document.querySelector(`[data-action="${action}"]`);
+  if (el && !el.disabled) el.focus();
+}
 function render() {
+  const active = document.activeElement;
+  const focusAction = active && active.dataset ? active.dataset.action : "";
   document.documentElement.lang = state.lang === "ar" ? "ar" : "en";
   document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
   const app = document.getElementById("app");
@@ -1005,16 +1035,19 @@ function render() {
   if (isDoctorPage) {
     app.innerHTML = `<div class="main"><div class="topbar"><div class="brand">${brandHtml()}</div>${langButton()}</div>${doctorHtml()}</div>${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
     bind();
+    restoreFocus(focusAction);
     return;
   }
   if (!state.user || !state.join || state.join.next !== "member") {
     app.innerHTML = authHtml() + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
     bind();
+    restoreFocus(focusAction);
     return;
   }
   app.innerHTML = `<div class="shell">${navHtml()}<main class="main">${topbarHtml()}${screenHtml()}</main></div>
   ${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ""}`;
   bind();
+  restoreFocus(focusAction);
 }
 function readQueueForm(form) {
   state.queueForm = {
@@ -1040,7 +1073,9 @@ function bind() {
         state.lang = state.lang === "en" ? "ar" : "en";
         localStorage.setItem("teamdash-lang", state.lang);
         render();
-      } else if (action === "signin") signIn();
+      } else if (action === "signin") signIn(false);
+      else if (action === "signin-redirect") signIn(true);
+      else if (action === "signin-cancel") cancelSignIn();
       else if (action === "signout") signOutUser();
       else if (action === "join-refresh") refreshJoin();
       else if (action === "probe-check") { state.probeTries = 0; pollProbe(true); }

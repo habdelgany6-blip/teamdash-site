@@ -10,7 +10,8 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#04120b
 button.danger{border-color:#5b2626;color:var(--bad)}
 button.ghost{background:transparent}
 button.small{min-height:38px;padding:6px 12px}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+button:focus,input:focus,select:focus,textarea:focus,a:focus{outline:3px solid var(--accent2);outline-offset:3px;box-shadow:0 0 0 5px #10b98155}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline-color:var(--accent)}
 input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#08150f}
 textarea{min-height:84px;resize:vertical}
 label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
