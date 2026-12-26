@@ -26,7 +26,7 @@ const STR = {
     waitingProbe: "Probe running", waitingApproval: "Waiting approval",
     rejected: "Rejected", refreshStatus: "Refresh", probeRetry: "Check again", refresh: "Refresh", retry: "Retry",
     loading: "Loading", readingBoard: "Loading", readingRunList: "Loading",
-    unknown: "unknown", notRecorded: "not recorded", noResult: "no result", notCounted: "not counted",
+    unknown: "unknown", notRecorded: "not recorded", noResult: "no result", notCounted: "not counted yet",
     noStep: "no step recorded", planUnknown: "plan unknown", missing: "missing",
     stale: "STALE", lastMoved: "Last moved", supervisorSeen: "Supervisor last seen",
     readAt: "Read", source: "Source", used: "used", left: "left", reset: "Reset",
@@ -87,7 +87,7 @@ const STR = {
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
     chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
-    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable: backend has no stop action", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Theme", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle panel reading for this account yet, so the quota is not counted", quotaNoRecordReason: "No quota record matched your Kaggle account yet", historical: "historical record", checked: "Checked"
+    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable: backend has no stop action", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Theme", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle panel reading for this account yet, so the hours are not counted yet. Nothing for you to do — this updates automatically after the next reading", quotaNoRecordReason: "No quota record matched your Kaggle account yet. Nothing is broken on your side — ask the owner to check your Kaggle username", historical: "historical record", historicalRunning: "not running now (old record)", stepChart: "Steps over time", checked: "Checked"
   },
   ar: {
     board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
@@ -98,7 +98,7 @@ const STR = {
     waitingProbe: "الاختبار شغال", waitingApproval: "منتظر الموافقة",
     rejected: "مرفوض", refreshStatus: "تحديث", probeRetry: "افحص تاني", refresh: "تحديث", retry: "حاول تاني",
     loading: "جاري التحميل", readingBoard: "جاري التحميل", readingRunList: "جاري التحميل",
-    unknown: "غير معروف", notRecorded: "غير مسجل", noResult: "لا نتيجة", notCounted: "غير محسوب",
+    unknown: "غير معروف", notRecorded: "غير مسجل", noResult: "لا نتيجة", notCounted: "لسه مش محسوبة",
     noStep: "لا خطوة مسجلة", planUnknown: "الخطة غير معروفة", missing: "مفقود",
     stale: "قديمة", lastMoved: "آخر حركة", supervisorSeen: "المشرف آخر مرة",
     readAt: "قُرئ", source: "المصدر", used: "مستخدم", left: "متبقي", reset: "التجديد",
@@ -159,7 +159,7 @@ const STR = {
     nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
     candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
     chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
-    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط تاني للإيقاف", stopping: "جاري الإيقاف", stopUnavailable: "الإيقاف غير متاح: الباك إند ما فيهوش أكشن إيقاف", reason: "السبب", clearFilters: "امسح الفلاتر", filters: "الفلاتر", theme: "الثيم", lightTheme: "فاتح", darkTheme: "غامق", switchTheme: "بدّل الثيم", runActivityOld: "آخر نشاط للرنز من", dataFresh: "البيانات مقروءة", dataStale: "البيانات قديمة", quotaUnknownReason: "لسه مفيش قراءة من لوحة Kaggle للحساب ده، فالحصة غير محسوبة", quotaNoRecordReason: "لسه مفيش سجل حصة مطابق لحساب Kaggle بتاعك", historical: "سجل قديم", checked: "اتفحص"
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط تاني للإيقاف", stopping: "جاري الإيقاف", stopUnavailable: "الإيقاف غير متاح: الباك إند ما فيهوش أكشن إيقاف", reason: "السبب", clearFilters: "امسح الفلاتر", filters: "الفلاتر", theme: "الثيم", lightTheme: "فاتح", darkTheme: "غامق", switchTheme: "بدّل الثيم", runActivityOld: "آخر نشاط للرنز من", dataFresh: "البيانات مقروءة", dataStale: "البيانات قديمة", quotaUnknownReason: "لسه مفيش قراءة من لوحة Kaggle للحساب ده، فالساعات لسه مش محسوبة. مفيش حاجة مطلوبة منك — هتتحدث لوحدها بعد القراءة الجاية", quotaNoRecordReason: "لسه مفيش سجل حصة مطابق لحساب Kaggle بتاعك. مفيش عطل عندك — اطلب من المالك يراجع اسم مستخدم Kaggle", historical: "سجل قديم", historicalRunning: "مش شغالة دلوقتي (سجل قديم)", stepChart: "الخطوات مع الوقت", checked: "اتفحص"
   }
 };
 const state = {
@@ -345,7 +345,9 @@ function fmtTime(value) {
   if (!value) return t("notRecorded");
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }) + " EET";
+  const tzPart = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", timeZoneName: "short", hour: "2-digit" }).formatToParts(d).find((part) => part.type === "timeZoneName");
+  const tz = tzPart ? tzPart.value : "";
+  return d.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }) + (tz ? " " + tz : "");
 }
 function pctText(value, digits) {
   return isNum(value) ? fmtNum(value, digits == null ? 1 : digits) + "%" : t("unknown");
@@ -363,7 +365,7 @@ function sessionStateText(run, session) {
   const label = statusText(session && session.state);
   const runLive = ["running", "starting"].includes(String(run && (run.phase || run.state) || ""));
   const sessRunning = String(session && session.state || "").toLowerCase() === "running";
-  return sessRunning && !runLive ? label + " (" + t("historical") + ")" : label;
+  return sessRunning && !runLive ? t("historicalRunning") : label;
 }
 function ageText(minutes) {
   if (!isNum(minutes)) return t("unknown");
@@ -698,7 +700,7 @@ function sourceText(value) {
   return state.lang === "ar" && /^[a-z ]+$/i.test(raw) ? t("unknown") : raw;
 }
 function fmtLocal(iso, local) {
-  if (state.lang === "ar" && iso) return fmtTime(iso);
+  if (iso) return fmtTime(iso);
   return local || fmtTime(iso);
 }
 function nightText(night) {
@@ -751,8 +753,7 @@ function brandHtml() {
   return `<div class="brand-lockup">${logoMark()}<span>Team<span>dash</span></span></div>`;
 }
 function themeButton() {
-  const toLight = state.theme !== "light";
-  return `<button type="button" class="langbtn" data-action="theme" aria-label="${esc(t("switchTheme"))}" aria-pressed="${state.theme === "light" ? "true" : "false"}">${esc(t("theme"))}: ${esc(toLight ? t("lightTheme") : t("darkTheme"))}</button>`;
+  return `<button type="button" class="langbtn" data-action="theme" aria-label="${esc(t("switchTheme"))}" aria-pressed="${state.theme === "light" ? "true" : "false"}">${esc(t("theme"))}: ${esc(state.theme === "light" ? t("lightTheme") : t("darkTheme"))}</button>`;
 }
 function langButton() {
   const toArabic = state.lang === "en";
@@ -845,7 +846,7 @@ function quotaCard(m, prominent) {
           <div class="card"><div class="k">${esc(t("used"))}</div><div class="v num">${measured ? fmtNum(m.usedH) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
           <div class="card"><div class="k">${esc(t("left"))}</div><div class="v num">${measured && isNum(hoursLeft) ? fmtNum(hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
           <div class="card"><div class="k">${esc(t("total"))}</div><div class="v num">${fmtNum(total, 0)} ${esc(t("hours"))}</div></div>
-          <div class="card"><div class="k">${esc(t("reset"))}</div><div class="v">${esc(reset)}</div></div>
+          <div class="card reset-tile"><div class="k">${esc(t("reset"))}</div><div class="v"><bdi class="nowrap">${esc(reset)}</bdi></div></div>
         </div>
         <div class="meta"><span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
         ${measured ? "" : `<div class="meta"><span>${esc(t("reason"))}: ${esc(t("quotaUnknownReason"))}</span><span>${esc(t("checked"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span></div>`}
@@ -929,7 +930,10 @@ function sparklineCoords(points) {
 function sparkline(points) {
   const coords = sparklineCoords(points);
   if (!coords) return "";
-  return `<svg class="spark" viewBox="0 0 100 92" preserveAspectRatio="none" role="img"><polyline points="${coords}" fill="none" stroke="#34d399" stroke-width="1.6"/></svg>`;
+  const vals = (points || []).filter((pt) => Array.isArray(pt) && isNum(pt[1])).map((pt) => pt[1]);
+  const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  const scale = fmtNum(lo, 0) + " \u2013 " + fmtNum(hi, 0) + " " + t("step");
+  return `<figure class="spark-wrap"><figcaption><span>${esc(t("stepChart"))}</span><span class="num">${esc(scale)}</span></figcaption><svg class="spark" viewBox="0 0 100 92" preserveAspectRatio="none" role="img" aria-label="${esc(t("stepChart"))}: ${esc(scale)}"><polyline points="${coords}" fill="none" stroke="#34d399" stroke-width="1.6"/></svg></figure>`;
 }
 function stopHtml(run) {
   if (state.isOwner !== true) return "";
