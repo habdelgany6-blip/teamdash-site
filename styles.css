@@ -188,3 +188,5 @@ html[data-theme="light"] .toast{background:var(--toast)}
 html[data-theme="light"] .bottomnav{background:var(--nav)}
 html[data-theme="light"] .msg.q{background:var(--panel2)}
 html[data-theme="light"] button.primary,html[data-theme="light"] .chips button.active{color:#ffffff}
+
+.nowrap{white-space:nowrap}.reset-tile .v{white-space:nowrap;font-size:15px}.spark-wrap{margin:12px 0}.spark-wrap figcaption{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin-bottom:4px}
