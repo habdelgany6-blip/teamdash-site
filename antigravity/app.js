@@ -438,6 +438,7 @@ async function loadVersion() {
     state.versionError = errorText(null, err);
     state.offline = true;
   }
+  render();
 }
 
 // ---- auth ----
