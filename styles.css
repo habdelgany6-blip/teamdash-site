@@ -216,8 +216,6 @@ bdi { unicode-bidi: isolate; }
 .chip-done { color: var(--accent-light); }
 .chip-stalled { color: var(--bad); border-color: #4a1f1f; }
 
-/* Provenance: the badge's state comes from the payload's own read time and the age
-   it reports. The source and the exact read time sit one tap away. */
 .prov-badge {
   display: inline-flex;
   align-items: center;
