@@ -190,3 +190,30 @@ html[data-theme="light"] .msg.q{background:var(--panel2)}
 html[data-theme="light"] button.primary,html[data-theme="light"] .chips button.active{color:#ffffff}
 
 .nowrap{white-space:nowrap}.reset-tile .v{white-space:nowrap;font-size:15px}.spark-wrap{margin:12px 0}.spark-wrap figcaption{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin-bottom:4px}
+
+/* 32 findings: mobile overflow + clarity */
+html,body{overflow-x:hidden;max-width:100%}
+.shell,.main,.card,section.card,.tablewrap,.banner,.toolbar,.topbar,.row{min-width:0;max-width:100%}
+.main{overflow-x:clip}
+section.card{overflow:hidden}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{min-width:560px}
+.kv{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.account-name{overflow-wrap:normal;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quota-note{display:grid;gap:4px;color:var(--muted);font-size:13px;margin-top:8px}
+.banner.freshness-old{border-inline-start:5px solid var(--warn)}
+.topbar .who{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;word-break:normal}
+@media (max-width:820px){
+ .main{padding:14px 12px 84px}
+ .bottomnav.single{display:none}
+ .runrow{padding:10px 12px;gap:6px 10px;margin-bottom:8px}
+ .runrow .meta{gap:4px 10px;font-size:12.5px}
+ .kv{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .quota-layout{gap:12px}
+ .toolbar{gap:8px}.toolbar .search{min-width:0;flex:1 1 100%}
+ .toolbar select{max-width:100%}
+ .topbar .row{flex-wrap:wrap}
+ button{padding:8px 12px}
+ .card{padding:12px}
+ h1{font-size:22px}
+}
