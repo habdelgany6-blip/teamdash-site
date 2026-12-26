@@ -1,0 +1,177 @@
+name: antigravity checks
+
+on:
+  push:
+    paths:
+      - "antigravity/**"
+      - ".github/workflows/antigravity-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check every JavaScript file
+        run: |
+          set -e
+          for f in antigravity/*.js; do
+            echo "node --check $f"
+            node --check "$f"
+          done
+      - name: Secrets scan
+        run: |
+          set -e
+          fail=0
+          if grep -rnE 'hf_[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}|sk-[A-Za-z0-9]{10,}|KGAT_[A-Za-z0-9]{10,}' antigravity; then
+            echo "::error::a token-shaped secret is in the shipped files"; fail=1
+          fi
+          if grep -rnE '[A-Za-z0-9._%+-]+@(gmail|googlemail)\.com' antigravity; then
+            echo "::error::an email address is in the shipped files"; fail=1
+          fi
+          if grep -rnE '"key"[[:space:]]*:' antigravity; then
+            echo "::error::a kaggle.json key field is in the shipped files"; fail=1
+          fi
+          if grep -rnE '\bsup[[:space:]]*:' antigravity; then
+            echo "::error::a supervisor key field is in the shipped files"; fail=1
+          fi
+          allowed=$(grep -c 'AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM' antigravity/app.js || true)
+          other=$(grep -rhoE 'AIza[0-9A-Za-z_-]{30,}' antigravity | grep -v 'AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM' | wc -l)
+          if [ "$other" -ne 0 ]; then echo "::error::a Firebase key other than the documented web config is present"; fail=1; fi
+          if [ "$allowed" -ne 1 ]; then echo "::error::the Firebase web config must appear exactly once, in app.js"; fail=1; fi
+          exit $fail
+      - name: Console and comment scan
+        run: |
+          set -e
+          fail=0
+          if grep -rnE 'console\.(log|debug|info|warn|error)' antigravity; then
+            echo "::error::console output is in the shipped code"; fail=1
+          fi
+          if grep -rnE 'TODO|FIXME|XXX|HACK' antigravity; then
+            echo "::error::a TODO or FIXME marker is in the shipped code"; fail=1
+          fi
+          if grep -rn '<!--' antigravity --include=*.html; then
+            echo "::error::an HTML comment is in the shipped pages"; fail=1
+          fi
+          while IFS= read -r hit; do
+            line="${hit#*:}"; line="${line#*:}"
+            case "$line" in
+              "// Teamdash front end"*) ;;
+              "// Sections:"*) ;;
+              "// ----"*) ;;
+              *) echo "::error::$hit is a comment outside the allowed header and separators"; fail=1 ;;
+            esac
+          done < <(grep -rn '^[[:space:]]*//' antigravity --include=*.js || true)
+          if grep -rn '/\*' antigravity --include=*.js --include=*.html; then
+            echo "::error::a block comment is in the shipped code"; fail=1
+          fi
+          exit $fail
+      - name: No inline script, inline handler, eval or inline style
+        run: |
+          set -e
+          fail=0
+          if grep -rniE 'on(click|change|submit|input|load|error)[[:space:]]*=' antigravity --include=*.html --include=*.js; then
+            echo "::error::an inline event handler is in the shipped files"; fail=1
+          fi
+          if grep -rniE '<script(?![^>]*src=)' antigravity --include=*.html; then
+            echo "::error::an inline script tag is in the shipped pages"; fail=1
+          fi
+          if grep -rnE '\beval\(|new Function\(' antigravity --include=*.js; then
+            echo "::error::eval or new Function is in the shipped code"; fail=1
+          fi
+          if grep -rnE 'style="' antigravity --include=*.html; then
+            echo "::error::an inline style attribute is in the shipped pages"; fail=1
+          fi
+          if grep -rn '<style' antigravity --include=*.html; then
+            echo "::error::a style block is in the shipped pages"; fail=1
+          fi
+          exit $fail
+
+  preview:
+    needs: static
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW: https://teamdash-934a0--antigravity-gkrp3u4p.web.app/antigravity
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: The four files serve the commit under test
+        run: |
+          set -e
+          want=$(sha256sum antigravity/app.js | cut -d' ' -f1)
+          echo "expected app.js sha256: $want"
+          for attempt in $(seq 1 60); do
+            got=$(curl -fsS "$PREVIEW/app.js?cb=$GITHUB_SHA" | sha256sum | cut -d' ' -f1 || true)
+            if [ "$got" = "$want" ]; then
+              echo "the preview is serving this commit (attempt $attempt)"
+              break
+            fi
+            echo "attempt $attempt: preview still serving another build"
+            sleep 10
+            if [ "$attempt" = 60 ]; then
+              echo "::error::the preview never served this commit"; exit 1
+            fi
+          done
+          for f in index.html doctor.html app.js styles.css; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$PREVIEW/$f")
+            echo "$f -> $code"
+            if [ "$code" != "200" ]; then echo "::error::$f did not return 200"; exit 1; fi
+          done
+      - name: Rendered markup carries no explanatory prose
+        run: |
+          set -e
+          npm init -y >/dev/null 2>&1
+          npm install puppeteer --silent
+          cat > scan.mjs <<'SCAN'
+          import puppeteer from "puppeteer";
+          const base = process.env.PREVIEW;
+          const allowClasses = ["why", "blocker", "phaseWhy", "waitingWhy"];
+          const allowed = /^(Teamdash|Teamdash Doctor)$/;
+          const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
+          let bad = [];
+          for (const path of ["/index.html", "/doctor.html"]) {
+            const page = await browser.newPage();
+            await page.setViewport({ width: 360, height: 780 });
+            await page.goto(base + path, { waitUntil: "networkidle2", timeout: 60000 });
+            await new Promise((r) => setTimeout(r, 2500));
+            const nodes = await page.evaluate((allow) => {
+              const out = [];
+              const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              let node;
+              while ((node = walk.nextNode())) {
+                const text = (node.textContent || "").trim();
+                if (!text) continue;
+                const el = node.parentElement;
+                if (!el) continue;
+                const style = window.getComputedStyle(el);
+                if (style.display === "none" || style.visibility === "hidden") continue;
+                let skip = false;
+                allow.forEach((cls) => { if (el.closest("." + cls)) skip = true; });
+                if (el.tagName === "SCRIPT" || el.tagName === "STYLE") skip = true;
+                if (!skip) out.push({ text: text, tag: el.tagName, cls: el.className });
+              }
+              return out;
+            }, allowClasses);
+            nodes.forEach((n) => {
+              const sentence = /\.\s/.test(n.text) || n.text.length > 60;
+              if (sentence && !allowed.test(n.text)) bad.push(path + " <" + n.tag + " class=" + n.cls + ">: " + n.text.slice(0, 120));
+            });
+            await page.close();
+          }
+          await browser.close();
+          if (bad.length) {
+            console.error("prose outside the allowed endpoint sentences:");
+            bad.forEach((b) => console.error(" - " + b));
+            process.exit(1);
+          }
+          console.log("rendered markup: headings, labels, values and control text only");
+          SCAN
+          node scan.mjs
