@@ -909,7 +909,7 @@ function quotaCard(m, prominent) {
       <div class="quota-stats"><div class="kv quota-kv">
         <div class="card"><div class="k">${esc(t("used"))}</div><div class="v num">${measured ? fmtNum(m.usedH) + " " + esc(t("hours")) : unknownHtml()}</div></div>
         <div class="card"><div class="k">${esc(t("left"))}</div><div class="v num">${measured && isNum(hoursLeft) ? fmtNum(hoursLeft) + " " + esc(t("hours")) : unknownHtml()}</div></div>
-        <div class="card reset-tile"><div class="k">${esc(t("reset"))}</div><div class="v"><bdi class="nowrap">${esc(reset)}</bdi></div></div>
+        <div class="card reset-tile"><div class="k">${esc(t("reset"))}</div><div class="v"><bdi class="reset-date" title="${esc(reset)}">${esc(reset)}</bdi></div></div>
       </div></div>
     </div>
     ${prominent ? "" : `<button type="button" class="small ghost" data-action="account-filter" data-account="${esc(m.kaggle || "")}">${esc(t("account"))}</button>`}
