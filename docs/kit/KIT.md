@@ -911,3 +911,68 @@ The `failed` row is where the current app contradicts itself: the chip says `sta
 - The store itself (`heshamabdelgany/teamdash-data`) holds run specs, session records, ledgers, the queue, the auto-resume setting, the quota readings, the doctor link hashes and the supervisor's own records. It is private.
 - The public dataset (`heshamabdelgany/teamdash-public`) holds this kit's source material: the front end as built, the endpoint, the rules, and the experiment log. It holds no secrets and no member addresses.
 
+
+---
+
+## `stop` — ask a run to stop (26 Dec)
+
+**A stop is a request, never a claim.** The endpoint cannot cancel a Kaggle kernel: `CancelKernelSession` answers 403 `kernelSessions.cancel was denied` to our token, and calling it with the kernel id risks killing the current session instead of the one meant. So `stop` records a request and says what is true right now. Nothing in its answer may be worded as "stopped" or "cancelled" unless the run's own payload reports that state.
+
+### Request
+
+```json
+{ "action": "stop", "runId": "flow-001", "idToken": "<firebase id token>" }
+```
+
+Owner only. A member's request is refused with `Only the owner can ask for a stop.` and nothing is recorded.
+The supervisor path is the same shape with `"sup": "<app/supervisor.key>"` instead of `idToken`.
+
+### Response, success
+
+```json
+{
+  "ok": true,
+  "runId": "flow-001",
+  "stopRequest": { "at": "2026-12-26T14:07:00.000Z", "by": "habdelgany6@gmail.com" },
+  "run": { "state": "running", "session": "running", "running": true, "unreachable": false },
+  "message": "Stop requested at 26 Dec, 16:07 EET. The session is still running: it ends when the kernel reaches its next checkpoint and exits, or you stop it on the Kaggle page."
+}
+```
+
+- `stopRequest.at` is the server's time, ISO. The page never invents this value; it prints `stopRequestLocal` from the run row when it wants a formatted time.
+- `run.state` is the run's own state from its payload (`waiting`, `running`, `paused`, `failed`, `done`, `not_advancing`).
+- `run.session` is Kaggle's answer for the kernel: `running`, `queued`, `complete`, `error`, `canceled`, `cancelAcknowledged`, or `unknown`.
+- `run.running` is true only when `session` is `running` or `queued`.
+- `run.unreachable` is true when neither Kaggle nor the record answered, i.e. whether a session is running is unknown.
+- `message` is one sentence for a person, and it is the only place the page needs for wording.
+
+### Response, failure
+
+```json
+{ "ok": false, "error": "The stop request could not be saved. Nothing was recorded." }
+```
+
+Also: `Which run?` when `runId` is missing, `No such run in the store.` when the spec is not there, `Only the owner can ask for a stop.` for a member. A failure never reports a request as recorded.
+
+### What the page shows, per run
+
+Four states, all read from the payload, never computed by the page:
+
+| The page shows | When |
+| --- | --- |
+| **running** | `run.session` is `running` or `queued`, no `stopRequest` |
+| **stop requested** | `stopRequest` is present; print `stopRequestLocal` beside it |
+| **stopped** | the run's own payload reports it (`state` is `done`, `failed` or `paused` with `session` `complete`/`error`/`canceled`) |
+| **session unreachable** | `run.unreachable` is true |
+
+A run row carries `stopRequest` and `stopRequestLocal` (`null` when none). The run detail carries the same two fields.
+
+### What actually ends a session
+
+The kernel template checks for the request at its checkpoint boundary and exits cleanly, writing its own stopped state. So the honest sequence is: request, then the kernel's own exit, then the payload says so. Until that happens the session is still burning quota, and the message says so.
+
+### Effects on everything else
+
+- Auto-resume skips a run with a request and says why: `a stop was requested by <who> at <time>`.
+- The queue and the supervisor come through `dispatch` with `opts.system`, and `dispatch` refuses a requested run with `A stop was requested by <who> at <time>. Nothing was started.`
+- An explicit start by a person clears the request: starting it again is the un-stop.
