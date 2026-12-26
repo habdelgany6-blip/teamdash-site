@@ -278,7 +278,7 @@ console.log(n + " tests passed");
   ok(x2.fmtTime("2026-01-15T12:00:00Z").includes("EET") && !x2.fmtTime("2026-01-15T12:00:00Z").includes("EEST"), "F1 winter EET dynamic");
   ok(x2.fmtTime("2026-07-15T12:00:00Z").includes("EEST"), "F1 summer EEST dynamic");
   ok(x2.fmtLocal("2026-07-15T12:00:00Z", "15 Jul 02:00 EET").includes("EEST"), "F1 fmtLocal ignores stale hardcoded EET");
-  ok(css.includes(".reset-tile .v{white-space:nowrap"), "F2 renewal tile no wrap");
+  ok(css.includes(".quota-kv .reset-tile{grid-column:1/-1") && css.includes(".reset-tile .v{white-space:normal") && app.includes('class="reset-date"') && !app.includes('<bdi class="nowrap">${esc(reset)}'), "reset date full-width tile wraps, no overflow");
   x2.state.theme = "light"; ok(x2.themeButton().includes("المظهر: فاتح"), "F3 theme button shows current light");
   x2.state.theme = "dark"; ok(x2.themeButton().includes("المظهر: داكن"), "F3 theme button shows current dark");
   ok(x2.t("notCounted").includes("غير محسوب") && x2.t("quotaUnknownReason").length < 40, "F4 not counted clear + no action needed");
