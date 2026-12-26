@@ -945,7 +945,7 @@ function memberRowFor(kaggle) {
 // reports for that reading. It is never computed from the browser's clock, and a
 // reading with no age behind it is "unknown", never "fresh".
 const PROV_FRESH_MIN = 20; // spec 8.7: STALE when nothing has moved for 20 minutes or more
-const PROV_FRESH_H = 24; // a Kaggle panel reading is a daily snapshot
+const PROV_FRESH_H = 12; // a Kaggle panel reading is a daily snapshot: same-day reads are fresh, yesterday's are not
 
 function provState(readLabel, ageValue, unit) {
   if (!has(readLabel)) return "unknown";
