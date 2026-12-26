@@ -71,7 +71,18 @@ const STR = {
     example1: "Why is flow-001 paused?", example2: "Which account has the most GPU time left?",
     example3: "What is the best result so far?", readOnlyChat: "Read-only",
     tokenOnFile: "Token on file", remove: "Remove", waitingCount: "Waiting",
-    longRun: "Long run", checkedAt: "Checked"
+    longRun: "Long run", checkedAt: "Checked",
+    unassigned: "unassigned", teamAccount: "team account",
+    statusRunning: "running", statusWaiting: "waiting", statusWaitingToStart: "waiting to start",
+    statusStarting: "starting", statusPaused: "paused", statusPausedBetween: "paused between sessions",
+    statusDone: "done", statusFinished: "finished", statusFailed: "failed", statusStalled: "stalled",
+    statusNotAdvancing: "not advancing", statusQueued: "queued", statusDispatched: "dispatched",
+    statusCancelled: "cancelled", statusComplete: "complete",
+    gatePass: "pass", gateFail: "fail", gateSelf: "self",
+    nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
+    candidates: "Candidates", noCandidates: "No candidates", candidate: "Candidate",
+    chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
+    suggest: "suggest", restart: "restart", none: "none"
   },
   ar: {
     board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
@@ -132,7 +143,18 @@ const STR = {
     example1: "ليه flow-001 متوقفة؟", example2: "أي حساب فاضل فيه وقت GPU أكتر؟",
     example3: "إيه أفضل نتيجة لحد دلوقتي؟", readOnlyChat: "قراءة بس",
     tokenOnFile: "التوكن محفوظ", remove: "إزالة", waitingCount: "منتظر",
-    longRun: "تشغيلة طويلة", checkedAt: "فُحص"
+    longRun: "تشغيلة طويلة", checkedAt: "فُحص",
+    unassigned: "غير مُسند", teamAccount: "حساب الفريق",
+    statusRunning: "شغالة", statusWaiting: "منتظرة", statusWaitingToStart: "منتظرة البدء",
+    statusStarting: "بتبدأ", statusPaused: "متوقفة مؤقتًا", statusPausedBetween: "متوقفة بين الجلسات",
+    statusDone: "خلصت", statusFinished: "خلصت", statusFailed: "فشلت", statusStalled: "واقفة",
+    statusNotAdvancing: "مش بتتقدم", statusQueued: "في الانتظار", statusDispatched: "اتبدأت",
+    statusCancelled: "اتلغت", statusComplete: "اكتملت",
+    gatePass: "ناجحة", gateFail: "فاشلة", gateSelf: "ذاتية",
+    nightOpenNow: "مفتوحة دلوقتي", nightOpensAt: "بتفتح", cairo: "القاهرة",
+    candidates: "المرشحات", noCandidates: "لا مرشحات", candidate: "مرشحة",
+    chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء"
   }
 };
 const state = {
@@ -179,9 +201,10 @@ function fmtTime(value) {
 }
 function ageText(minutes) {
   if (!isNum(minutes)) return t("unknown");
-  if (minutes < 60) return fmtNum(Math.round(minutes), 0) + " min";
-  if (minutes < 1440) return fmtNum(minutes / 60, 1) + " h";
-  return fmtNum(minutes / 1440, 1) + " d";
+  const ar = state.lang === "ar";
+  if (minutes < 60) return fmtNum(Math.round(minutes), 0) + (ar ? " د" : " min");
+  if (minutes < 1440) return fmtNum(minutes / 60, 1) + (ar ? " س" : " h");
+  return fmtNum(minutes / 1440, 1) + (ar ? " يوم" : " d");
 }
 function toast(message) {
   state.toast = message;
@@ -357,8 +380,9 @@ async function loadBoard(manual) {
       state.board = res;
       state.boardReadAt = new Date();
       state.boardError = "";
-      if (!state.startRunId && res.specs && res.specs.length) state.startRunId = res.specs[0].runId;
-      if (!state.queueForm.runId && res.specs && res.specs.length) state.queueForm.runId = res.specs[0].runId;
+      const firstSpec = dedupedSpecs()[0];
+      if (!state.startRunId && firstSpec) state.startRunId = firstSpec.runId;
+      if (!state.queueForm.runId && firstSpec) state.queueForm.runId = firstSpec.runId;
       if (res.resume) state.resume = res.resume;
     } else if (res && res.join) {
       await refreshJoin();
@@ -407,8 +431,86 @@ function chipWord(run) {
   if (run.phase === "failed") return "failed";
   return run.chip || run.phase || "waiting";
 }
+function statusText(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) return t("unknown");
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  const map = {
+    running: "statusRunning", waiting: "statusWaiting", waiting_to_start: "statusWaitingToStart",
+    starting: "statusStarting", paused: "statusPaused", paused_between_sessions: "statusPausedBetween",
+    done: "statusDone", finished: "statusFinished", failed: "statusFailed", died: "statusFailed",
+    stalled: "statusStalled", not_advancing: "statusNotAdvancing", queued: "statusQueued",
+    dispatched: "statusDispatched", cancelled: "statusCancelled", canceled: "statusCancelled",
+    complete: "statusComplete", completed: "statusComplete",
+    pass: "gatePass", fail: "gateFail", self: "gateSelf",
+    off: "modeOff", suggest: "suggest", auto: "auto", restart: "restart", none: "none",
+    low: "low", normal: "normal", high: "high"
+  };
+  if (map[key]) return t(map[key]);
+  return state.lang === "ar" ? t("unknown") : raw;
+}
 function phaseText(run) {
-  return run.phaseLabel || run.phase || t("unknown");
+  return statusText(run.phase || run.state || run.chip || run.phaseLabel);
+}
+function accountLabel(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw || raw.toLowerCase() === "unassigned") return t("unassigned");
+  if (raw.toLowerCase() === "team account") return t("teamAccount");
+  return raw;
+}
+function sourceText(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) return t("unknown");
+  if (raw.toLowerCase() === "kaggle panel") return t("kagglePanel");
+  if (raw.toLowerCase() === "supervisor billed") return t("supervisorBilled");
+  return state.lang === "ar" && /^[a-z ]+$/i.test(raw) ? t("unknown") : raw;
+}
+function fmtLocal(iso, local) {
+  if (state.lang === "ar" && iso) return fmtTime(iso);
+  return local || fmtTime(iso);
+}
+function nightText(night) {
+  const n = night || {};
+  if (n.startHour == null || n.endHour == null) {
+    return state.lang === "ar" ? t("unknown") : (n.text || t("unknown"));
+  }
+  const range = String(n.startHour).padStart(2, "0") + ":00\u2013" + String(n.endHour).padStart(2, "0") + ":00";
+  const zone = n.tz && /cairo/i.test(n.tz) ? t("cairo") : (n.tz || "");
+  const when = n.open ? t("nightOpenNow") : t("nightOpensAt") + " " + String(n.startHour).padStart(2, "0") + ":00";
+  return range + (zone ? " " + zone : "") + " \u00b7 " + when;
+}
+function dedupedSpecs() {
+  const byId = new Map();
+  ((state.board && state.board.specs) || []).forEach((spec) => {
+    if (!spec || !spec.runId) return;
+    const prev = byId.get(spec.runId);
+    if (!prev) { byId.set(spec.runId, spec); return; }
+    const score = (x) => (x.held ? 0 : 4) + (x.title ? 2 : 0) + (x.targetSteps ? 1 : 0);
+    if (score(spec) > score(prev)) byId.set(spec.runId, spec);
+  });
+  return Array.from(byId.values());
+}
+function resumeCandidates() {
+  const byId = new Map();
+  const runs = (state.board && state.board.runs) || [];
+  runs.forEach((run) => {
+    const phase = String(run.phase || run.state || "");
+    const chip = chipWord(run);
+    const dead = ["paused", "failed", "not_advancing"].includes(phase) || ["paused", "failed", "stalled"].includes(chip);
+    if (!dead) return;
+    const incomplete = isNum(run.targetSteps) && run.targetSteps > 0
+      ? (!isNum(run.step) || run.step < run.targetSteps)
+      : phase === "paused";
+    if (!incomplete) return;
+    byId.set(run.runId, { run: run, action: "", why: "" });
+  });
+  const extra = (state.resume && state.resume.candidates) || (state.board && state.board.resume && state.board.resume.candidates) || [];
+  extra.forEach((cand) => {
+    if (!cand || !cand.runId) return;
+    const run = runs.find((r) => r.runId === cand.runId) || { runId: cand.runId, title: cand.title || cand.runId, phase: "paused" };
+    byId.set(cand.runId, { run: run, action: cand.action || "", why: cand.why || "", account: cand.account || "" });
+  });
+  return Array.from(byId.values());
 }
 function logoMark() {
   return `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="8" fill="#0b2e20" stroke="#10b981" stroke-width="2"/><path d="M9 21V11M16 24V8M23 18v-5" stroke="#34d399" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -451,17 +553,20 @@ function ownQuotaMember() {
   return members.length === 1 ? members[0] : null;
 }
 function quotaRing(m, prominent) {
-  const quota = state.board.quota || {};
+  const quota = (state.board && state.board.quota) || {};
   const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
-  const measured = m.measured && isNum(m.usedH);
+  const measured = isNum(m.usedH);
   const pct = measured ? Math.min(100, Math.max(0, isNum(m.usedPct) ? m.usedPct : total > 0 ? m.usedH / total * 100 : 0)) : 0;
+  const level = isNum(m.level) ? m.level : pct / 100;
+  const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const dash = circumference * pct / 100;
-  const ringClass = !measured ? "quota-ring unknown" : isNum(m.level) && m.level >= 0.9 ? "quota-ring bad" : isNum(m.level) && m.level >= 0.7 ? "quota-ring warn" : "quota-ring";
-  const center = measured && isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) : t("unknown");
+  const ringClass = !measured ? "quota-ring unknown" : level >= 0.9 ? "quota-ring bad" : level >= 0.7 ? "quota-ring warn" : "quota-ring";
+  const sizeClass = prominent === "compact" ? " compact" : prominent ? " prominent" : "";
+  const center = measured && isNum(hoursLeft) ? fmtNum(hoursLeft) : t("unknown");
   const label = measured ? t("hours") + " " + t("left") : t("notCounted");
-  return `<div class="${ringClass}${prominent ? " prominent" : ""}" role="img" aria-label="${esc(t("gpuQuota"))}: ${esc(center)} ${esc(label)}">
+  return `<div class="${ringClass}${sizeClass}" role="img" aria-label="${esc(t("gpuQuota"))}: ${esc(center)} ${esc(label)}">
     <svg viewBox="0 0 128 128" aria-hidden="true">
       <circle class="quota-ring-track" cx="64" cy="64" r="${radius}"></circle>
       <circle class="quota-ring-value" cx="64" cy="64" r="${radius}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}"></circle>
@@ -472,10 +577,11 @@ function quotaRing(m, prominent) {
 function quotaCard(m, prominent) {
   const quota = state.board.quota || {};
   const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
-  const reset = quota.window ? (quota.window.resetLocal || fmtTime(quota.window.resetAt)) : t("unknown");
-  const readAt = m.panel ? (m.panel.readAtLocal || fmtTime(m.panel.readAt)) : (quota.panelReadAtLocal || fmtTime(quota.panelReadAt));
+  const reset = quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown");
+  const readAt = m.panel ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : fmtLocal(quota.panelReadAt, quota.panelReadAtLocal);
   const running = m.running ? `${esc(m.running.title || m.running.runId)} · ${esc(t("step"))} ${isNum(m.running.step) ? fmtNum(m.running.step, 0) : esc(t("noStep"))}` : esc(t("free"));
-  const measured = m.measured && isNum(m.usedH);
+  const measured = isNum(m.usedH);
+  const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
   return `<div class="card quota-card${prominent ? " quota-prominent" : ""}">
     <div class="row"><strong class="grow">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : "done"}">${esc(m.running ? t("busy") : t("free"))}</span></div>
     <div class="quota-layout">
@@ -483,11 +589,11 @@ function quotaCard(m, prominent) {
       <div class="quota-stats">
         <div class="kv quota-kv">
           <div class="card"><div class="k">${esc(t("used"))}</div><div class="v num">${measured ? fmtNum(m.usedH) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
-          <div class="card"><div class="k">${esc(t("left"))}</div><div class="v num">${measured && isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
+          <div class="card"><div class="k">${esc(t("left"))}</div><div class="v num">${measured && isNum(hoursLeft) ? fmtNum(hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
           <div class="card"><div class="k">${esc(t("total"))}</div><div class="v num">${fmtNum(total, 0)} ${esc(t("hours"))}</div></div>
           <div class="card"><div class="k">${esc(t("reset"))}</div><div class="v">${esc(reset)}</div></div>
         </div>
-        <div class="meta"><span>${esc(t("source"))}: ${esc(m.usedFrom || t("unknown"))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
+        <div class="meta"><span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span><span>${esc(t("readAt"))}: ${esc(readAt)}</span></div>
         <div class="meta"><span>${esc(t("runningNow"))}: ${running}</span>
         ${isNum(m.billedH) ? `<span>${esc(t("billed"))}: ${fmtNum(m.billedH)} ${esc(t("hours"))}</span>` : ""}
         ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}</div>
@@ -506,7 +612,7 @@ function freshnessHtml() {
   let html = "";
   if (stale) html += bannerHtml("", t("stale") + " · " + t("lastMoved") + " " + ageText(newestAge));
   html += `<div class="meta"><span>${esc(t("readAt"))}: ${esc(state.boardReadAt ? fmtTime(state.boardReadAt.toISOString()) : t("unknown"))}</span>
-  <span>${esc(t("supervisorSeen"))}: ${esc(sup.lastTickLocal || fmtTime(sup.lastTickAt))} (${ageText(sup.lastTickAgeMin)})</span></div>`;
+  <span>${esc(t("supervisorSeen"))}: ${esc(fmtLocal(sup.lastTickAt, sup.lastTickLocal))} (${ageText(sup.lastTickAgeMin)})</span></div>`;
   const visibleQuota = state.isOwner === true ? quotaMembers() : [ownQuotaMember()].filter(Boolean);
   const warned = visibleQuota.filter((m) => isNum(m.level) && m.level >= 0.7);
   warned.forEach((m) => {
@@ -534,12 +640,12 @@ function filteredRuns() {
 function runRow(run) {
   const step = isNum(run.step) ? fmtNum(run.step, 0) : t("noStep");
   const target = isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : t("planUnknown");
-  const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, run.step / run.targetSteps * 100) : null;
+  const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, Math.max(0, run.step / run.targetSteps * 100)) : null;
   return `<button type="button" class="runrow" data-action="open-run" data-run="${esc(run.runId)}">
-    <span><span class="title">${esc(run.title || run.runId)}</span> <span class="muted small">${esc(run.runId)}</span>
-    <span class="meta"><span>${esc(run.memberLabel || run.member || "unassigned")}</span><span>${esc(t("step"))} ${esc(step)} / ${esc(target)}</span>
-    <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span><span>${esc(t("lastMoved"))}: ${esc(run.lastMovedLocal || fmtTime(run.updatedAt))} (${ageText(run.heartbeatAgeMin)})</span></span>
-    ${pct != null ? `<span class="bar"><i style="width:${pct}%"></i></span>` : ""}</span>
+    <span class="run-main"><span class="title">${esc(run.title || run.runId)}</span> <span class="muted small">${esc(run.runId)}</span>
+    <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))} ${esc(step)} / ${esc(target)}</span>
+    <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span><span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))} (${ageText(run.heartbeatAgeMin)})</span></span>
+    ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}</span>
     <span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
   </button>`;
 }
@@ -554,7 +660,7 @@ function sparkline(points) {
 }
 function runDetailHtml(run) {
   if (!run) return "";
-  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(s.memberLabel || s.member || "unassigned")}</td><td>${esc(s.state || t("unknown"))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
+  const sessions = (run.sessions || []).map((s) => `<tr><td>${esc(s.session || t("unknown"))}</td><td>${esc(accountLabel(s.memberLabel || s.member))}</td><td>${esc(statusText(s.state))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("noStep"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.at))}</td><td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("unknown"))}</td></tr>`).join("");
   const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : h.epoch)}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : esc(t("noStep"))}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? fmtNum(h.top1 * 100, 2) + "%" : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? fmtNum(h.top5 * 100, 2) + "%" : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
   return `<section class="card" id="run-detail">
     <div class="row"><h2 class="grow" style="margin:0">${esc(run.title || run.runId)}</h2><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
@@ -562,8 +668,8 @@ function runDetailHtml(run) {
       <div class="card"><div class="k">${esc(t("step"))}</div><div class="v num">${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))}</div></div>
       <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</div></div>
       <div class="card"><div class="k">${esc(t("best"))}</div><div class="v">${esc(run.best || t("noResult"))}</div></div>
-      <div class="card"><div class="k">${esc(t("account"))}</div><div class="v">${esc(run.memberLabel || run.member || "unassigned")}</div></div>
-      <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(run.lastMovedLocal || fmtTime(run.updatedAt))}</div></div>
+      <div class="card"><div class="k">${esc(t("account"))}</div><div class="v">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
+      <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
     </div>
     ${sparkline(run.points)}
@@ -583,7 +689,7 @@ function boardHtml() {
   const chips = ["all", "running", "waiting", "paused", "done", "stalled", "failed"];
   const chipHtml = chips.map((c) => {
     const count = c === "all" ? runs.length : runs.filter((r) => chipWord(r) === c).length;
-    return `<button type="button" class="${state.chip === c ? "active" : ""}" data-action="chip" data-chip="${c}">${esc(c === "all" ? t("all") : c)} ${count}</button>`;
+    return `<button type="button" class="${state.chip === c ? "active" : ""}" data-action="chip" data-chip="${c}">${esc(c === "all" ? t("all") : statusText(c))} ${count}</button>`;
   }).join("");
   const list = filteredRuns();
   const smoke = state.board.smoke || {};
@@ -594,7 +700,7 @@ function boardHtml() {
   return `<h1>${esc(t("board"))}</h1>
   ${freshnessHtml()}
   ${quotaSection}
-  ${state.accountFilter ? `<div class="toolbar"><span>${esc(t("account"))}: ${esc(state.accountFilter)}</span><button type="button" class="small" data-action="clear-account">${esc(t("clearFilter"))}</button></div>` : ""}
+  ${state.accountFilter ? `<div class="toolbar"><span>${esc(t("account"))}: ${esc(accountLabel(state.accountFilter))}</span><button type="button" class="small" data-action="clear-account">${esc(t("clearFilter"))}</button></div>` : ""}
   <div class="toolbar">
     <input class="search" type="search" id="run-search" placeholder="${esc(t("searchRuns"))}" value="${esc(state.search)}" aria-label="${esc(t("searchRuns"))}">
     <div class="chips">${chipHtml}</div>
@@ -609,14 +715,15 @@ function boardHtml() {
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}`;
 }
 function specOptions(selected) {
-  const specs = (state.board && state.board.specs) || [];
+  const specs = dedupedSpecs();
   return specs.map((s) => `<option value="${esc(s.runId)}" ${s.runId === selected ? "selected" : ""}>${esc(s.title || s.runId)} (${esc(s.runId)})</option>`).join("");
 }
 function startHtml() {
   if (!state.board) return `<h1>${esc(t("start"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", state.boardError)}`;
   const pick = state.pick && state.pick.runId === state.startRunId ? state.pick : null;
   const gate = pick ? pick.gate : null;
-  const candidates = pick && pick.pick && Array.isArray(pick.pick.candidates) ? pick.pick.candidates : [];
+  const candidates = pick && pick.pick && Array.isArray(pick.pick.candidates)
+    ? Array.from(new Map(pick.pick.candidates.filter((c) => c && c.kaggle).map((c) => [String(c.kaggle).toLowerCase(), c])).values()) : [];
   const recommended = pick && pick.pick ? pick.pick.recommended : null;
   const gateBlocked = gate && gate.state !== "pass" && gate.state !== "self" && !state.override;
   const startDisabled = !pick || !state.chosenAccount || gateBlocked || (gate && gate.state === "fail") || state.startBusy;
@@ -630,10 +737,10 @@ function startHtml() {
       <span class="meta"><span>${isNum(n.hoursLeft) ? fmtNum(n.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("notCounted"))}</span>
       <span>${isNum(n.usedH) ? fmtNum(n.usedH) + " " + esc(t("hours")) + " " + esc(t("used")) : esc(t("unknown"))}</span>
       <span>${esc(n.running ? t("busy") : t("free"))}</span>
-      ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(state.board.quota.window.resetLocal || fmtTime(state.board.quota.window.resetAt))}</span>` : ""}
-      <span>${esc(t("source"))}: ${esc(n.usedFrom || t("unknown"))}</span>
-      <span>${esc(t("readAt"))}: ${esc(n.panelReadAtLocal || fmtTime(n.panelReadAt))}</span></span>
-      ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(b)}</span></span>`).join("")}
+      ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
+      <span>${esc(t("source"))}: ${esc(sourceText(n.usedFrom))}</span>
+      <span>${esc(t("readAt"))}: ${esc(fmtLocal(n.panelReadAt, n.panelReadAtLocal))}</span></span>
+      ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(state.lang === "ar" ? statusText(b) : b)}</span></span>`).join("")}
     </label>`;
   }).join("");
   return `<h1>${esc(t("start"))}</h1>
@@ -641,7 +748,7 @@ function startHtml() {
   <select id="start-run">${specOptions(state.startRunId)}</select></div>
   <button type="button" class="primary" data-action="load-pick" ${state.pickLoading ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
   ${bannerHtml("bad", state.pickError)}
-  ${pick ? `<h2>${esc(t("gate"))}: ${esc(gate ? gate.state : t("unknown"))}</h2>
+  ${pick ? `<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2>
   <div class="meta"><span>${esc(t("needHours"))}: ${pick.pick && isNum(pick.pick.needH) ? fmtNum(pick.pick.needH) + " " + esc(t("hours")) : esc(t("unknown"))}</span>
   <span>${esc(t("checkedAt"))}: ${esc(fmtTime(pick.pick && pick.pick.at))}</span></div>
   <h2>${esc(t("chooseAccount"))}</h2>
@@ -673,13 +780,13 @@ function queueEntriesHtml(queue) {
   const entries = (queue && queue.entries) || [];
   if (!entries.length) return `<div class="card">${esc(t("queueEmpty"))}</div>`;
   return entries.map((e) => `<div class="card" style="margin-bottom:10px">
-    <div class="row"><strong class="grow">${esc(e.title || e.runId)}</strong><span class="chip waiting">${esc(e.state || t("unknown"))}</span></div>
+    <div class="row"><strong class="grow">${esc(e.title || e.runId)}</strong><span class="chip waiting">${esc(statusText(e.state))}</span></div>
     <div class="meta">
       <span>${esc(t("position"))}: ${e.position == null ? esc(t("unknown")) : esc(e.position)}</span>
-      <span>${esc(t("priority"))}: ${esc(e.priority || t("unknown"))}</span>
-      <span>${esc(t("wantAccount"))}: ${esc(e.want || "auto")}</span>
+      <span>${esc(t("priority"))}: ${esc(statusText(e.priority))}</span>
+      <span>${esc(t("wantAccount"))}: ${esc(!e.want || e.want === "auto" ? t("auto") : accountLabel(e.want))}</span>
       <span>${esc(t("deadline"))}: ${esc(e.deadline ? fmtTime(e.deadline) : t("notRecorded"))}</span>
-      <span>${esc(t("gateAtAdd"))}: ${esc(e.gateAtAdd && e.gateAtAdd.state ? e.gateAtAdd.state : t("unknown"))}</span>
+      <span>${esc(t("gateAtAdd"))}: ${esc(e.gateAtAdd && e.gateAtAdd.state ? statusText(e.gateAtAdd.state) : t("unknown"))}</span>
       <span>${esc(t("ready"))}: ${e.ready == null ? esc(t("unknown")) : esc(e.ready ? t("yes") : t("no"))}</span>
     </div>
     ${e.note ? `<div class="meta"><span>${esc(e.note)}</span></div>` : ""}
@@ -695,7 +802,7 @@ function queueHtml() {
   return `<h1>${esc(t("queue"))}</h1>
   <div class="kv">
     <div class="card"><div class="k">${esc(t("waitingCount"))}</div><div class="v num">${queue.waiting == null ? esc(t("unknown")) : esc(queue.waiting)}</div></div>
-    <div class="card"><div class="k">${esc(t("nightWindow"))}</div><div class="v">${esc(night.text || (night.startHour == null ? t("unknown") : night.startHour + ":00 - " + night.endHour + ":00 " + (night.tz || "")))}</div></div>
+    <div class="card"><div class="k">${esc(t("nightWindow"))}</div><div class="v">${esc(nightText(night))}</div></div>
     <div class="card"><div class="k">${esc(t("freeAccounts"))}</div><div class="v">${esc((queue.freeAccounts || []).join(", ") || t("unknown"))}</div></div>
     <div class="card"><div class="k">${esc(t("longRun"))}</div><div class="v num">${isNum(queue.longRunH) ? fmtNum(queue.longRunH, 0) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
     <div class="card"><div class="k">${esc(t("checkedAt"))}</div><div class="v">${esc(fmtTime(queue.checkedAt || queue.at))}</div></div>
@@ -712,7 +819,7 @@ function queueHtml() {
     <div class="field"><label for="q-deadline">${esc(t("deadline"))}</label><input id="q-deadline" name="deadline" type="datetime-local" value="${esc(f.deadline)}"></div>
     <div class="field"><label for="q-note">${esc(t("note"))}</label><input id="q-note" name="note" maxlength="200" value="${esc(f.note)}"></div>
     <label class="checkline"><input type="checkbox" name="startAnytime" ${f.startAnytime ? "checked" : ""}><span>${esc(t("startAnytime"))}</span></label>
-    ${state.queueArmed ? `<div class="banner info">${esc(f.runId)} · ${esc(f.want)} · ${esc(f.priority)}${f.deadline ? " · " + esc(f.deadline) : ""}</div>` : ""}
+    ${state.queueArmed ? `<div class="banner info">${esc(f.runId)} · ${esc(f.want === "auto" ? t("auto") : accountLabel(f.want))} · ${esc(statusText(f.priority))}${f.deadline ? " · " + esc(f.deadline) : ""}</div>` : ""}
     ${bannerHtml("ok", state.queueMsg)}${bannerHtml("bad", state.queueError)}
     <button type="submit" class="primary" ${state.queueBusy ? "disabled" : ""}>${esc(state.queueArmed ? t("confirmQueue") : t("reviewQueue"))}</button>
   </form>` : bannerHtml("info", t("ownerOnly"))}`;
@@ -722,7 +829,20 @@ function resumeHtml() {
   if (!resume) return `<h1>${esc(t("resume"))}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.resumeError)}`;
   const s = resume.settings || {};
   const modes = [["off", t("modeOff")], ["suggest", t("modeSuggest")], ["auto", t("modeAuto")]];
-  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(row.lastAtLocal || fmtTime(row.lastAt))}</td><td>${esc(row.lastMember || t("unknown"))}</td><td>${esc(row.lastMode || t("unknown"))}</td><td>${esc(row.lastWhy || "")}</td></tr>`).join("");
+  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${esc(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(state.lang === "ar" && row.lastWhy ? statusText(row.lastWhy) : (row.lastWhy || ""))}</td></tr>`).join("");
+  const candidates = resumeCandidates();
+  const candidateHtml = candidates.length ? candidates.map(({ run, action, account }) => {
+    const pct = isNum(run.step) && isNum(run.targetSteps) && run.targetSteps > 0 ? Math.min(100, Math.max(0, run.step / run.targetSteps * 100)) : null;
+    return `<div class="card resume-candidate">
+      <div class="row"><strong class="grow">${esc(run.title || run.runId)}</strong><span class="muted small">${esc(run.runId)}</span><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
+      <div class="meta"><span>${esc(accountLabel(account || run.memberLabel || run.member))}</span>
+      <span>${esc(t("step"))} ${isNum(run.step) ? fmtNum(run.step, 0) : esc(t("noStep"))} / ${isNum(run.targetSteps) ? fmtNum(run.targetSteps, 0) : esc(t("planUnknown"))}</span>
+      <span>${esc(t("best"))}: ${esc(run.best || t("noResult"))}</span>
+      <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</span>
+      ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}</div>
+      ${pct != null ? `<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span>` : ""}
+    </div>`;
+  }).join("") : state.board ? `<div class="card">${esc(t("noCandidates"))}</div>` : bannerHtml("info", t("loading"));
   return `<h1>${esc(t("resume"))}</h1>
   ${bannerHtml("ok", state.resumeMsg)}${bannerHtml("bad", state.resumeError)}
   <div class="chips" role="group">${modes.map(([value, label]) => `<button type="button" class="${s.mode === value ? "active" : ""}" data-action="resume-mode" data-mode="${value}" ${state.isOwner ? "" : "disabled"}>${esc(label)}</button>`).join("")}</div>
@@ -732,6 +852,8 @@ function resumeHtml() {
     <div class="card"><div class="k">${esc(t("startAnytime"))}</div><div class="v">${esc(s.startAnytime ? t("yes") : t("no"))}</div></div>
     <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtTime(s.updatedAt))}</div></div>
   </div>
+  <h2>${esc(t("candidates"))}</h2>
+  ${candidateHtml}
   ${state.isOwner ? `<form id="resume-form">
     <div class="field"><label for="r-max">${esc(t("maxPerDay"))}</label><input id="r-max" name="maxPerDay" type="number" min="0" max="10" step="1" value="${esc(s.maxPerDay == null ? "" : s.maxPerDay)}"></div>
     <div class="field"><label for="r-min">${esc(t("minQuota"))}</label><input id="r-min" name="minQuotaH" type="number" min="0" step="0.1" value="${esc(s.minQuotaH == null ? "" : s.minQuotaH)}"></div>
@@ -766,7 +888,7 @@ function opsHtml() {
     <td class="num">${isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) + " " + esc(t("hours")) : esc(t("unknown"))}</td>
     <td>${esc(m.running ? (m.running.title || m.running.runId) : t("free"))}</td>
     <td>${rec.hasKey == null ? esc(t("unknown")) : esc(rec.hasKey ? t("yes") : t("no"))}</td>
-    <td>${esc(m.usedFrom || t("unknown"))} · ${esc(m.panel ? (m.panel.readAtLocal || fmtTime(m.panel.readAt)) : t("notRecorded"))}</td></tr>`;
+    <td>${esc(sourceText(m.usedFrom))} · ${esc(m.panel ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded"))}</td></tr>`;
   }).join("");
   const link = state.doctorLink;
   return `<h1>${esc(t("ops"))}</h1>
@@ -780,7 +902,7 @@ function opsHtml() {
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
   <h2>${esc(t("events"))}</h2>
   ${events.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>
-  ${events.slice(0, 30).map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(e.state || t("unknown"))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : esc(t("noStep"))}</td><td>${esc(e.member || "unassigned")}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}
+  ${events.slice(0, 30).map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(statusText(e.state))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : esc(t("noStep"))}</td><td>${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}
   </tbody></table></div>` : `<div class="card">${esc(t("unknown"))}</div>`}
   <h2>${esc(t("doctor"))}</h2>
   ${bannerHtml("bad", state.doctorLinkError)}
@@ -814,13 +936,13 @@ function experimentsHtml() {
     return `<h1>${esc(t("experiments"))}</h1>${bannerHtml("info", state.logLoading ? t("loading") : "")}${bannerHtml("bad", state.logError)}<button type="button" data-action="reload-log">${esc(t("retry"))}</button>`;
   }
   const log = state.log;
-  const runs = log.runs || [];
+  const runs = Array.from(new Map((log.runs || []).filter((r) => r && r.runId).map((r) => [r.runId, r])).values());
   const fields = log.fields || [];
   const selected = runs.filter((r) => state.compareIds.includes(r.runId));
   const picker = runs.map((r) => `<label class="radio-card ${state.compareIds.includes(r.runId) ? "selected" : ""}">
     <input type="checkbox" data-compare="${esc(r.runId)}" ${state.compareIds.includes(r.runId) ? "checked" : ""}>
     <strong>${esc(r.title || r.runId)}</strong> <span class="muted small">${esc(r.runId)}</span>
-    <span class="meta"><span>${esc(r.state || t("unknown"))}</span></span></label>`).join("");
+    <span class="meta"><span>${esc(statusText(r.state))}</span></span></label>`).join("");
   let compare = "";
   if (selected.length === 1) compare = bannerHtml("info", t("pickMore"));
   if (selected.length >= 2) {
@@ -858,7 +980,7 @@ function experimentsHtml() {
 function chatHtml() {
   const examples = [t("example1"), t("example2"), t("example3")];
   return `<h1>${esc(t("chat"))}</h1>
-  <span class="chip">${esc(t("readOnlyChat"))}</span>
+  <span class="chip">${esc(t("chatAssistant"))}</span>
   <div class="toolbar">${examples.map((q) => `<button type="button" class="small" data-action="chat-example" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div class="chatlog">${state.chat.map((turn) => `<div class="msg q">${esc(turn.q)}</div><div class="msg a">${esc(turn.a)}${turn.grounded ? `<div class="meta"><span>${esc(turn.grounded.runs == null ? t("unknown") : turn.grounded.runs)} ${esc(t("runsWord"))}</span><span>${esc(turn.grounded.specs == null ? t("unknown") : turn.grounded.specs)} ${esc(t("specsWord"))}</span><span>${esc(fmtTime(turn.grounded.at))}</span></div>` : ""}</div>`).join("")}</div>
   ${state.chatBusy ? bannerHtml("info", t("thinking")) : ""}
@@ -888,18 +1010,18 @@ function membersHtml() {
       <div class="row"><strong class="grow">${esc(m.email || t("unknown"))}</strong><span class="chip ${m.rejected ? "failed" : m.approved && !m.pending ? "done" : "waiting"}">${esc(memberStatus(m))}</span></div>
       <div class="meta">
         <span>Kaggle: ${esc(m.kaggle || t("notRecorded"))}</span>
-        <span>${esc(t("mode"))}: ${esc(m.mode || t("unknown"))}</span>
+        <span>${esc(t("mode"))}: ${esc(statusText(m.mode))}</span>
         <span>${esc(t("keySaved"))}: ${esc(m.hasKey ? t("yes") : t("no"))}</span>
         <span>${esc(t("kaggleAcceptedAt"))}: ${esc(m.kaggleAt ? fmtTime(m.kaggleAt) : t("notRecorded"))}</span>
       </div>
       <div class="meta"><span class="chip">${esc(probeSentence(m))}</span></div>
       ${q ? `<div class="meta"><span>GPU: ${isNum(q.usedH) ? fmtNum(q.usedH) + " " + esc(t("hours")) + " " + esc(t("used")) : esc(t("notCounted"))}</span>
       <span>${isNum(q.hoursLeft) ? fmtNum(q.hoursLeft) + " " + esc(t("hours")) + " " + esc(t("left")) : esc(t("unknown"))}</span>
-      <span>${esc(t("reset"))}: ${esc(quota.window ? (quota.window.resetLocal || fmtTime(quota.window.resetAt)) : t("unknown"))}</span>
+      <span>${esc(t("reset"))}: ${esc(quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown"))}</span>
       <span>${esc(q.running ? t("busy") : t("free"))}</span>
-      <span>${esc(t("source"))}: ${esc(q.usedFrom || t("unknown"))}</span>
-      <span>${esc(t("lastRead"))}: ${esc(q.panel ? (q.panel.readAtLocal || fmtTime(q.panel.readAt)) : t("notRecorded"))}</span></div>
-      ${isNum(q.usedPct) ? `<div class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}"><i style="width:${Math.min(100, Math.max(0, q.usedPct))}%"></i></div>` : ""}`
+      <span>${esc(t("source"))}: ${esc(sourceText(q.usedFrom))}</span>
+      <span>${esc(t("lastRead"))}: ${esc(q.panel ? fmtLocal(q.panel.readAt, q.panel.readAtLocal) : t("notRecorded"))}</span></div>
+      <div class="member-quota">${quotaRing(q, "compact")}${isNum(q.usedPct) || isNum(q.usedH) ? `<div class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}"><i style="width:${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%"></i></div>` : ""}</div>`
       : `<div class="meta"><span>GPU: ${esc(t("unknown"))}</span></div>`}
       ${m.pending && !m.rejected && !m.owner ? `<div class="row">
         <button type="button" class="primary small" data-action="member-approve" data-email="${esc(m.email || "")}">${esc(t("approve"))}</button>
@@ -921,8 +1043,8 @@ function doctorHtml() {
     body = `<div class="meta"><span>${esc(t("label"))}: ${esc(data.label || t("unknown"))}</span><span>${esc(t("readAt"))}: ${esc(fmtTime(data.at || state.doctorReadAt))}</span></div>
     ${bannerHtml("bad", state.doctorError)}
     ${(data.runs || []).map((r) => `<div class="card" style="margin-bottom:10px">
-      <div class="row"><strong class="grow">${esc(r.title || r.runId)}</strong><span class="chip">${esc(r.state || t("unknown"))}</span></div>
-      <div class="meta"><span>${esc(r.account || "unassigned")}</span>
+      <div class="row"><strong class="grow">${esc(r.title || r.runId)}</strong><span class="chip">${esc(statusText(r.state))}</span></div>
+      <div class="meta"><span>${esc(accountLabel(r.account))}</span>
       <span>${esc(t("step"))}: ${isNum(r.step) ? fmtNum(r.step, 0) : esc(t("noStep"))} / ${isNum(r.totalSteps) ? fmtNum(r.totalSteps, 0) : esc(t("planUnknown"))}</span>
       <span>${esc(t("best"))}: ${esc(r.best || t("noResult"))}</span>
       <span>${esc(t("sessions"))}: ${r.sessions == null ? esc(t("unknown")) : esc(r.sessions)}</span>
@@ -1224,7 +1346,7 @@ async function submitQueue(event) {
       note: f.note, startAnytime: f.startAnytime
     });
     if (res && res.ok) {
-      state.queueMsg = t("queued") + (res.gate && res.gate.state ? " · " + t("gate") + ": " + res.gate.state : "");
+      state.queueMsg = t("queued") + (res.gate && res.gate.state ? " · " + t("gate") + ": " + statusText(res.gate.state) : "");
       await loadBoard(false);
     } else state.queueError = (res && res.error) || t("endpointUnreachable");
   } catch (err) { state.queueError = t("endpointUnreachable"); }

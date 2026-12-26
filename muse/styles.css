@@ -137,3 +137,25 @@ tr:last-child td{border-bottom:0}
 .auth-brand .logo-mark{width:44px;height:44px}
 .boot-text{color:#9db8a9;font-size:14px}
 .notfound-code{font-size:56px;font-weight:800;color:var(--accent2);line-height:1}
+
+.card,.grid>*,.kv>*,.runrow>*{min-width:0}
+.bar{display:block;width:100%;max-width:100%;overflow:hidden}
+.bar i{max-width:100%}
+.runrow{overflow:hidden}
+.run-main{display:block;min-width:0;overflow:hidden}
+.run-main .title,.run-main .meta{overflow-wrap:anywhere}
+.quota-grid{grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
+.quota-layout{flex-wrap:wrap}
+.quota-stats{flex:1 1 220px}
+.quota-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quota-ring{aspect-ratio:1}
+.quota-ring.compact{width:96px;height:96px;flex:0 0 96px}
+.quota-ring.compact .quota-ring-center{padding:12px}
+.quota-ring.compact .quota-ring-center strong{font-size:20px}
+.quota-ring-track{stroke:#24513c}
+.quota-ring.unknown .quota-ring-track{stroke:#5f7a6b;stroke-dasharray:5 7}
+.quota-ring.unknown .quota-ring-value{stroke:transparent}
+.member-quota{display:flex;align-items:center;gap:14px;margin-top:10px}
+.member-quota .bar{flex:1;min-width:0;margin:0}
+.resume-candidate{margin-bottom:10px;overflow:hidden}
+@media (max-width:520px){.member-quota{align-items:flex-start}.quota-ring.compact{width:84px;height:84px;flex-basis:84px}}
