@@ -1,0 +1,135 @@
+name: main checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "doctor.html"
+      - ".github/workflows/main-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://teamdash-934a0.web.app
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax
+        run: node --check app.js
+      - name: The four shipped files carry no secret, comment, console output, inline code or style
+        run: |
+          set -e
+          F="app.js index.html styles.css doctor.html"
+          ! grep -nE 'hf_[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}|sk-[A-Za-z0-9]{10,}|KGAT_[A-Za-z0-9]{10,}' $F
+          ! grep -nE '[A-Za-z0-9._%+-]+@(gmail|googlemail)\.com' $F
+          ! grep -nE '"key"[[:space:]]*:' $F
+          ! grep -nE '\bsup[[:space:]]*:' $F
+          [ "$(grep -c 'AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM' app.js)" = "1" ]
+          [ "$(grep -hoE 'AIza[0-9A-Za-z_-]{30,}' $F | grep -vc 'AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM' || true)" = "0" ]
+          ! grep -nE 'console\.(log|debug|info|warn|error)' app.js
+          ! grep -nE 'TODO|FIXME|XXX|HACK' $F
+          ! grep -n '<!--' index.html doctor.html
+          ! grep -n '/\*' $F
+          ! grep -nE '[[:space:]]on[a-z]+[[:space:]]*=' index.html doctor.html
+          ! grep -nE 'setAttribute\([[:space:]]*["'"'"']on|\.on[a-z]+[[:space:]]*=' app.js
+          ! grep -n '<script' index.html doctor.html | grep -v 'src='
+          ! grep -nE '\beval\(|new Function\(' app.js
+          ! grep -nE 'style="' index.html doctor.html
+          ! grep -n '<style' index.html doctor.html
+          while IFS= read -r hit; do
+            line="${hit#*:}"; line="${line#*:}"
+            case "$line" in
+              "// Teamdash front end"*) ;;
+              "// Sections:"*) ;;
+              "// ----"*) ;;
+              *) echo "::error::$hit is a comment outside the allowed header and separators"; exit 1 ;;
+            esac
+          done < <(grep -nH '^[[:space:]]*//' app.js || true)
+
+  deployed:
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: The live site serves this commit
+        run: |
+          set -e
+          want=$(sha256sum app.js | cut -d' ' -f1)
+          echo "expected app.js sha256: $want"
+          for attempt in $(seq 1 60); do
+            got=$(curl -fsS "$SITE/app.js?cb=$GITHUB_SHA" | sha256sum | cut -d' ' -f1 || true)
+            if [ "$got" = "$want" ]; then echo "the live site is serving this commit (attempt $attempt)"; break; fi
+            echo "attempt $attempt: the site is still serving another build"
+            sleep 10
+            if [ "$attempt" = 60 ]; then echo "::error::the live site never served this commit"; exit 1; fi
+          done
+          for f in index.html doctor.html app.js styles.css; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$f")
+            echo "$f -> $code"
+            if [ "$code" != "200" ]; then echo "::error::$f did not return 200"; exit 1; fi
+          done
+      - name: Rendered markup carries no explanatory prose
+        run: |
+          set -e
+          npm init -y >/dev/null 2>&1
+          npm install puppeteer --silent
+          cat > scan.mjs <<'SCAN'
+          import puppeteer from "puppeteer";
+          const base = process.env.SITE;
+          const allowClasses = ["why", "blocker", "phaseWhy", "waitingWhy"];
+          const allowed = /^(Teamdash|Teamdash Doctor)$/;
+          const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
+          let bad = [];
+          for (const path of ["/index.html", "/doctor.html"]) {
+            const page = await browser.newPage();
+            await page.setViewport({ width: 360, height: 780 });
+            await page.goto(base + path, { waitUntil: "networkidle2", timeout: 60000 });
+            await new Promise((r) => setTimeout(r, 2500));
+            const nodes = await page.evaluate((allow) => {
+              const out = [];
+              const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              let node;
+              while ((node = walk.nextNode())) {
+                const text = (node.textContent || "").trim();
+                if (!text) continue;
+                const el = node.parentElement;
+                if (!el) continue;
+                const style = window.getComputedStyle(el);
+                if (style.display === "none" || style.visibility === "hidden") continue;
+                let skip = false;
+                allow.forEach((cls) => { if (el.closest("." + cls)) skip = true; });
+                if (el.tagName === "SCRIPT" || el.tagName === "STYLE") skip = true;
+                if (!skip) out.push({ text: text, tag: el.tagName, cls: el.className });
+              }
+              return out;
+            }, allowClasses);
+            nodes.forEach((n) => {
+              const words = n.text.split(/\s+/).filter(Boolean).length;
+              const sentence = /\.\s/.test(n.text) || (/\.$/.test(n.text) && words >= 4);
+              if (sentence && !allowed.test(n.text)) bad.push(path + " <" + n.tag + " class=" + n.cls + ">: " + n.text.slice(0, 120));
+            });
+            await page.close();
+          }
+          await browser.close();
+          if (bad.length) {
+            console.error("prose outside the allowed endpoint sentences:");
+            bad.forEach((b) => console.error(" - " + b));
+            process.exit(1);
+          }
+          console.log("rendered markup: headings, labels, values and control text only");
+          SCAN
+          node scan.mjs

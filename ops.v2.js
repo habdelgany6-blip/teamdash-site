@@ -119,6 +119,23 @@ const quotaFor = (m) => {
   if (!k) return null;
   return q.find((x) => String(x.kaggle || "").toLowerCase() === k) || null;
 };
+/* A quota reading exists only when the supervisor sent a number for hours
+ * used. Zero hours used is a real reading and must print as 0.0, not as
+ * "nothing measured": "0h used" and "never read" are different facts. */
+const hasQuotaNumber = (q) => !!q && q.usedH !== null && q.usedH !== undefined &&
+  q.usedH !== "" && isFinite(Number(q.usedH));
+const quotaTotalH = (q) => Number((q && q.hoursTotal) || 30);
+const quotaLeftH = (q) => {
+  const l = q && q.hoursLeft;
+  if (l !== null && l !== undefined && l !== "" && isFinite(Number(l))) return Number(l);
+  return Math.max(0, quotaTotalH(q) - Number(q.usedH));
+};
+const quotaSource = (q) => {
+  const at = q && q.panel && q.panel.readAtLocal;
+  if (at) return "Kaggle panel read " + at;
+  if (q && q.usedFrom) return String(q.usedFrom);
+  return "source not recorded";
+};
 const runFor = (j) => {
   const runs = (feed && feed.runs) || [];
   return runs.find((r) => r.runId === (j.runId || j.id)) || null;
@@ -351,8 +368,9 @@ function renderMemberList() {
       : (q ? `<span class="muted">idle</span>` : `<span class="muted">unknown</span>`);
     let quotaCell;
     if (!q) quotaCell = `<span class="muted">not read yet</span>`;
-    else if (!q.measured) quotaCell = `<span class="muted">not counted yet this week</span>`;
-    else quotaCell = `${Number(q.hoursLeft).toFixed(1)}h of ${Number(q.hoursTotal || 30)}h left`;
+    else if (!hasQuotaNumber(q)) quotaCell = `<span class="muted">quota not read for this account</span>`;
+    else quotaCell = `${quotaLeftH(q).toFixed(1)}h of ${quotaTotalH(q)}h left` +
+      `<div class="muted" style="font-size:11px">${Number(q.usedH).toFixed(1)}h used · ${esc(quotaSource(q))}</div>`;
     const keyCell = m.hasKey
       ? `<span class="chip done">key on file</span>` +
         (m.kaggleOk ? `<div class="muted" style="font-size:11px">Kaggle accepted it${m.kaggleAt ? " " + esc(when(Date.parse(m.kaggleAt) || 0)) : ""}</div>` : "")
@@ -407,16 +425,15 @@ function renderAccounts() {
     let quotaCell;
     if (!q) {
       quotaCell = `<span class="muted">${feedError ? "not read: the supervisor is out" : "not read yet"}</span><div class="bar uncounted"><i style="width:0%"></i></div>`;
-    } else if (!q.measured) {
-      quotaCell = `<span class="muted">not counted yet this week</span>
-        <div class="bar uncounted"><i style="width:0%"></i></div>
-        <div class="muted" style="font-size:11px">no session on this account has been billed yet</div>`;
+    } else if (!hasQuotaNumber(q)) {
+      quotaCell = `<span class="muted">quota not read for this account</span>
+        <div class="bar uncounted"><i style="width:0%"></i></div>`;
     } else {
-      const total = Number(q.hoursTotal || 30), left = Number(q.hoursLeft);
+      const total = quotaTotalH(q), left = quotaLeftH(q);
       const pct = Math.max(0, Math.min(100, (left / (total || 1)) * 100));
       quotaCell = `${left.toFixed(1)}h of ${total}h left
         <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="muted" style="font-size:11px">${Math.round(pct)}% remaining · ${Number(q.gpuH).toFixed(1)}h used</div>`;
+        <div class="muted" style="font-size:11px">${Math.round(pct)}% remaining · ${Number(q.usedH).toFixed(1)}h used · ${esc(quotaSource(q))}</div>`;
     }
     return `<tr>
       <td data-label="Account"><b>${esc(m.name || "Unnamed")}</b><div class="muted" style="font-size:11px">${esc(m.kaggle || m.email || "")}</div></td>
