@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -51,7 +51,7 @@ ok(resume.includes("المرشحات") && resume.includes("flow-001") && resume.
 const ring = x.quotaRing({ kaggle: "heshamabdelgany", measured: false, usedH: 26.43, hoursLeft: 3.57, hoursTotal: 30 }, false);
 ok(ring.includes("quota-ring") && ring.includes("<svg") && ring.includes("<circle"), "quota ring circular svg");
 const ringUnknown = x.quotaRing({ kaggle: "heshamab234", measured: false, usedH: null, hoursTotal: 30 }, true);
-ok(ringUnknown.includes("quota-ring unknown") && ringUnknown.includes("غير محسوب"), "quota ring unknown visible");
+ok(ringUnknown.includes("quota-ring unknown") && ringUnknown.includes("لسه مش محسوبة"), "quota ring unknown visible");
 ok(app.includes('quotaRing(q, "compact")'), "members quota ring not just bar");
 
 const row = x.runRow({ runId: "flow-001", title: "T", phase: "paused", step: 999999, targetSteps: 84880, memberLabel: "unassigned" });
@@ -213,7 +213,7 @@ console.log(n + " tests passed");
   const gateReason = x2.reasonText("smoke gate: no smoke is named on this run's spec (smokeRunId), so no smoke has been proven for it");
   ok(gateReason.includes("بوابة الاختبار") && !gateReason.includes("no smoke is named"), "5 gate reason arabic");
   const members2 = x2.membersHtml();
-  ok(!members2.includes("GPU: غير محسوب") && !members2.includes("غير محسوب · غير معروف") && members2.includes("quota-ring unknown"), "6 members unknown once (ring only)");
+  ok(!members2.includes("GPU: لسه مش محسوبة") && !members2.includes("لسه مش محسوبة · غير معروف") && members2.includes("quota-ring unknown"), "6 members unknown once (ring only)");
   ok(x2.statusText("missing") === "مفقودة" && x2.statusText("missing") !== x2.statusText("unknown"), "8 smoke missing distinct from unknown ar");
   ok(css.includes(".runrow>.chip{max-width:150px") && css.includes("white-space:normal"), "9 paused badge wraps inside oval");
   // Remaining three round
@@ -273,5 +273,18 @@ console.log(n + " tests passed");
   x2.state.sort = "best"; x2.state.chip = "all"; x2.state.search = ""; x2.state.accountFilter = "";
   ok(x2.filteredRuns().map(r=>r.runId).join(",") === "high,low,none", "M6 best sort descending percent, no-result last");
   ok(x2.bestHtml({ bestNum: 94.2 }).includes('dir="ltr"') && x2.bestHtml({ bestNum: 94.2 }).includes("94.2%"), "M6 percent direction pinned ltr");
+
+  // final polish round
+  ok(x2.fmtTime("2026-01-15T12:00:00Z").includes("EET") && !x2.fmtTime("2026-01-15T12:00:00Z").includes("EEST"), "F1 winter EET dynamic");
+  ok(x2.fmtTime("2026-07-15T12:00:00Z").includes("EEST"), "F1 summer EEST dynamic");
+  ok(x2.fmtLocal("2026-07-15T12:00:00Z", "15 Jul 02:00 EET").includes("EEST"), "F1 fmtLocal ignores stale hardcoded EET");
+  ok(css.includes(".reset-tile .v{white-space:nowrap"), "F2 renewal tile no wrap");
+  x2.state.theme = "light"; ok(x2.themeButton().includes("الثيم: فاتح"), "F3 theme button shows current light");
+  x2.state.theme = "dark"; ok(x2.themeButton().includes("الثيم: غامق"), "F3 theme button shows current dark");
+  ok(x2.t("notCounted").includes("لسه") && x2.t("quotaUnknownReason").includes("مفيش حاجة مطلوبة منك"), "F4 not counted clear + no action needed");
+  ok(x2.t("quotaNoRecordReason").includes("اطلب من المالك"), "F4 no-record tells member action");
+  ok(x2.sessionStateText({ phase: "paused" }, { state: "running" }) === "مش شغالة دلوقتي (سجل قديم)", "F5 historical session clear not running now");
+  const chart = x2.sparkline([["2026-12-26T00:00:00Z", 0], ["2026-12-26T01:00:00Z", 23251]]);
+  ok(chart.includes("الخطوات مع الوقت") && chart.includes("23,251") && chart.includes("figcaption"), "F6 chart title + scale");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
