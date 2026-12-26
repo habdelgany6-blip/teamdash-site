@@ -25,9 +25,10 @@ const LANG_KEY = "teamdash-lang";
 const STR = {
   en: {
     brand: "Teamdash", loading: "Loading Teamdash", loadingDoctor: "Loading Doctor",
-    board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
+    board: "Board", training: "Training", more: "More", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
     experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor",
     signInTitle: "Sign in to Teamdash",
+    checkingSession: "Checking your session",
     signIn: "Continue with Google", signingIn: "Signing in", signOut: "Sign out",
     signedInAs: "Signed in as", retry: "Retry", refresh: "Refresh", refreshStatus: "Refresh my status",
     joinTitle: "Join the board", name: "Name", email: "Email", kaggleUser: "Kaggle username",
@@ -138,9 +139,10 @@ const STR = {
   },
   ar: {
     brand: "Teamdash", loading: "جاري تحميل Teamdash", loadingDoctor: "جاري تحميل صفحة الطبيب",
-    board: "اللوحة", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
+    board: "اللوحة", training: "التدريب", more: "المزيد", start: "بدء", queue: "الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
     experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "الطبيب",
     signInTitle: "الدخول إلى Teamdash",
+    checkingSession: "جارٍ التحقق من الجلسة",
     signIn: "المتابعة بحساب Google", signingIn: "جاري الدخول", signOut: "تسجيل الخروج",
     signedInAs: "الداخل", retry: "إعادة المحاولة", refresh: "تحديث", refreshStatus: "تحديث حالتي",
     joinTitle: "الانضمام إلى اللوحة", name: "الاسم", email: "البريد", kaggleUser: "اسم مستخدم Kaggle",
@@ -255,6 +257,7 @@ const STR = {
 const state = {
   lang: "en",
   screen: "board",
+  moreOpen: false,
   doctorPage: false,
   auth: null, authMod: null, user: null, signingIn: false, authError: "", authReady: false,
   version: "", versionError: "",
@@ -513,12 +516,16 @@ async function initAuth() {
       state.members = null;
       state.runDetail = null;
       state.openRunId = "";
+      state.authReady = true;
       if (user) {
         await refreshJoin();
         startTimers();
       }
       render();
     });
+    setTimeout(function () {
+      if (!state.authReady) { state.authReady = true; render(); }
+    }, 15000);
   } catch (err) {
     state.authError = { code: "auth" };
     state.authReady = true;
@@ -898,6 +905,45 @@ function freshnessHtml() {
     '<div class="fresh-row small muted"><span>' + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</span></div>" +
     (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + readTime(state.boardReadAt) + "</div>" : "") +
     "</section>";
+}
+
+function quotaWarnMembers() {
+  const warnAt = (state.board && state.board.quota && state.board.quota.warnAt) || [];
+  const levels = warnAt.filter(isNum);
+  const floor = levels.length ? Math.min.apply(null, levels) : null;
+  return quotaMembers().filter((m) => isNum(m.level) && (floor === null ? m.level >= 0.7 : m.level >= floor));
+}
+
+function needsYouStripHtml() {
+  if (!state.board) return "";
+  const items = [];
+  ((state.board && state.board.runs) || []).forEach((r) => {
+    if (r.chip === "stalled" || r.phase === "failed" || (r.phase === "paused" && r.planIncomplete)) {
+      items.push({ html: esc(r.title || r.runId) + " · " + L(r.runId), runId: r.runId, why: r.phaseWhy || t("needsYouWhy") });
+    }
+  });
+  quotaWarnMembers().forEach((m) => {
+    items.push({ html: esc(t("quotaWarn")) + " · " + L(m.kaggle) + " " + pct(m.usedPct, 1), runId: "", why: m.usedFrom || "" });
+  });
+  const queue = (state.board && state.board.queue) || {};
+  (queue.entries || []).forEach((e) => {
+    if (e.state !== "waiting") {
+      items.push({ html: esc(e.title || e.runId) + " · " + L(e.runId), runId: e.runId, why: e.waitingWhy || (t("gateAtAdd") + ": " + ((e.gateAtAdd && e.gateAtAdd.state) || t("unknown"))) });
+    }
+  });
+  const smoke = (state.board && state.board.smoke) || {};
+  if (smoke.ready && (smoke.state === "failed" || smoke.state === "stalled")) {
+    items.push({ html: esc(t("smokeRun")) + " · " + L(smoke.title || smoke.runId || ""), runId: smoke.runId || "", why: smoke.phaseWhy || "" });
+  }
+  (state.members || []).filter((m) => !m.approved || m.pending).forEach((m) => {
+    items.push({ html: esc(t("joiners")) + " · " + L(m.kaggle || m.email || ""), runId: "", why: m.pendingWhy || "" });
+  });
+  if (!items.length) return "";
+  return '<section class="card needs-card"><div class="row-between"><h2>' + esc(t("opsNeedsYou")) + '</h2>' +
+    '<span class="small muted">' + num(items.length, 0) + "</span></div>" +
+    items.map((item) => '<div class="needs-row"><span>' + item.html + '</span><span class="small why">' + esc(item.why) + "</span>" +
+      (item.runId ? '<button type="button" class="btn btn-quiet btn-small" data-act="open-run" data-run="' + esc(item.runId) + '">' + esc(t("openRun")) + "</button>" : "") +
+      "</div>").join("") + "</section>";
 }
 
 function quotaWarningsHtml() {
@@ -1825,10 +1871,36 @@ function sidebarHtml() {
 }
 
 function tabbarHtml() {
-  return '<nav class="tabbar" aria-label="' + esc(t("nav")) + '">' + visibleScreens().map((screen) => {
-    const active = state.screen === screen ? " is-active" : "";
-    return '<a class="tab' + active + '" href="#/' + screen + '">' + esc(t(screen)) + "</a>";
-  }).join("") + "</nav>";
+  const tab = (href, label, active) => '<a class="tab' + (active ? " is-active" : "") + '" href="#/' + href + '">' + esc(label) + "</a>";
+  if (state.isOwner !== true) {
+    return '<nav class="tabbar" aria-label="' + esc(t("nav")) + '">' + tab("board", t("board"), state.screen === "board") + "</nav>";
+  }
+  const training = ["start", "queue", "resume"];
+  const rest = ["ops", "chat", "members", "doctor"];
+  const moreOpen = state.moreOpen;
+  const moreActive = moreOpen || rest.indexOf(state.screen) >= 0;
+  const panel = moreOpen
+    ? '<div class="tabmore">' + rest.map((screen) =>
+        '<a class="tabmore-link' + (state.screen === screen ? " is-active" : "") + '" href="#/' + screen + '">' + esc(t(screen)) + "</a>").join("") +
+      '<div class="tabmore-foot">' +
+      '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button>" +
+      '<button type="button" class="btn btn-quiet btn-small" data-act="sign-out">' + esc(t("signOut")) + "</button>" +
+      "</div></div>"
+    : "";
+  return panel + '<nav class="tabbar" aria-label="' + esc(t("nav")) + '">' +
+    tab("board", t("board"), state.screen === "board") +
+    tab("start", t("training"), training.indexOf(state.screen) >= 0) +
+    tab("experiments", t("experiments"), state.screen === "experiments") +
+    '<button type="button" class="tab tab-more' + (moreActive ? " is-active" : "") + '" data-act="more" aria-expanded="' + (moreOpen ? "true" : "false") + '">' + esc(t("more")) + "</button>" +
+    "</nav>";
+}
+
+function authShellHtml() {
+  return '<div class="auth-wrap"><div class="auth-card card">' +
+    '<div class="brand brand-lg">Team<span class="brand-accent">dash</span></div>' +
+    '<div class="small muted">' + esc(t("checkingSession")) + "</div>" +
+    '<button type="button" class="btn btn-quiet btn-small" data-act="lang">' + esc(t("langToggle")) + "</button>" +
+    "</div></div>";
 }
 
 function authHtml() {
@@ -1917,7 +1989,7 @@ function boardHtml() {
     return '<section class="card"><h2>' + esc(t("board")) + '</h2><div class="small muted">' + (state.boardError ? esc(t("boardFailed")) + " " + esc(errText(state.boardError)) : esc(t("readingBoard"))) + "</div>" +
       (state.boardError ? '<div class="row-actions"><button type="button" class="btn" data-act="reload-board">' + esc(t("retry")) + "</button></div>" : "") + "</section>";
   }
-  return freshnessHtml() + quotaWarningsHtml() + accountCardsHtml() +
+  return freshnessHtml() + needsYouStripHtml() + accountCardsHtml() +
     queuePanelHtml() + resumePanelHtml() +
     '<section class="card"><div class="row-between"><h2>' + esc(t("runs")) + "</h2>" +
     '<button type="button" class="btn btn-quiet btn-small" data-act="reload-board">' + esc(t("refresh")) + "</button></div>" +
@@ -1974,7 +2046,7 @@ function render() {
   if (state.doctorPage) {
     root.innerHTML = '<main class="content content-doctor">' + doctorHtml() + "</main>" + toastHtml();
   } else if (!state.user) {
-    root.innerHTML = authHtml() + toastHtml();
+    root.innerHTML = (state.authReady ? authHtml() : authShellHtml()) + toastHtml();
   } else if (!state.join) {
     root.innerHTML = '<div class="auth-wrap"><div class="auth-card card"><div class="brand">Team<span class="brand-accent">dash</span></div>' +
       '<div class="small muted">' + esc(errText(state.joinError) || t("loadingMore")) + "</div>" +
@@ -2034,6 +2106,7 @@ function onClick(event) {
   const target = event.target.closest("[data-act]");
   if (!target) return;
   const act = target.getAttribute("data-act");
+  if (act === "more") { state.moreOpen = !state.moreOpen; render(); return; }
   if (act === "lang") { setLang(state.lang === "ar" ? "en" : "ar"); return; }
   if (act === "sign-in") { signIn(); return; }
   if (act === "sign-out") { signOutUser(); return; }
@@ -2127,6 +2200,7 @@ function onRoute() {
   const name = hash.replace(/^#\/?/, "").split("?")[0];
   let screen = SCREENS.indexOf(name) >= 0 ? name : "board";
   if (visibleScreens().indexOf(screen) < 0) screen = "board";
+  state.moreOpen = false;
   if (screen !== state.screen) {
     state.screen = screen;
     state.openRunId = "";
