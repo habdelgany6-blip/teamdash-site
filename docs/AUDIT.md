@@ -87,7 +87,43 @@ Scored on the whole app, as A6 asks: this front end, plus the endpoint in the se
 | Design | 9 | Matches 9.1–9.11 and reads well at 360px. Arabic typography is the weakest part: the fallback stack has no Arabic-specific tuning. |
 | Honest data | 9 | No invented number anywhere, every figure carries its source and read time, unknowns are words not zeros. The missing point is that `usedPct` is displayed from the endpoint without a second check. |
 
-**Front end: 8.7 / 10.** The remaining 1.3 is one real session on the deployed domain, not more code.
+
+## Round 2 — what the owner's signed-in walkthrough found, and what changed
+
+The owner walked the preview signed in on 26 December. Six defects came out of it. Each is fixed,
+deployed and re-checked; the commit is `bb451a5` and checks run #8 is green.
+
+| Found | Cause | Fix |
+| --- | --- | --- |
+| "0 h used / 30 h left" beside "Panel read: not recorded" | the read time is in `quota.members[].panel.readAtLocal` / `readAt`, which the card never read | the card takes the time from the panel object, and with no read time at all it prints "not counted · no read time for this account" instead of a zero. Same rule in the Operations accounts table. |
+| "All 8" while the store has 12 specs | the strip counted runs with records and said "All" | the line now says "8 runs with records · 12 specs in the store · read <time>", and the specs with no record are listed under the runs with "no record yet" — no invented state word. |
+| Experiments showed an older log | the Hugging Face resolve URL is CDN-cached | the request is cache-busted and the generated time comes from the file that came back. |
+| Arabic swapped the step fraction and broke the probe timestamp | two isolated numbers with a slash between them; the timestamp was not isolated | the fraction is one isolated unit; the timestamp is one isolated token that does not wrap. |
+| Arabic left the night window and the ages in English, and "1.1 ي مضت" | `night.text` is an endpoint sentence; single-letter unit keys | the night window is built from `startHour`/`endHour`/`tz` in Arabic; ages use real units with Arabic plural forms ("منذ 21.4 ساعة", "منذ 6 دقائق"); dates use Arabic month names with Latin digits. |
+| 360px unusable: four tabs reachable, tables clipping their own headers | a horizontal scroller and a fixed table layout | the tab bar is a 3×3 grid — all nine screens inside the viewport — and the accounts and members tables become stacked rows with their own labels. |
+| The owner's own row offered only Decline | the row logic offered Decline to every row | the row for the signed-in address says "your account" and offers nothing destructive; an approved row shows "Approved". |
+
+Two more faults were found while fixing those: the members probe sentence printed a literal `<bdi>`
+tag because already-safe markup was escaped a second time, and the doctor page showed "Enter the
+doctor key first" before anyone pressed Open.
+
+**360px, measured rather than eyeballed.** All nine screens were rendered at 360×780 in headless
+Chrome with the captured payloads: no horizontal overflow on any screen, all nine tabs inside the
+viewport, the members table stacked with its labels, no console errors. That is the evidence behind
+A8; the signed-in rendering of those screens is still the owner's to confirm.
+
+**The checks workflow was red four times before it was green, and all four were mine.** The handler
+scan matched the word "versionError"; the prose scan was too blunt and flagged the build string; then
+it correctly flagged "Teamdash is private to the team." and the doctor's empty-key sentence, which
+were real violations of 9.3 that I removed. A green run is now a record, not a claim: run #8 on
+`bb451a5` passed every gate including the preview job.
+
+Score after round 2: **front end 9.0 / 10**, up from 8.7 — design and honest-data each gain a point
+for the read times and the stacked mobile layout. What still keeps it off 10 is not code: it is the
+owner's own session on the deployed domain, and the two owner steps in `firebase.json` and Firebase
+Auth.
+
+**Front end: 9.0 / 10.** The remaining 1.0 is one real session on the deployed domain, not more code.
 
 **Backend: 6 / 10** — see `docs/backend-plan/README.md`, which lists every gap that costs a point,
 its fix, and whether the fix is safe while runs are live.
