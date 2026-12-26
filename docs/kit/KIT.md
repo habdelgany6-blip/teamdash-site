@@ -976,3 +976,11 @@ The kernel template checks for the request at its checkpoint boundary and exits 
 - Auto-resume skips a run with a request and says why: `a stop was requested by <who> at <time>`.
 - The queue and the supervisor come through `dispatch` with `opts.system`, and `dispatch` refuses a requested run with `A stop was requested by <who> at <time>. Nothing was started.`
 - An explicit start by a person clears the request: starting it again is the un-stop.
+
+## The store's commit API reports success without writing
+
+The dataset commit API answered success, with a commit id, for a file it never changed - once with a delete op, once with an addOrUpdate op carrying a document. The file kept its old bytes and both the resolve and raw paths still served them.
+
+What works: a real clone, edit, commit and push with the token as the password. That cleared the file first try.
+
+The rule: after any store write, read the bytes back and compare them with what you meant to write. A commit id is not proof; only the read-back is. Inside the endpoint the same trap is hfCommit(), which returns the HTTP code and never throws, so a try/catch around it catches nothing - check the code.
