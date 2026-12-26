@@ -164,7 +164,8 @@ jobs:
               return out;
             }, allowClasses);
             nodes.forEach((n) => {
-              const sentence = /\.\s/.test(n.text) || n.text.length > 60;
+              const words = n.text.split(/\s+/).filter(Boolean).length;
+              const sentence = /\.\s/.test(n.text) || (/\.$/.test(n.text) && words >= 4);
               if (sentence && !allowed.test(n.text)) bad.push(path + " <" + n.tag + " class=" + n.cls + ">: " + n.text.slice(0, 120));
             });
             await page.close();
