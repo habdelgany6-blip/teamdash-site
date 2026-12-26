@@ -97,6 +97,10 @@ const STR = {
     doctorLinkTitle: "Doctor link", doctorLabel: "Link label", mint: "New doctor link", minting: "Minting",
     mintedOnce: "This link is shown once. The old link is dead now.", copy: "Copy", copied: "Copied",
     revoke: "Revoke link", revoked: "Revoked", revokeFailed: "Could not revoke",
+    tapAgainSmoke: "Tap again to run the smoke", smokeWillRun: "The smoke starts on",
+    smokeNoAccount: "No account is recorded for the smoke run, so nothing was started.",
+    tapAgainRemove: "Tap again to remove", tapAgainMint: "Tap again to replace the live link",
+    tapAgainRevoke: "Tap again to kill the link",
     ownerOnly: "This screen is for the owner.", notOwner: "Only the owner can read this.",
     experimentsTitle: "Experiment log", logFailed: "The experiment log could not be read.",
     logGenerated: "Log generated", selectRuns: "Select 2 to 4 runs", compare: "Compare",
@@ -131,7 +135,7 @@ const STR = {
     ownAccount: "your account", specsNoRecord: "Specs with no record yet", noRecordYet: "no record yet",
     nightWindowText: "night window",
     priority_low: "Low", priority_normal: "Normal", priority_high: "High", langToggle: "عربي", nav: "Screens",
-    busy: "The endpoint is busy. Try again in a moment.", tooMany: "Too many attempts. Wait a few minutes and try again.",
+    busyEndpoint: "The endpoint is busy. Try again in a moment.", tooMany: "Too many attempts. Wait a few minutes and try again.",
     required: "This field is required.", deadlineInvalid: "That deadline is not a date the queue can read.",
     noteTooLong: "The note is cut to 200 characters.", cancel: "Cancel", close: "Close",
     offline: "This page cannot reach the endpoint.", youAreOffline: "No network.",
@@ -211,6 +215,10 @@ const STR = {
     doctorLinkTitle: "رابط الطبيب", doctorLabel: "اسم الرابط", mint: "رابط طبيب جديد", minting: "جاري الإنشاء",
     mintedOnce: "يظهر هذا الرابط مرة واحدة. الرابط القديم أصبح ميتا.", copy: "نسخ", copied: "تم النسخ",
     revoke: "إبطال الرابط", revoked: "أُبطل", revokeFailed: "تعذر الإبطال",
+    tapAgainSmoke: "اضغط مرة أخرى لتشغيل الاختبار", smokeWillRun: "سيبدأ الاختبار على",
+    smokeNoAccount: "لا يوجد حساب مسجل لتشغيل الاختبار، لذلك لم يبدأ شيء.",
+    tapAgainRemove: "اضغط مرة أخرى للإزالة", tapAgainMint: "اضغط مرة أخرى لاستبدال الرابط الحالي",
+    tapAgainRevoke: "اضغط مرة أخرى لإبطال الرابط",
     ownerOnly: "هذه الشاشة للمالك.", notOwner: "المالك فقط يمكنه قراءة هذا.",
     experimentsTitle: "سجل التجارب", logFailed: "تعذر قراءة سجل التجارب.",
     logGenerated: "أُنشئ السجل", selectRuns: "اختر من 2 إلى 4 تشغيلات", compare: "قارن",
@@ -245,7 +253,7 @@ const STR = {
     ownAccount: "حسابك", specsNoRecord: "مواصفات بلا سجل بعد", noRecordYet: "لا سجل بعد",
     nightWindowText: "نافذة الليل",
     priority_low: "منخفضة", priority_normal: "عادية", priority_high: "عالية", langToggle: "EN", nav: "الشاشات",
-    busy: "نقطة النهاية مشغولة. أعد المحاولة بعد لحظة.", tooMany: "محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.",
+    busyEndpoint: "نقطة النهاية مشغولة. أعد المحاولة بعد لحظة.", tooMany: "محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.",
     required: "هذا الحقل مطلوب.", deadlineInvalid: "هذا الموعد ليس تاريخا يمكن لقائمة الانتظار قراءته.",
     noteTooLong: "تُقص الملاحظة إلى 200 حرف.", offline: "هذه الصفحة لا تصل إلى نقطة النهاية.", youAreOffline: "لا شبكة.",
     notAMember: "انضم إلى اللوحة أولا.", loadingMore: "جاري القراءة", partialRows: "بعض الصفوف أقدم من غيرها."
@@ -273,7 +281,7 @@ const state = {
   queueArmed: false, queueBusy: false, queueMsg: "", queueError: "",
   resumeDraft: null, resumeMsg: "", resumeError: "", resumeBusy: false,
   doctorLink: null, doctorLinkError: "", doctorBusy: false,
-  doctorKey: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorLoading: false, doctorTried: false,
+  doctorKey: "", doctorKeyLive: "", confirm: "", smokeArmed: false, smokeBusy: false, doctorData: null, doctorReadAt: null, doctorError: "", doctorLoading: false, doctorTried: false,
   log: null, logError: "", logLoading: false, logTried: false, compareIds: [],
   chat: [], chatBusy: false, chatError: "", chatDraft: "",
   toast: "", toastTimer: null, offline: false
@@ -520,6 +528,7 @@ async function initAuth() {
       if (user) {
         await refreshJoin();
         startTimers();
+        if (state.screen === "experiments") loadLog(false);
       }
       render();
     });
@@ -674,6 +683,7 @@ async function loadBoard(manual) {
       if (res.resume && res.resume.settings && !state.resumeDraft) state.resumeDraft = Object.assign({}, res.resume.settings);
       if (state.isOwner === null) await loadMembers(false);
     } else if (res && res.join) {
+      state.boardLoading = false;
       await refreshJoin();
       return;
     } else {
@@ -861,7 +871,7 @@ function quotaCard(m) {
   const remove = state.isOwner && state.members ? memberRowFor(m.kaggle) : null;
   const removeAllowed = remove && !isOwnAddress(remove.email);
   const removeControl = removeAllowed
-    ? '<button type="button" class="btn btn-quiet btn-small" data-act="decline-account" data-kaggle="' + esc(m.kaggle) + '">' + esc(t("decline")) + "</button>"
+    ? '<button type="button" class="btn btn-quiet btn-small' + (state.confirm === "decline:" + m.kaggle ? " is-armed" : "") + '" data-act="decline-account" data-kaggle="' + esc(m.kaggle) + '">' + (state.confirm === "decline:" + m.kaggle ? esc(t("tapAgainRemove")) + " " + L(m.kaggle) : esc(t("decline"))) + "</button>"
     : "";
   return '<div class="card quota-card ' + active + '">' +
     '<div class="row-between"><button type="button" class="linklike" data-act="filter-account" data-account="' + esc(m.kaggle) + '">' + L(m.kaggle) + "</button>" +
@@ -905,6 +915,14 @@ function freshnessHtml() {
     '<div class="fresh-row small muted"><span>' + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</span></div>" +
     (state.boardError ? '<div class="banner banner-bad">' + esc(t("boardFailed")) + " " + esc(String(state.boardError).replace(/\.+$/, "")) + ". " + esc(t("lastGood")) + " " + readTime(state.boardReadAt) + "</div>" : "") +
     "</section>";
+}
+
+function smokeMember(runId) {
+  const runs = (state.board && state.board.runs) || [];
+  for (let i = 0; i < runs.length; i += 1) {
+    if (runs[i].runId === runId) return runs[i].member || "";
+  }
+  return "";
 }
 
 function quotaWarnMembers() {
@@ -1064,8 +1082,11 @@ function runsToolbarHtml() {
   const chips = ["all", "running", "waiting", "paused", "done", "stalled"].map((key) =>
     '<button type="button" class="chip chip-btn chip-' + esc(key) + (state.chip === key ? " is-active" : "") + '" data-act="chip" data-chip="' + esc(key) + '">' +
     esc(t(key)) + " " + num(counts[key] || 0, 0) + "</button>").join("");
-  const smoke = state.board && state.board.smoke && state.board.smoke.ready
-    ? '<button type="button" class="btn btn-quiet btn-small" data-act="smoke">' + esc(t("smokeRun")) + "</button>"
+  const smokeRun = state.board && state.board.smoke && state.board.smoke.ready ? state.board.smoke : null;
+  const smokeWho = smokeRun ? smokeMember(smokeRun.runId) : "";
+  const smoke = smokeRun
+    ? '<button type="button" class="btn btn-quiet btn-small' + (state.smokeArmed ? " is-armed" : "") + '" data-act="smoke"' + (state.smokeBusy ? " disabled" : "") + ">" + esc(state.smokeBusy ? t("starting") : (state.smokeArmed ? t("tapAgainSmoke") : t("smokeRun"))) + "</button>" +
+      (state.smokeArmed ? '<div class="small why">' + esc(t("smokeWillRun")) + " " + L(smokeRun.runId) + (smokeWho ? " · " + L(smokeWho) : "") + "</div>" : "")
     : "";
   const recordLine = '<div class="small muted">' + num((state.board && state.board.runs ? state.board.runs.length : 0), 0) + " " + esc(t("runsWithRecords")) +
     " · " + num(specList().length, 0) + " " + esc(t("specsWord")) + " " + esc(t("inStore")) + (rawSpecCount() !== specList().length ? " (" + num(rawSpecCount(), 0) + " " + esc(t("includingDuplicates")) + ")" : "") + " · " + esc(t("readAt")) + ": " + readTime(state.boardReadAt) + "</div>";
@@ -1134,7 +1155,7 @@ function sessionsTable(run) {
     "<td>" + L(s.memberLabel || s.member || "unassigned") + "</td>" +
     "<td>" + (s.at ? stamp(s.at) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
     "<td>" + (isNum(s.minutes) ? num(s.minutes, 0) : '<span class="muted">' + esc(t("notRecorded")) + "</span>") + "</td>" +
-    "<td>" + escesc(s.resumed ? t("yes") : t("no")) + "</td></tr>").join("");
+    "<td>" + esc(s.resumed ? t("yes") : t("no")) + "</td></tr>").join("");
   return '<div class="sub-block"><h3>' + esc(t("sessions")) + '</h3><div class="table-scroll"><table class="table">' + head + body + "</table></div></div>";
 }
 
@@ -1265,7 +1286,7 @@ function startActionsHtml() {
       " · " + esc(t("account")) + " " + L(state.startResult.member || "—") + (state.startResult.gateBypassed ? " · " + esc(t("gateBypassed")) : "") + "</div>" : "") +
     (state.startError ? '<div class="banner banner-bad">' + esc(t("startFailed")) + ": " + esc(errText(state.startError)) + "</div>" : "") +
     '<button type="button" class="btn btn-primary' + (state.startArmed ? " is-armed" : "") + '" data-act="start-run"' + (disabled ? " disabled" : "") + ">" +
-    esc(state.startBusy ? t("starting") : armedLabel) + "</button></div>";
+    (state.startBusy ? esc(t("starting")) : armedLabel) + "</button></div>";
 }
 
 async function loadPick() {
@@ -1279,6 +1300,7 @@ async function loadPick() {
   render();
   try {
     const res = await callEndpoint({ action: "pick", runId: runId });
+    if (state.startRunId !== runId) { state.pickLoading = false; return; }
     if (res && res.ok) {
       state.pick = { gate: res.gate, pick: res.pick, runId: res.runId };
       const pick = res.pick || {};
@@ -1322,13 +1344,21 @@ async function doStart() {
 async function runSmoke() {
   const smoke = state.board && state.board.smoke;
   if (!smoke || !smoke.ready) { toast(t("smokeNone")); return; }
+  const member = smokeMember(smoke.runId);
+  if (!member) { toast(t("smokeNoAccount")); return; }
+  if (!state.smokeArmed) { state.smokeArmed = true; render(); return; }
+  state.smokeArmed = false;
+  state.smokeBusy = true;
+  render();
   try {
-    const res = await callEndpoint({ action: "dispatch", runId: smoke.runId, member: "auto", gateBypass: true });
+    const res = await callEndpoint({ action: "dispatch", runId: smoke.runId, member: member, gateBypass: true });
     if (res && res.ok) toast(t("startedOk") + ": " + (res.kernel || ""));
     else toast(errorText(res, null));
   } catch (err) {
     toast(errorText(null, err));
   }
+  state.smokeBusy = false;
+  render();
   loadBoard(false);
 }
 
@@ -1487,7 +1517,8 @@ async function saveResume() {
   state.resumeError = "";
   render();
   try {
-    const set = { mode: settings.mode, maxPerDay: Number(settings.maxPerDay), minQuotaH: Number(settings.minQuotaH), startAnytime: !!settings.startAnytime };
+    const capNum = (v) => (v === "" || v === null || v === undefined) ? null : Number(v);
+    const set = { mode: settings.mode, maxPerDay: capNum(settings.maxPerDay), minQuotaH: capNum(settings.minQuotaH), startAnytime: !!settings.startAnytime };
     const res = await callEndpoint({ action: "autoresume", set: set });
     if (res && res.ok) {
       state.resumeMsg = t("saved");
@@ -1577,8 +1608,8 @@ function doctorLinkHtml() {
     (state.doctorLinkError ? '<div class="banner banner-bad">' + esc(errText(state.doctorLinkError)) + "</div>" : "") +
     (state.doctorLink ? '<div class="banner banner-ok">' + esc(t("mintedOnce")) + '<div class="mono link-out">' + L(state.doctorLink.url) + "</div>" +
       '<button type="button" class="btn btn-quiet btn-small" data-act="copy-link">' + esc(t("copy")) + "</button> " +
-      '<button type="button" class="btn btn-quiet btn-small" data-act="revoke-link" data-id="' + esc(state.doctorLink.id) + '">' + esc(t("revoke")) + "</button></div>" : "") +
-    '<div class="row-actions"><button type="button" class="btn" data-act="mint-link"' + (state.doctorBusy ? " disabled" : "") + ">" + esc(state.doctorBusy ? t("minting") : t("mint")) + "</button></div></div>";
+      '<button type="button" class="btn btn-quiet btn-small' + (state.confirm === "revoke:" + state.doctorLink.id ? " is-armed" : "") + '" data-act="revoke-link" data-id="' + esc(state.doctorLink.id) + '">' + (state.confirm === "revoke:" + state.doctorLink.id ? esc(t("tapAgainRevoke")) : esc(t("revoke"))) + "</button></div>" : "") +
+    '<div class="row-actions"><button type="button" class="btn' + (state.confirm === "mint" ? " is-armed" : "") + '" data-act="mint-link"' + (state.doctorBusy ? " disabled" : "") + ">" + esc(state.doctorBusy ? t("minting") : (state.confirm === "mint" ? t("tapAgainMint") : t("mint"))) + "</button></div></div>";
 }
 
 async function mintDoctorLink() {
@@ -1773,7 +1804,7 @@ function membersHtml() {
       (isOwnAddress(m.email) ? '<span class="small muted">' + esc(t("ownAccount")) + "</span>" :
         (m.approved ? '<span class="small muted">' + esc(t("approved")) + "</span>" :
           '<button type="button" class="btn btn-small" data-act="approve" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("approve")) + "</button>" +
-          '<button type="button" class="btn btn-quiet btn-small" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + esc(t("decline")) + "</button>")) +
+          '<button type="button" class="btn btn-quiet btn-small' + (state.confirm === "decline:" + m.email ? " is-armed" : "") + '" data-act="decline" data-email="' + esc(m.email) + '"' + (busy ? " disabled" : "") + ">" + (state.confirm === "decline:" + m.email ? esc(t("tapAgainRemove")) : esc(t("decline"))) + "</button>")) +
       "</td></tr>";
   }).join("");
   return '<section class="card"><div class="row-between"><h2>' + esc(t("membersTitle")) + "</h2>" +
@@ -1830,6 +1861,7 @@ async function loadDoctor(key) {
     if (res && res.ok) {
       state.doctorData = res;
       state.doctorReadAt = new Date();
+      state.doctorKeyLive = key;
       state.doctorKey = "";
     } else {
       state.doctorData = null;
@@ -2083,7 +2115,7 @@ function setLang(lang) {
 function onFieldChange(field, el) {
   if (field === "search") state.search = el.value;
   else if (field === "sort") state.sort = el.value;
-  else if (field === "startRun") { state.startRunId = el.value; state.pick = null; state.startArmed = false; state.chosenAccount = ""; }
+  else if (field === "startRun") { state.startRunId = el.value; state.pick = null; state.startArmed = false; state.chosenAccount = ""; state.override = false; }
   else if (field === "override") state.override = el.checked;
   else if (field === "queueRun") { state.queueForm.runId = el.value; state.queueArmed = false; }
   else if (field === "queuePriority") { state.queueForm.priority = el.value; state.queueArmed = false; }
@@ -2144,10 +2176,20 @@ function onClick(event) {
   if (act === "reload-board") { loadBoard(true); return; }
   if (act === "reload-members") { loadMembers(true); return; }
   if (act === "approve") { memberAction("memberapprove", target.getAttribute("data-email")); return; }
-  if (act === "decline") { memberAction("memberreject", target.getAttribute("data-email")); return; }
+  if (act === "decline") {
+    const email = target.getAttribute("data-email");
+    if (state.confirm !== "decline:" + email) { state.confirm = "decline:" + email; render(); return; }
+    state.confirm = "";
+    memberAction("memberreject", email);
+    return;
+  }
   if (act === "decline-account") {
-    const row = memberRowFor(target.getAttribute("data-kaggle"));
-    if (row) memberAction("memberreject", row.email);
+    const kaggle = target.getAttribute("data-kaggle");
+    const row = memberRowFor(kaggle);
+    if (!row) return;
+    if (state.confirm !== "decline:" + kaggle) { state.confirm = "decline:" + kaggle; render(); return; }
+    state.confirm = "";
+    memberAction("memberreject", row.email);
     return;
   }
   if (act === "reload-log") { loadLog(true); return; }
@@ -2160,8 +2202,19 @@ function onClick(event) {
     return;
   }
   if (act === "chat-example") { state.chatDraft = target.getAttribute("data-text"); render(); return; }
-  if (act === "mint-link") { mintDoctorLink(); return; }
-  if (act === "revoke-link") { revokeDoctorLink(target.getAttribute("data-id")); return; }
+  if (act === "mint-link") {
+    if (state.confirm !== "mint") { state.confirm = "mint"; render(); return; }
+    state.confirm = "";
+    mintDoctorLink();
+    return;
+  }
+  if (act === "revoke-link") {
+    const id = target.getAttribute("data-id");
+    if (state.confirm !== "revoke:" + id) { state.confirm = "revoke:" + id; render(); return; }
+    state.confirm = "";
+    revokeDoctorLink(id);
+    return;
+  }
   if (act === "copy-link") { copyLink(); return; }
   if (act === "doctor-open") {
     const key = (state.doctorKey || "").trim();
@@ -2170,7 +2223,8 @@ function onClick(event) {
     return;
   }
   if (act === "doctor-refresh") {
-    if (state.doctorKey) loadDoctor(state.doctorKey.trim());
+    const key = (state.doctorKey || state.doctorKeyLive || "").trim();
+    if (key) loadDoctor(key);
     else toast(t("doctorKeyRequired"));
     return;
   }
@@ -2201,6 +2255,7 @@ function onRoute() {
   let screen = SCREENS.indexOf(name) >= 0 ? name : "board";
   if (visibleScreens().indexOf(screen) < 0) screen = "board";
   state.moreOpen = false;
+  state.confirm = "";
   if (screen !== state.screen) {
     state.screen = screen;
     state.openRunId = "";
