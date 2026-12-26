@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -128,5 +128,67 @@ console.log(n + " tests passed");
   const pb = x2.openRun("run-b");
   await Promise.all([pa, pb]);
   ok(x2.state.openRunId === "run-b" && x2.state.runDetail && x2.state.runDetail.runId === "run-b", "run detail race token guard");
+  // Claude suggestions round
+  x2.state.isOwner = true; x2.state.openRunId = "run-b";
+  const wrongDetail = x2.runDetailHtml({ runId: "run-a", title: "Wrong" });
+  ok(!wrongDetail.includes("Wrong") && !wrongDetail.includes("goto-start"), "detail refuses wrong run + its Start");
+  const rightDetail = x2.runDetailHtml({ runId: "run-b", title: "Right", phase: "paused", phaseWhy: "session ended cleanly" });
+  ok(rightDetail.includes('data-action="goto-start" data-run="run-b"') && rightDetail.includes("السبب") && rightDetail.includes("session ended"), "detail Start bound to shown run + phaseWhy chip");
+  ok(rightDetail.includes("disabled") && rightDetail.includes("الإيقاف غير متاح"), "stop disabled with reason (no backend stop)");
+  ok(!app.includes('"members", "doctor"') && app.includes("doctorHtml") && app.includes("doctor.html"), "doctor screen removed, standalone kept");
+
+  const qf = { runId: "flow-001", want: "auto", priority: "normal", deadline: "", note: "n1", startAnytime: false };
+  x2.state.queueForm = Object.assign({}, qf);
+  x2.armQueue(qf);
+  ok(x2.queueBannerText(x2.state.queueArmedForm).includes("flow-001"), "queue banner from armed snapshot");
+  const changed = Object.assign({}, qf, { note: "n2" });
+  ok(x2.queueFormChanged(changed, x2.state.queueArmedForm) === true, "queue change detected vs banner");
+  let queueSent = null;
+  ctx.fetch = async (url, opts) => { const b = JSON.parse(opts.body); if (b.action === "queueadd") queueSent = b; return { json: async () => b.action === "runs" ? { ok: true, at: "2026-12-26T11:00:00Z", runs: [], specs: [], quota: { members: [] } } : { ok: true, gate: { state: "pass", why: "smoke reached step" } } }; };
+  const mkForm = (vals) => ({ runId: { value: vals.runId }, want: { value: vals.want }, priority: { value: vals.priority }, deadline: { value: vals.deadline }, note: { value: vals.note }, startAnytime: { checked: vals.startAnytime } });
+  await x2.submitQueue({ preventDefault() {}, target: mkForm(changed) });
+  ok(queueSent === null && x2.state.queueArmedForm.note === "n2" && x2.queueBannerText(x2.state.queueArmedForm).includes("n2"), "queue changed value re-arms banner, not sent");
+  await x2.submitQueue({ preventDefault() {}, target: mkForm(changed) });
+  ok(queueSent && queueSent.action === "queueadd" && queueSent.note === "n2", "queue second tap sends shown value");
+
+  x2.state.nowMs = new Date("2026-12-26T12:00:00Z").getTime();
+  ok(Math.round(x2.liveAgeMin("2026-12-26T10:00:00Z", 3, "2026-12-26T09:57:00Z")) === 120, "age live from timestamp not frozen 3 min");
+  ok(Math.round(x2.liveAgeMin(null, 3, "2026-12-26T11:00:00Z")) === 63, "age fallback advances from payload time");
+  ok(app.includes("state.boardReadAt = res.at") && app.includes("state.doctorReadAt = res.at"), "read time from payload");
+  ok(/setInterval\(\(\) => \{[\s\S]*state\.nowMs = Date\.now\(\);[\s\S]*render\(\);\s*\}, 30000\)/.test(app), "age tick re-renders 30s");
+
+  x2.state.isOwner = true; x2.state.join = { next: "member", owner: true };
+  x2.state.board = { at: "2026-12-26T11:00:00Z", runs: [], specs: [], quota: { members: [{ kaggle: "only-one" }] } };
+  ctx.fetch = async () => ({ json: async () => ({ ok: false, error: "busy" }) });
+  await x2.refreshJoin(true);
+  ok(x2.state.isOwner === true && x2.state.join.next === "member", "join fail keeps owner + board");
+  x2.state.join = { next: "member", owner: false };
+  ctx.fetch = async () => ({ json: async () => ({ ok: true, next: "member", owner: false }) });
+  // refreshJoin would load board; stub fetch for runs too
+  ctx.fetch = async (url, opts) => { const b = JSON.parse(opts.body); return { json: async () => b.action === "runs" ? { ok: true, at: "2026-12-26T11:00:00Z", runs: [], specs: [], quota: { members: [] } } : b.action === "memberlist" ? { ok: false, error: "busy" } : { ok: true, next: "member", owner: false } }; };
+  await x2.refreshJoin();
+  ok(x2.state.isOwner === true, "join owner:false does not downgrade confirmed owner");
+
+  const qEntry = x2.queueEntriesHtml({ entries: [{ id: "1", runId: "flow-001", state: "waiting", waitingWhy: "night window closed", gateAtAdd: { state: "pass", why: "smoke ok" } }] });
+  ok(qEntry.includes("night window closed") && qEntry.includes("smoke ok"), "waitingWhy + gate why chips in queue");
+  x2.state.board = { at: "2026-12-26T11:00:00Z", runs: [], specs: [{ runId: "flow-001", title: "F" }], quota: { members: [] } };
+  x2.state.startRunId = "flow-001";
+  x2.state.pick = { runId: "flow-001", gate: { state: "fail", why: "smoke failed at step 10" }, pick: { candidates: [], recommended: null, needH: 2, at: "2026-12-26T11:00:00Z" } };
+  ok(x2.startHtml().includes("smoke failed at step 10"), "gate why chip on start");
+
+  const coords = x2.sparklineCoords([["2026-12-26T00:00:00Z", 0], ["2026-12-26T00:10:00Z", 10], ["2026-12-26T10:00:00Z", 20]]);
+  const xs = coords.split(" ").map((c) => parseFloat(c.split(",")[0]));
+  ok(xs[0] === 0 && xs[1] < 5 && xs[2] === 100, "chart x by time not point index");
+
+  x2.state.join = { next: "member", kaggle: "someone-else" };
+  x2.state.board = { runs: [], specs: [], quota: { members: [{ kaggle: "only-one", usedH: 1 }] } };
+  ok(x2.ownQuotaMember() === null, "quota no single-account fallback for other member");
+
+  x2.state.isOwner = true; x2.state.search = "flow"; x2.state.chip = "paused"; x2.state.accountFilter = "heshamabdelgany"; x2.state.sort = "best";
+  x2.state.board = { at: "2026-12-26T11:00:00Z", runs: [{ runId: "flow-001", title: "F", phase: "paused", chip: "paused", memberLabel: "heshamabdelgany" }], specs: [], quota: { members: [], limitH: 30 }, supervisor: {} };
+  x2.state.members = [];
+  const ops = x2.opsHtml();
+  ok(!ops.includes("الفلاتر") && (ops.match(/class="runrow"/g) || []).length === 1, "ops second run list removed, needs-you only");
+  ok(!/SCREENS = \[[^\]]*"doctor"/.test(app) && !app.includes('state.screen === "doctor"'), "doctor nav/route removed");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
