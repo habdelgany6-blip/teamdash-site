@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -240,5 +240,38 @@ console.log(n + " tests passed");
   const fj = JSON.parse(fs.readFileSync(path.join(root, "firebase.json"), "utf8"));
   ok(fj.hosting.ignore.includes("muse/backend/**") && fj.hosting.ignore.includes("muse/tests/**"), "firebase ignores muse backend/tests");
 
+
+  // member findings round
+  x2.state.lang = "ar"; x2.state.theme = "dark";
+  ok(x2.themeButton().includes('data-action="theme"') && x2.themeButton().includes("الثيم"), "M1 theme toggle restored for member topbar");
+  ok(css.includes('html[data-theme="light"]') && app.includes('localStorage.setItem("teamdash-theme"'), "M1 light theme css + persisted");
+  const nowIso = new Date(x2.state.nowMs).toISOString();
+  x2.state.board = { at: nowIso, supervisor: { lastTickAt: new Date(x2.state.nowMs - 3*60000).toISOString() },
+    runs: [{ runId: "flow-001", phase: "paused", heartbeatAt: new Date(x2.state.nowMs - 1.9*1440*60000).toISOString() }],
+    quota: { limitH: 30, members: [] } };
+  x2.state.boardReadAt = new Date(x2.state.nowMs);
+  const fresh = x2.freshnessHtml();
+  ok(fresh.includes("آخر نشاط للرنز من") && fresh.includes("البيانات مقروءة") && !fresh.includes("قديمة ·"), "M2 old run activity not labelled stale data");
+  x2.state.board.supervisor.lastTickAt = new Date(x2.state.nowMs - 120*60000).toISOString();
+  ok(x2.freshnessHtml().includes("البيانات قديمة"), "M2 stale supervisor still stale banner");
+  x2.state.board.supervisor.lastTickAt = new Date(x2.state.nowMs - 3*60000).toISOString();
+  x2.state.isOwner = false; x2.state.join = { next: "member", kaggle: "heshamab234" };
+  x2.state.board.quota.members = [{ kaggle: "heshamab234", usedH: null, hoursLeft: null, hoursTotal: 30, usedFrom: null, panel: null, running: null }];
+  const memberBoard = x2.boardHtml();
+  ok(memberBoard.includes("لسه مفيش قراءة من لوحة Kaggle") && memberBoard.includes("اتفحص") && memberBoard.includes("EET"), "M3 member quota unknown reason + checked timestamp");
+  x2.state.board.quota.members = [];
+  ok(x2.boardHtml().includes("لسه مفيش سجل حصة مطابق"), "M3 member quota no-record reason");
+  ok(x2.sessionStateText({ phase: "paused" }, { state: "running" }).includes("سجل قديم"), "M4 stopped run running session labelled historical");
+  ok(!x2.sessionStateText({ phase: "running" }, { state: "running" }).includes("سجل قديم"), "M4 live run session not historical");
+  ok(x2.fmtNum(23251, 0) === "23,251" && !/[٠-٩]/.test(x2.fmtTime(nowIso)), "M5 arabic numerals consistent western digits");
+  ok(x2.fmtTime(nowIso).includes("EET"), "M7 timezone name visible");
+  x2.state.board.runs = [
+    { runId: "low", title: "Low", phase: "done", best: "41.2%", bestNum: 41.2, updatedAt: "2026-12-26T00:00:00Z" },
+    { runId: "none", title: "None", phase: "done", best: null, bestNum: null, updatedAt: "2026-12-26T01:00:00Z" },
+    { runId: "high", title: "High", phase: "done", best: "94.2%", bestNum: 94.2, updatedAt: "2026-12-25T00:00:00Z" }
+  ];
+  x2.state.sort = "best"; x2.state.chip = "all"; x2.state.search = ""; x2.state.accountFilter = "";
+  ok(x2.filteredRuns().map(r=>r.runId).join(",") === "high,low,none", "M6 best sort descending percent, no-result last");
+  ok(x2.bestHtml({ bestNum: 94.2 }).includes('dir="ltr"') && x2.bestHtml({ bestNum: 94.2 }).includes("94.2%"), "M6 percent direction pinned ltr");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
