@@ -609,3 +609,8 @@ html[lang="ar"] .chip.paused{flex:0 0 auto;max-width:none}
 html[lang] body .quota-ring.unknown .quota-ring-center{padding:9px}
 html[lang] body .quota-ring.unknown .quota-ring-center strong{font-size:9.5px;line-height:1.2;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
 html[lang] body .quota-ring.unknown .quota-ring-center span{font-size:9.5px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
+
+/* 2026-12-27.89: the signed-in identifier wraps at phone width instead of clipping, for any length */
+@media (max-width:430px){
+  .topbar .who{flex:1 1 100%;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word;font-size:12px;line-height:1.3}
+}
