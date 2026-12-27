@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.106";
+const BUILD = "2026-12-27.107";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1051,7 +1051,7 @@ function resumeCandidates() {
     const run = runs.find((r) => r.runId === cand.runId);
     if (!run || isFinishedRun(run) || ["running", "starting", "dispatched"].includes(runPhase(run))) { byId.delete(cand.runId); return; }
     if (!byId.has(cand.runId)) return;
-    byId.set(cand.runId, { run: run, action: cand.action || "", why: cand.why || "", account: cand.account || "" });
+    byId.set(cand.runId, { run: run, action: cand.action || "", why: state.lang === "ar" && cand.whyAr != null ? cand.whyAr : cand.why || "", account: cand.account || "" });
   });
   return Array.from(byId.values());
 }
@@ -1491,6 +1491,7 @@ function runDetailHtml(run) {
     ${run.repoMissing ? bannerHtml("freshness-old", t("noRunRecords")) : run.sessionsIncomplete ? bannerHtml("freshness-old", t("incompleteData")) : ""}
     ${detailEndReasonHtml(run) ? `<div class="meta detail-run-reason"><span><strong>${esc(t("runEndReason"))}</strong></span></div>` : ""}${detailEndReasonHtml(run)}
     ${(() => { const movedMs = runMovedIso(run) ? new Date(runMovedIso(run)).getTime() : NaN; const sessEnd = Math.max.apply(null, sess.map((x) => new Date(x.at || x.lastSeenAt || 0).getTime()).concat([0])); return Number.isFinite(movedMs) && sessEnd > movedMs + 3600000 ? bannerHtml("freshness-old", t("dateContradiction")) : ""; })()}
+    ${run.autoResumeNote ? `<div class="meta auto-resume-note"><span>${esc(state.lang === "ar" && run.autoResumeNoteAr ? run.autoResumeNoteAr : run.autoResumeNote)}</span></div>` : ""}
     ${chipWord(run) === "paused" || run.phase === "paused" ? `<div class="row">${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>` : ""}
     ${state.runLoading ? bannerHtml("info detail-loading-banner", t("detailLoading")) : ""}
     <div class="${state.runLoading ? "detail-loading" : ""}">
@@ -1585,7 +1586,7 @@ function startHtml() {
       <span>${esc(fresh ? (n.running ? t("busy") : t("free")) : q && quotaReading(q).hasReading ? t("usageSinceUnknown") : t("noQuotaFigure"))}</span>
       ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
       </span>
-      ${(c.blockers || []).map((b) => `<span class="meta"><span>${reasonHtml(b)}</span></span>`).join("")}
+      ${((state.lang === "ar" && Array.isArray(c.blockersAr) ? c.blockersAr : c.blockers) || []).map((b) => `<span class="meta"><span>${reasonHtml(b)}</span></span>`).join("")}
     </label>`;
   }).join("");
   const selectedRun = (state.board.runs || []).find((r) => r.runId === state.startRunId) || dedupedSpecs().find((x) => x.runId === state.startRunId) || null;
