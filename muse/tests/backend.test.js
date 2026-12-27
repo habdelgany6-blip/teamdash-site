@@ -234,5 +234,74 @@ ok(queueLogWritten.entries.length === 1 && queueLogWritten.entries[0].runId === 
    "76 queue log age-pruned on write");
 console.log(n + " tests passed (partial-round)");
 
-ok(fs.readFileSync(path.join(__dirname,"../backend/endpoint.gs"),"utf8").includes("backendfixes6") , "80 backend cache windows");
+ok(fs.readFileSync(path.join(__dirname,"../backend/endpoint.gs"),"utf8").includes("backendfixes7") , "81 backend member filter");
 console.log(n + " tests passed (80)");
+
+// --- member data leak: quota/specs/resume/supervisor filtered per member ---
+ctx.propTokenRec = email => email === "member@example.com"
+  ? { email, username: "memberkaggle", token: "t", approved: true } : null;
+const fullBoard = {
+  runs: [{ runId: "mine-1", memberLabel: "memberkaggle" },
+         { runId: "theirs-1", memberLabel: "otherkaggle" }],
+  quota: { limitH: 30, since: "2026-12-01", panelReadAt: "2026-12-27T00:00:00Z",
+    panelReadAtLocal: "x", panelStale: false, kaggleListAsOf: "2026-12-27T00:00:00Z",
+    members: [
+      { kaggle: "memberkaggle", usedH: 2, panel: { raw: "mine", readAt: "2026-12-26T00:00:00Z", readAtLocal: "y" },
+        kaggleList: { at: "2026-12-26T01:00:00Z", kernels: [{ ref: "memberkaggle/k" }] } },
+      { kaggle: "otherkaggle", usedH: 9, panel: { raw: "theirs-secret", readAt: "2026-12-27T00:00:00Z" },
+        kaggleList: { kernels: [{ ref: "otherkaggle/secret-kernel" }] } }] },
+  specs: [
+    { runId: "mine-1", title: "Mine", job: "jobs/mine.py", targetSteps: 100, epochs: 3 },
+    { runId: "theirs-1", title: "Theirs", job: "jobs/theirs.py", targetSteps: 200, epochs: 5 }],
+  resume: { settings: { mode: "auto", maxPerDay: 2, updatedBy: "owner@example.com" },
+    log: [{ runId: "mine-1", lastMember: "memberkaggle" },
+          { runId: "theirs-1", lastMember: "otherkaggle" }],
+    candidates: [{ runId: "mine-1", account: "memberkaggle" },
+                 { runId: "theirs-1", account: "otherkaggle" }] },
+  supervisor: { lastTickAt: "2026-12-27T00:00:00Z", lastTickAgeMin: 5,
+    kernels: [{ ref: "otherkaggle/secret-kernel" }], members: ["otherkaggle"] },
+  queue: { freeAccounts: ["memberkaggle", "otherkaggle"],
+    entries: [{ runId: "theirs-1", want: "otherkaggle", dispatch: { account: "otherkaggle" } }],
+    recentLog: [{ account: "otherkaggle" }] }
+};
+const memberBoard = ctx.filterBoardForMember(fullBoard, "member@example.com");
+const memberText = JSON.stringify(memberBoard);
+ok(memberBoard.quota.members.length === 1 && memberBoard.quota.members[0].kaggle === "memberkaggle" &&
+   !JSON.stringify(memberBoard.quota).includes("otherkaggle") &&
+   !memberText.includes("theirs-secret") && !memberText.includes("secret-kernel"),
+   "member quota: own account only, no other name/hours/panel/kernels");
+ok(memberBoard.specs.length === 1 && memberBoard.specs[0].runId === "mine-1" &&
+   !("job" in memberBoard.specs[0]) && !("targetSteps" in memberBoard.specs[0]) &&
+   !("epochs" in memberBoard.specs[0]), "member specs: own run only, job/steps/epochs stripped");
+ok(!memberText.includes("updatedBy") && !memberText.includes("owner@example.com") &&
+   memberBoard.resume.log.length === 1 && memberBoard.resume.candidates.length === 1,
+   "member resume: updatedBy email gone, log/candidates own only");
+ok(!("kernels" in memberBoard.supervisor) && !("members" in memberBoard.supervisor) &&
+   memberBoard.supervisor.lastTickAgeMin === 5, "member supervisor: tick times only, whitelisted");
+ok(memberBoard.queue.freeAccounts.join() === "memberkaggle" &&
+   memberBoard.queue.entries[0].want === null, "member queue: other account names hidden");
+const ownerBoard = ctx.filterBoardForMember(fullBoard, "owner@example.com");
+ok(ownerBoard.quota.members.length === 2 && ownerBoard.specs.length === 2 &&
+   !JSON.stringify(ownerBoard).includes("updatedBy"), "owner keeps full board, updatedBy still removed");
+// updatedBy is not even stored any more
+let settingsWritten = null;
+ctx.hfJson = () => ({ mode: "suggest" });
+ctx.hfCommitChecked = (p, text) => { settingsWritten = JSON.parse(text); return 200; };
+const putRes = ctx.autoSettingsPut({ mode: "auto" }, "owner@example.com");
+ok(putRes.ok && settingsWritten && !("updatedBy" in settingsWritten) &&
+   !JSON.stringify(putRes).includes("owner@example.com"), "autoSettingsPut stores/returns no updatedBy email");
+// per-member token properties: one MT1:<hash> property per member, no blob
+const propWrites = {};
+ctx.PropertiesService = { getScriptProperties: () => ({
+  getProperty: k => k === "OWNER_EMAIL" ? "owner@example.com" : (propWrites[k] || null),
+  setProperty: (k, v) => { propWrites[k] = v; },
+  getProperties: () => Object.assign({}, propWrites) }) };
+ctx.PROP_TOKENS_MEMO = null;
+ctx.propTokenSave({ email: "a@example.com", username: "akaggle", token: "ta", approved: true });
+ctx.propTokenSave({ email: "b@example.com", username: "bkaggle", token: "tb", approved: true });
+const propKeys = Object.keys(propWrites);
+ok(propKeys.length === 2 && propKeys.every(k => k.startsWith("MT1:")) &&
+   !("MEMBER_TOKENS" in propWrites) &&
+   ctx.tokenPropKey("a@example.com") !== ctx.tokenPropKey("b@example.com"),
+   "tokens stored per-member MT1 properties, no MEMBER_TOKENS blob");
+console.log(n + " tests passed (81 member-leak)");

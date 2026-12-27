@@ -77,5 +77,16 @@ ok(!ep.includes("stopTwoStep"), "71 capabilities trimmed");
 ok(ep.includes("recentLog"), "76 queue log read back, not write-only");
 console.log(n + " tests passed (partial-round)");
 
-ok(ep.includes("backendfixes6") && ep.includes("kaggleKernelKill: false"), "80 no false kill / build");
+ok(ep.includes("backendfixes7") && ep.includes("kaggleKernelKill: false"), "80 no false kill / build");
 console.log(n + " tests passed (80)");
+
+// --- member leak round (.81) ---
+ok(ep.includes("function filterBoardForMember") &&
+   ep.includes("filterBoardForMember(boardView(), who.email)"),
+   "81 signed-in board filtered per member before it leaves");
+ok(!ep.includes("updatedBy: email"), "81 resume updatedBy email never stored");
+ok(ep.includes("TOKEN_PROP_PREFIX = 'MT1:'") && ep.includes("tokenPropKey(email)"),
+   "81 per-member token properties");
+console.log(n + " tests passed (81 member-leak)");
+ok((ep.match(/Owner-only: pick\/queue\/gate/g) || []).length === 3, "81 pick/queue/gate owner-only (same leak via API)");
+console.log(n + " tests passed (81 owner-only reads)");
