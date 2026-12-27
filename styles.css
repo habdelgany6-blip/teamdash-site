@@ -653,4 +653,4 @@ html[lang="ar"] .chip.paused,html[lang="ar"] .chip.status-badge,html[lang] .chip
 .account-strip-meta>span{min-width:0;max-width:100%;overflow-wrap:break-word}
 
 /* .113: a disabled control stays legible - 0.45 put the label at 4.0:1 */
-button:disabled,.button-link[aria-disabled="true"]{opacity:.62}
+button:disabled,.button-link[aria-disabled="true"]{opacity:.7}
