@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.95";
+const BUILD = "2026-12-27.96";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1251,7 +1251,7 @@ function freshnessHtml() {
   let html = `<div class="status-line" role="status"><strong>${esc(runningCount ? fmtNum(runningCount, 0) + " " + t("runningCount") : untrackedHead ? t("noTrackedRun") + " · " + untrackedHead : t("nothingRunning"))}</strong>${running.length ? ` <span class="muted">${running.map((r) => esc(r.runId)).join(", ")}</span>` : ""}${!runningCount && pausedCount ? ` <span class="muted">· ${esc(fmtNum(pausedCount, 0))} ${esc(t("pausedInNeeds"))}</span>` : ""}</div>`;
   if (untracked.length) html += untracked.map((u) => { const ref = String(u.ref || u.title || ""); const url = u.url || (ref.indexOf("/") > 0 ? "https://www.kaggle.com/code/" + ref : ""); const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><bdi dir="ltr">${esc(ref)}</bdi></a>` : `<bdi dir="ltr">${esc(ref)}</bdi>`; return `<div class="banner freshness-old" role="status"><strong>${esc(t("untrackedKernel"))}:</strong> ${name} · ${esc(accountLabel(u.account))} · ${esc(t("untrackedLastRunLabel"))}: ${esc(u.lastRun ? fmtTime(u.lastRun) : t("notRecorded"))} · ${esc(t("untrackedNote"))}</div>`; }).join("");
   const clock = (label, age) => `<span>${esc(label)}: ${isNum(age) ? esc(sinceAgeText(age)) : esc(t("notReported"))}</span>`;
-  html += `<div class="meta freshness-ages">${clock(t("kaggleReported"), kaggleAge)}${clock(t("supervisorChecked"), supAge)}${clock(t("frontendReceived"), readAge)}${runningCount ? clock(t("lastMoved"), oldestAge) : `<span>${esc(t("noRunRunning"))}</span>`}</div>`;
+  html += `<div class="meta freshness-ages">${clock(t("kaggleReported"), kaggleAge)}${clock(t("supervisorChecked"), supAge)}${clock(t("frontendReceived"), readAge)}${runningCount ? clock(t("lastMoved"), oldestAge) : untrackedCount ? "" : `<span>${esc(t("noRunRunning"))}</span>`}</div>`;
   if (!isNum(supAge)) html += bannerHtml("freshness-old", t("supervisorUnknown") + " · " + t("supervisorChecked") + ": " + t("notReported"));
   else if (supAge >= 20) html += bannerHtml("freshness-old", t("dataStale") + " · " + t("supervisorChecked") + " " + sinceAgeText(supAge));
   if (mismatch && (running.length || quotaRunning.length)) html += bannerHtml("freshness-old", t("runningMismatch") + ": " + fmtNum(running.length, 0) + " / " + fmtNum(quotaRunning.length, 0));
@@ -1284,6 +1284,10 @@ function needsYouRuns() {
     : ["failed", "stalled", "not_advancing"].includes(chipWord(r)) || ["failed", "stalled", "not_advancing"].includes(r.phase) ? 1 : 2;
   return runs.filter((r) => rank(r) < 2).sort((a, b) => rank(a) - rank(b));
 }
+function untrackedNeedsRows() {
+  const list = state.board && Array.isArray(state.board.untracked) ? state.board.untracked : [];
+  return list.map((u) => { const ref = String(u.ref || u.title || ""); const url = u.url || (ref.indexOf("/") > 0 ? "https://www.kaggle.com/code/" + ref : ""); const age = isNum(u.lastRunAgeMin) ? sinceAgeText(u.lastRunAgeMin) : u.lastRun ? fmtTime(u.lastRun) : t("notRecorded"); return `<div class="card exception-row needs-row untracked-row"><span class="grow"><strong><bdi class="run-title">${esc(ref)}</bdi></strong> <span class="chip paused">${esc(t("untrackedKernel"))}</span><span class="meta"><span>${esc(accountLabel(u.account))}</span><span>${esc(u.presumedLive ? t("untrackedPresumedLive") : t("untrackedNote"))}</span><span>${esc(t("untrackedLastRunLabel"))}: ${esc(age)}</span></span></span>${url ? `<a class="button-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(t("openOnKaggle"))}</a>` : ""}</div>`; }).join("");
+}
 function needsYouHtml() {
   const rank = (r) => chipWord(r) === "paused" || r.phase === "paused" ? 0 : 1;
   const needs = needsYouRuns();
@@ -1297,13 +1301,14 @@ function needsYouHtml() {
       ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}
     </div>`;
   }).join("");
-  if (!needs.length) {
+  const untrackedRows = untrackedNeedsRows();
+  if (!needs.length && !untrackedRows) {
     const anyRunning = ((state.board && state.board.runs) || []).some((r) => ["running", "starting", "dispatched"].includes(String(r.phase || "")) || chipWord(r) === "running");
     if (!anyRunning) return "";
   }
   const memberNote = state.isOwner !== true && needs.some((r) => rank(r) === 0)
     ? `<div class="muted small needs-member-note">${esc(t("ownerOnlyResume"))}</div>` : "";
-  return `<section class="needs-you"><div class="row"><h2 class="grow">${esc(t("needsYou"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("needsHelp"))}</span><span>${esc(t("pausedNote"))}</span>${memberNote ? `<span>${esc(t("ownerOnlyResume"))}</span>` : ""}</div>`)}</div>${memberNote}${needs.length ? rows : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}</section>`;
+  return `<section class="needs-you"><div class="row"><h2 class="grow">${esc(t("needsYou"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("needsHelp"))}</span><span>${esc(t("pausedNote"))}</span>${memberNote ? `<span>${esc(t("ownerOnlyResume"))}</span>` : ""}</div>`)}</div>${memberNote}${needs.length || untrackedRows ? rows + untrackedRows : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}</section>`;
 }
 function runIdentifiers(r) {
   return [r.memberLabel, r.member, r.account, r.kaggle, r.memberId, sessionAccount(r, null)].filter(Boolean).map((x) => String(x).trim().toLowerCase());
@@ -1727,7 +1732,7 @@ function opsHtml() {
   }).join("");
   const link = state.doctorLink;
   const untrackedList = Array.isArray(state.board.untracked) ? state.board.untracked : [];
-  const untrackedRows = untrackedList.map((u) => { const ref = String(u.ref || u.title || ""); const url = u.url || (ref.indexOf("/") > 0 ? "https://www.kaggle.com/code/" + ref : ""); const age = isNum(u.lastRunAgeMin) ? sinceAgeText(u.lastRunAgeMin) : u.lastRun ? fmtTime(u.lastRun) : t("notRecorded"); return `<div class="card exception-row needs-row untracked-row"><span class="grow"><strong><bdi class="run-title">${esc(ref)}</bdi></strong> <span class="chip paused">${esc(t("untrackedKernel"))}</span><span class="meta"><span>${esc(accountLabel(u.account))}</span><span>${esc(u.presumedLive ? t("untrackedPresumedLive") : t("untrackedNote"))}</span><span>${esc(t("untrackedLastRunLabel"))}: ${esc(age)}</span></span></span>${url ? `<a class="button-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(t("openOnKaggle"))}</a>` : ""}</div>`; }).join("");
+  const untrackedRows = untrackedNeedsRows();
   const needRows = needs.map((r) => `<div class="card exception-row needs-row" data-run="${esc(r.runId)}" data-open-force="1"><span class="grow"><strong><bdi class="run-title">${esc(repairTitle(r.title || r.runId))}</bdi></strong> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span><span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(r)) ? esc(fmtNum(runTarget(r), 0)) : dashHtml("planUnknown")}</span><span>${esc(t("lastMoved"))}: ${(() => { const iso = runMovedIso(r); return iso ? esc(fmtLocal(iso, r.lastMovedLocal)) + " (" + esc(sinceAgeText(liveAgeMin(iso, r.heartbeatAgeMin, state.board && state.board.at))) + ")" : unknownHtml("notRecordedTitle"); })()}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>${r.phase === "paused" || chipWord(r) === "paused" ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}</div>`).join("");
   return `<h1>${esc(t("ops"))}</h1>
   ${freshnessHtml()}
