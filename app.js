@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.118";
+const BUILD = "2026-12-27.119";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -359,6 +359,7 @@ function repairTitle(value) {
     .replace(/\s+\?\s+/g, " — ")
     .replace(/\s+\u2013\s+/g, " — ");
 }
+function boardErrorText() { return state.boardError ? (state.boardErrorKey ? t(state.boardErrorKey) : state.boardError) : ""; }
 function reasonHtml(value, run) {
   const txt = reasonText(value, run).replace(/\s*\([a-z][A-Za-z0-9_]{2,}\)/g, "").replace(/\s*\([a-z]+RunId\)/gi, "");
   const latin = /[A-Za-z]/.test(txt) && !/[\u0600-\u06FF]/.test(txt);
@@ -851,16 +852,16 @@ async function loadBoard(manual) {
       state.board = res;
       state.boardReadAt = res.at && !Number.isNaN(new Date(res.at).getTime()) ? new Date(res.at) : new Date();
       state.lastSuccessfulReadAt = new Date(); // frontend receipt time; boardReadAt keeps payload snapshot time
-      state.boardError = "";
+      state.boardError = ""; state.boardErrorKey = "";
       const firstSpec = dedupedSpecs().find((x) => isStartableRun((state.board.runs || []).find((r) => r.runId === x.runId) || x));
       if (!state.queueForm.runId && firstSpec) state.queueForm.runId = firstSpec.runId;
       if (res.resume) state.resume = res.resume;
     } else if (res && res.join) {
       await refreshJoin();
     } else {
-      state.boardError = res && res.error ? backendErrorText(res.error) : t("endpointUnreachable");
+      state.boardErrorKey = res && res.error ? "" : "endpointUnreachable"; state.boardError = res && res.error ? backendErrorText(res.error) : t("endpointUnreachable");
     }
-  } catch (err) { state.boardError = err && err.unreadable ? t("endpointUnreadable") : (typeof navigator !== "undefined" && navigator.onLine === false) ? t("endpointUnreachable") : t("endpointStarting"); }
+  } catch (err) { state.boardErrorKey = err && err.unreadable ? "endpointUnreadable" : (typeof navigator !== "undefined" && navigator.onLine === false) ? "endpointUnreachable" : "endpointStarting"; state.boardError = t(state.boardErrorKey); }
   state.boardLoading = false;
   render();
 }
@@ -1178,7 +1179,7 @@ function accountAvailability(m, plain) {
   if (!m || !reading.hasReading) return { text: t("noQuotaFigure"), cls: "paused", fresh: false };
   const suffix = plain ? "" : reading.suffix;
   if (quotaExhausted(m) && !m.running) return { text: (reading.stale ? t("lastKnown") + ": " : "") + t("quotaExhausted") + suffix, cls: "failed", fresh: false, exhausted: true };
-  if (reading.stale) { const left = quotaHoursLeft(m); const at = isNum(reading.readAgeMin) ? fmtTime(new Date((state.nowMs || Date.now()) - Math.max(0, reading.readAgeMin) * 60000).toISOString()) : t("notRecorded"); const head = (m.running ? t("busy") : isNum(left) ? fmtNum(left, 1) + " " + t("hoursLeftLabel") : t("unknown")) + " " + t("atReading") + " " + at; return { text: head + " · " + t("usageSinceUnknown"), cls: m.running ? "running" : "paused", fresh: false }; }
+  if (reading.stale) { const left = quotaHoursLeft(m); const at = (m && m.figureAtLocal) ? westernDigits(String(m.figureAtLocal)) : reading.readAt ? fmtTime(reading.readAt) : t("notRecorded"); const head = (m.running ? t("busy") : isNum(left) ? fmtNum(left, 1) + " " + t("hoursLeftLabel") : t("unknown")) + " " + t("atReading") + " " + at; return { text: head + " · " + t("usageSinceUnknown"), cls: m.running ? "running" : "paused", fresh: false }; }
   if (m.running) return { text: t("busy") + suffix, cls: "running", fresh: true };
   return { text: t("free"), cls: "done", fresh: true };
 }
@@ -1294,7 +1295,7 @@ function staleBannerHtml() {
   const incomplete = Object.keys(inc).some((k) => inc[k] === true);
   if (!incomplete && !state.boardError && !(isNum(ageMin) && ageMin > 5)) return "";
   const parts = [incomplete ? t("incompleteData") : t("dataMayBeStale")];
-  if (state.boardError) parts.push(state.boardError);
+  if (state.boardError) parts.push(state.boardErrorKey ? t(state.boardErrorKey) : state.boardError);
   if (last) parts.push(t("lastSuccessfulRead") + ": " + fmtTime(last.toISOString()) + (isNum(ageMin) ? " (" + sinceAgeText(ageMin) + ")" : ""));
   return bannerHtml("freshness-old", parts.join(" · "));
 }
@@ -1509,7 +1510,7 @@ function runDetailHtml(run) {
 }
 function boardHtml() {
   if (!state.board) {
-    return `<h1>${esc(t("board"))}</h1>${bannerHtml("info", state.boardLoading ? t("readingBoard") : "")}${bannerHtml("bad", state.boardError)}${state.boardError && !state.boardLoading ? `<button type="button" data-action="refresh">${esc(t("retry"))}</button>` : ""}`;
+    return `<h1>${esc(t("board"))}</h1>${bannerHtml("info", state.boardLoading ? t("readingBoard") : "")}${bannerHtml("bad", boardErrorText())}${state.boardError && !state.boardLoading ? `<button type="button" data-action="refresh">${esc(t("retry"))}</button>` : ""}`;
   }
   const runs = state.board.runs || [];
   const chipCount = (c) => c === "all" ? baseFilteredRuns().length : c === "held" ? heldFilteredRuns().length : baseFilteredRuns().filter((r) => chipWord(r) === c).length;
@@ -1563,7 +1564,7 @@ function specOptions(selected, allowEmpty) {
   return empty + specs.map((s) => `<option value="${esc(s.runId)}" ${s.runId === selected ? "selected" : ""}>${esc(repairTitle(s.title || s.runId))} (${esc(s.runId)})</option>`).join("");
 }
 function startHtml() {
-  if (!state.board) return `<h1>${esc(t("start"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", state.boardError)}`;
+  if (!state.board) return `<h1>${esc(t("start"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", boardErrorText())}`;
   const pick = state.pick && state.pick.runId === state.startRunId ? state.pick : null;
   const gate = pick ? pick.gate : null;
   const candidates = pick && pick.pick && Array.isArray(pick.pick.candidates)
@@ -1660,7 +1661,7 @@ function queueEntriesHtml(queue) {
   </div>`).join("");
 }
 function queueHtml() {
-  if (!state.board) return `<h1>${esc(t("queue"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", state.boardError)}`;
+  if (!state.board) return `<h1>${esc(t("queue"))}</h1>${bannerHtml("info", t("readingRunList"))}${bannerHtml("bad", boardErrorText())}`;
   const queue = state.board.queue || {};
   const night = queue.night || {};
   const f = state.queueForm;
@@ -1739,7 +1740,7 @@ async function saveResume(set) {
 }
 function opsHtml() {
   if (state.isOwner === false) return `<h1>${esc(t("ops"))}</h1>${bannerHtml("info", t("ownerOnly"))}${bannerHtml("bad", state.membersError)}`;
-  if (!state.board) return `<h1>${esc(t("ops"))}</h1>${bannerHtml("info", t("readingBoard"))}${bannerHtml("bad", state.boardError)}`;
+  if (!state.board) return `<h1>${esc(t("ops"))}</h1>${bannerHtml("info", t("readingBoard"))}${bannerHtml("bad", boardErrorText())}`;
   const runs = state.board.runs || [];
   const needs = needsYouRuns();
   const events = [];

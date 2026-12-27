@@ -663,3 +663,6 @@ button:disabled,.button-link[aria-disabled="true"]{opacity:.7}
 /* .117: in the light theme a primary button's label was 3.77:1 - darken the accent and use white text */
 html[data-theme="light"] button.primary,html[data-theme="light"] .button-link.primary,html[data-theme="light"] .chips button.active{background:#047857;border-color:#047857;color:#ffffff}
 html[data-theme="light"] .chip.done,html[data-theme="light"] .chip.ok{background:#d1fae5;color:#065f46}
+
+/* .119: the second fact in an accounts cell starts on its own line */
+.ops-accounts .small.muted{display:block;margin-inline-start:0;margin-top:2px}
