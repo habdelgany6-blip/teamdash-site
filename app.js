@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.126";
+const BUILD = "2026-12-27.127";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2670,8 +2670,13 @@ function readDoctorFragment() {
       return true;
     }
     history.replaceState(null, "", location.pathname + location.search);
+    safeSet("teamdash-doctor-k", key);
     loadDoctor(key);
     return true;
+  }
+  if (location.pathname.endsWith("doctor.html")) {
+    const stored = safeGet("teamdash-doctor-k");
+    if (stored) { loadDoctor(stored); return true; }
   }
   return false;
 }
