@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.94";
+const BUILD = "2026-12-27.95";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2121,6 +2121,8 @@ function render() {
     if (window.scrollTo && window.scrollY !== inputSnap.scrollY) window.scrollTo(0, inputSnap.scrollY);
     return;
   }
+  const badHash = (() => { const h = location.hash.replace("#/", "").split("?")[0]; return h && h !== "doctor" && !SCREENS.includes(h) ? h : ""; })();
+  if (badHash) state.routeError = t("pageNotFound") + ": #/" + badHash;
   app.innerHTML = `<div class="shell">${navHtml()}<main class="main">${topbarHtml()}${state.versionMismatch ? `<div class="banner freshness-old" role="status">${esc(t("versionMismatch"))}: <bdi dir="ltr">${esc(state.versionMismatch)}</bdi> · <bdi dir="ltr">${esc(BUILD)}</bdi> <button type="button" class="small" data-action="reload-app">${esc(t("reload"))}</button></div>` : ""}${staleBannerHtml()}${state.routeError ? `<h1>${esc(t("pageNotFound"))}</h1>${bannerHtml("bad", state.routeError)}<div class="row"><a class="button-link primary" href="#/board">${esc(t("board"))}</a></div>` : screenHtml()}${buildFooter()}</main></div>
   ${toastHtml()}`;
   bind();
