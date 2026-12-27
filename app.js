@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.133";
+const BUILD = "2026-12-27.134";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1408,7 +1408,7 @@ function runRow(run) {
   return `<div class="runrow${run.held ? " held-row" : ""}" data-run="${esc(run.runId)}">
     <button type="button" class="run-main-btn" ${run.held ? "disabled aria-disabled=\"true\"" : `data-action="open-run" data-run="${esc(run.runId)}"`}>
       <span class="title"><bdi class="run-title" title="${esc(run.title || run.runId)}">${wbrText(repairTitle(run.title || run.runId))}</bdi></span> <span class="muted small">${esc(run.runId)}</span>
-      <span class="meta"><span><bdi dir="ltr">${wbrText(accountLabel(run.memberLabel || run.member))}</bdi>${state.isOwner !== true && ownQuotaMember() && [run.memberLabel, run.member].some((x) => x && String(x).toLowerCase() === String(ownQuotaMember().kaggle || "").toLowerCase()) ? ` · ${esc(t("yours"))}` : ""}</span><span>${esc(t("step"))}: ${step == null ? unknownHtml("stepNotReported") : esc(step)} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(run)}</span><span>${moved}</span></span>
+      <span class="meta"><span><bdi dir="ltr">${wbrText(accountLabel(run.memberLabel || run.member))}</bdi>${state.isOwner !== true && ownQuotaMember() && [run.memberLabel, run.member].some((x) => x && String(x).toLowerCase() === String(ownQuotaMember().kaggle || "").toLowerCase()) ? ` · ${esc(t("yours"))}` : ""}</span><span>${esc(t("step"))}: ${step == null ? unknownHtml("stepNotReported") : esc(step)} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(run)}</span><span>${moved}</span>${isFinishedRun(run) && !isNum(run.step) && !movedIso && !(Array.isArray(run.sessions) ? run.sessions.length : 0) ? `<span>${esc(t("doctorNoRunRecord"))}</span>` : ""}</span>
       ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
     </button>
     <span class="run-side"><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
