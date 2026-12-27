@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -89,10 +89,26 @@ function ageMin(iso, nowMs) {
 /** "20 min", "3.4 h", "2 d": how old news is, in words. */
 function fmtAge(min) {
   if (min === null || min === undefined || isNaN(min)) return 'an unknown time';
-  if (min < 90) return Math.round(min) + ' min';
+  if (min < 60) return Math.round(min) + ' min';
   var h = min / 60;
-  if (h < 48) return (Math.round(h * 10) / 10) + ' h';
-  return Math.round(h / 24) + ' d';
+  if (h < 72) return (Math.round(h * 10) / 10) + ' h';
+  return (Math.round((h / 24) * 10) / 10) + ' d';
+}
+
+/** The one last-moved rule, everywhere (board, poll, doctor, chat): the
+ *  newest training-record witness. Supervisor check times and kernel-end
+ *  times are NOT last-moved; they are separate facts (checked/completed).
+ *  Future-dated witnesses beyond clock skew are ignored, not clamped. */
+function lastMovedAt() {
+  var best = null, bestMs = -Infinity, nowMs = Date.now();
+  for (var i = 0; i < arguments.length; i++) {
+    var v = arguments[i];
+    if (!v) continue;
+    var ms = Date.parse(v);
+    if (!isFinite(ms) || ms > nowMs + 5 * 60000) continue;
+    if (ms > bestMs) { bestMs = ms; best = new Date(ms).toISOString(); }
+  }
+  return best;
 }
 
 /** One instant, written in the project's zone with the zone named. The data
@@ -133,6 +149,17 @@ function phaseOf(w) {
   //    than "running" is the process's own verdict about its own exit, and it
   //    outranks silence: a session that stopped at 23:59 with exit 0 is not
   //    "not advancing" ten hours later, it is paused or finished.
+  var exitNum = (w.exitCode === null || w.exitCode === undefined) ? null : Number(w.exitCode);
+  if ((rec === 'finished' || rec === 'paused') && exitNum !== null && isFinite(exitNum) && exitNum !== 0) {
+    return { phase: 'failed',
+             why: 'the run recorded that it ' + rec + exitTxt0 + kernelEndTxt +
+                  '; a non-zero exit code is a failure, whatever the record word says' };
+  }
+  if ((rec === 'died' || rec === 'failed') && exitNum === 0) {
+    return { phase: w.planIncomplete ? 'paused' : 'finished',
+             why: 'the session ended cleanly' + exitTxt0 + kernelEndTxt + tail +
+                  '; exit 0 outranks the record word ' + rec };
+  }
   if (rec === 'finished') {
     return { phase: w.planIncomplete ? 'paused' : 'finished',
              why: 'the run recorded that it finished' + exitTxt0 + kernelEndTxt + tail };
@@ -200,7 +227,8 @@ function publicRun(r) {
   o.chip = PHASE_CHIP[o.phase] || 'waiting';
   o.state = o.phase;                       // one word for the state, everywhere
   o.atLocal = atLocal(r.updatedAt);
-  o.lastMovedLocal = atLocal(r.heartbeatAt);
+  o.lastMovedAt = r.lastMovedAt || lastMovedAt(r.heartbeatAt, r.updatedAt);
+  o.lastMovedLocal = atLocal(o.lastMovedAt);
   var names = accountNames();
   if (r.sessions) {
     o.sessions = [];
@@ -515,17 +543,120 @@ function readRate(email) {
   return rateLimit('read:' + String(email || '').toLowerCase(), 240, 60);
 }
 
+/** Per-action JSON schema: every field the endpoint reads, typed and capped,
+ *  and nothing else. An unknown action or an unknown/ill-typed field is
+ *  rejected before auth, so no handler ever sees a shape it did not expect.
+ *  Types: s<max> string, b boolean, n number, o object, a array. */
+var BODY_SCHEMA = {
+  version: {}, ping: {}, runs: {}, memberlist: {}, joinstatus: {}, queue: {},
+  selftest: {}, tickinstall: {},
+  doctor: { k: 's200' },
+  probe: { restart: 'b' },
+  kaggle: { username: 's100', token: 's500', name: 's100' },
+  run: { runId: 'run' }, poll: { runId: 'run' }, pick: { runId: 'run' },
+  gate: { runId: 'run' },
+  dispatch: { runId: 'run', member: 's200', memberKaggle: 's100',
+              gateBypass: 'b', quotaOverride: 'b' },
+  stoprequest: { runId: 'run', confirmToken: 's200' },
+  stop: { runId: 'run', confirmToken: 's200' },
+  doctorlink: { label: 's80' }, doctorrevoke: { id: 's100' },
+  memberapprove: { email: 'email' }, memberreject: { email: 'email' },
+  chat: { q: 's2000', history: 'history' },
+  queueadd: { runId: 'run', want: 's100', priority: 'priority',
+              deadline: 's40n', note: 's200', startAnytime: 'b' },
+  queuecancel: { id: 's100' },
+  autoresume: { set: 'autoresumeSet' },
+  supervise: { testQuota: 'b', testUsedH: 'n', quotaLimitH: 'n' },
+  tokensmigrate: {},
+  quotapanel: { members: 'quotaMembers' }
+};
+var BODY_COMMON = { action: 's40', idToken: 's4000', sup: 's500',
+                    idempotencyKey: 's128' };
+function validBodyField(kind, v) {
+  if (kind === 'b') return typeof v === 'boolean';
+  if (kind === 'n') return typeof v === 'number' && isFinite(v);
+  if (kind === 'run') return typeof v === 'string' && validRunId(v);
+  if (kind === 'email') return typeof v === 'string' && v.length <= 200 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  if (kind === 'priority') return ['low', 'normal', 'high'].indexOf(v) >= 0;
+  if (kind === 'history') {
+    if (!(Array.isArray(v)) || v.length > 16) return false;
+    for (var i = 0; i < v.length; i++) {
+      var h = v[i];
+      if (!h || typeof h !== 'object' || Array.isArray(h)) return false;
+      for (var hk in h) {
+        if (!h.hasOwnProperty(hk)) continue;
+        if (['role', 'q', 'a', 'text', 'content'].indexOf(hk) < 0) return false;
+        if (typeof h[hk] !== 'string' || h[hk].length > 4000) return false;
+      }
+    }
+    return true;
+  }
+  if (kind === 'autoresumeSet') {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+    for (var sk in v) {
+      if (!v.hasOwnProperty(sk)) continue;
+      if (sk === 'mode') { if (['off', 'suggest', 'auto'].indexOf(v[sk]) < 0) return false; }
+      else if (sk === 'maxPerDay' || sk === 'minQuotaH') {
+        if (typeof v[sk] !== 'number' || !isFinite(v[sk])) return false;
+      } else if (sk === 'startAnytime') { if (typeof v[sk] !== 'boolean') return false; }
+      else return false;
+    }
+    return true;
+  }
+  if (kind === 'quotaMembers') {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+    var count = 0;
+    for (var mk in v) {
+      if (!v.hasOwnProperty(mk)) continue;
+      if (++count > 50 || mk.length > 100) return false;
+      var r = v[mk];
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return false;
+      for (var rk in r) {
+        if (!r.hasOwnProperty(rk)) continue;
+        if (['usedH', 'leftH', 'totalH'].indexOf(rk) >= 0) {
+          if (r[rk] !== null && (typeof r[rk] !== 'number' || !isFinite(r[rk]))) return false;
+        } else if (rk === 'readAt') {
+          if (typeof r[rk] !== 'string' || r[rk].length > 40) return false;
+        } else return false;
+      }
+    }
+    return true;
+  }
+  if (kind.charAt(0) === 's') {
+    if (v === null && kind.charAt(kind.length - 1) === 'n') return true;
+    return typeof v === 'string' && v.length <= Number(kind.slice(1));
+  }
+  return false;
+}
+function validateBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  if (typeof body.action !== 'string' || !BODY_SCHEMA.hasOwnProperty(body.action)) return false;
+  var schema = BODY_SCHEMA[body.action];
+  for (var k in body) {
+    if (!body.hasOwnProperty(k)) continue;
+    var kind = schema.hasOwnProperty(k) ? schema[k]
+             : (BODY_COMMON.hasOwnProperty(k) ? BODY_COMMON[k] : null);
+    if (!kind || !validBodyField(kind, body[k])) return false;
+  }
+  // Required fields per action (the handler's own checks stay as backstop).
+  var required = { doctor: ['k'], run: ['runId'], poll: ['runId'], pick: ['runId'],
+    gate: ['runId'], dispatch: ['runId'], stoprequest: ['runId'], stop: ['runId'],
+    queueadd: ['runId'], queuecancel: ['id'], doctorrevoke: ['id'],
+    memberapprove: ['email'], memberreject: ['email'], chat: ['q'],
+    kaggle: ['username', 'token'], quotapanel: ['members'] }[body.action] || [];
+  for (var i = 0; i < required.length; i++) {
+    if (body[required[i]] === undefined || body[required[i]] === '') return false;
+  }
+  return true;
+}
+
 function handle(e) {
   try {
     var rawBody = (e && e.postData && e.postData.contents) || '{}';
     if (rawBody.length > 65536) return out({ ok: false, error: 'Request too large.' });
     var body = JSON.parse(rawBody);
-    if (!body || typeof body !== 'object' || Array.isArray(body) ||
-        typeof body.action !== 'string' || body.action.length > 40 ||
-        (body.runId !== undefined && typeof body.runId !== 'string') ||
-        (body.email !== undefined && typeof body.email !== 'string') ||
-        (body.label !== undefined && typeof body.label !== 'string') ||
-        (body.idToken !== undefined && typeof body.idToken !== 'string')) {
+    if (!validateBody(body)) {
       return out({ ok: false, error: 'Invalid request.' });
     }
     if (body.action === 'version') return out({ ok: true, build: BUILD });
@@ -664,8 +795,16 @@ function handle(e) {
     if (body.action === 'queue') {
       var rrQueue = readRate(who.email); if (!rrQueue.ok) return out({ ok: false, error: rrQueue.error });
       if (!chatAllowed(who.email)) return out(joinFirst());
+      var qCache = CacheService.getScriptCache();
+      var qHit = qCache.get('queue-deep');
+      if (qHit) { try { return out(JSON.parse(qHit)); } catch (eQc) { logSwallowed('queue cache parse', eQc); } }
       var qRaw = listRuns(true, runContext());
-      return out(queueView(qRaw, null, Date.now(), null, { deep: true }));
+      var qView = queueView(qRaw, null, Date.now(), null, { deep: true });
+      try {
+        var qText = JSON.stringify(qView);
+        if (qText.length < 95000) qCache.put('queue-deep', qText, 30);
+      } catch (eQp) { logSwallowed('queue cache put', eQp); }
+      return out(qView);
     }
     if (body.action === 'queueadd') {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
@@ -1480,6 +1619,9 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
  *  file, so every poll paid a fetch for a guaranteed miss. */
 function pollRun(runId) {
   if (!validRunId(runId)) return { ok: false, error: 'Which run?' };
+  var pollCache = CacheService.getScriptCache();
+  var pollHit = pollCache.get('poll:' + runId);
+  if (pollHit) { try { return JSON.parse(pollHit); } catch (eP) { logSwallowed('poll cache parse', eP); } }
   var spec = runSpec(runId);
   if (!spec) return { ok: false, error: 'No such run in the store.' };
   var sup = (hfJson('notify/runs.json') || {})[runId] || null;
@@ -1489,18 +1631,23 @@ function pollRun(runId) {
                phase: (sup && sup.phase) || null,
                step: (checkpoint && checkpoint.step !== undefined) ? checkpoint.step
                    : (sup && sup.step !== undefined ? sup.step : null),
-               lastMovedAt: (checkpoint && checkpoint.at) || (sup && sup.recordAt) || null,
+               lastMovedAt: lastMovedAt(checkpoint && checkpoint.at, sup && sup.recordAt),
                dispatchedAt: (sup && sup.dispatchedAt) || null };
   if (member) {
     var m = memberToken(member);
     if (m) out2.kaggle = kaggleStatus(m, runId);
     var nm = accountNames();
-    var lab = nm[String(member).toLowerCase()] || 'team account';
+    var lab = nm[String(member).toLowerCase()] || 'unassigned';
     out2.session = { member: lab, memberLabel: lab,
                      session: (checkpoint && checkpoint.session) || null,
-                     at: (checkpoint && checkpoint.at) || (sup && sup.recordAt) || null };
+                     at: lastMovedAt(checkpoint && checkpoint.at, sup && sup.recordAt) };
   }
-  return scrubDeep(out2);
+  var pollOut = scrubDeep(out2);
+  try {
+    var pollText = JSON.stringify(pollOut);
+    if (pollText.length < 95000) pollCache.put('poll:' + runId, pollText, 30);
+  } catch (eP2) { logSwallowed('poll cache put', eP2); }
+  return pollOut;
 }
 
 
@@ -1591,24 +1738,43 @@ function sessionRow(rec, fallback) {
   if (!kernelEnd && fallback.isLatest && fallback.terminal) kernelEnd = fallback.updatedAt || null;
   var minutes = finiteNum(rec.minutes);
   if (minutes !== null && (minutes < 0 || minutes > 7 * 24 * 60)) minutes = null;
+  var minutesSource = minutes !== null ? 'recorded' : null;
   if (minutes === null && kernelStart && (kernelEnd || rec.at)) {
     var spanMs = Date.parse(kernelEnd || rec.at) - Date.parse(kernelStart);
     if (isFinite(spanMs) && spanMs >= 0 && spanMs <= 7 * 864e5) {
       minutes = Math.round((spanMs / 60000) * 10) / 10;
+      minutesSource = kernelEnd ? 'kernel-span' : 'record-span';
     }
   }
-  return { session: rec.session || null,
-    member: rec.member || fallback.member || null,
-    state: rec.state || null,
-    step: rec.step === undefined ? null : rec.step,
-    resumed: rec.resumed === true, at: rec.at || null,
-    minutes: minutes, kernelStart: kernelStart, kernelEnd: kernelEnd,
-    why: rec.why || rec.endReason || rec.reason || fallback.why || null,
-    endReason: rec.endReason || rec.why || rec.reason || fallback.why || null,
-    exitCode: (rec.exit_code !== undefined) ? rec.exit_code
+  var exitCode = (rec.exit_code !== undefined) ? rec.exit_code
             : (rec.exitCode !== undefined) ? rec.exitCode
             : (rec.rc !== undefined) ? rec.rc
-            : (fallback.isLatest && fallback.exitCode !== undefined ? fallback.exitCode : null) };
+            : (fallback.isLatest && fallback.exitCode !== undefined ? fallback.exitCode : null);
+  var exitNum = (exitCode === null || exitCode === undefined) ? null : Number(exitCode);
+  if (exitNum !== null && !isFinite(exitNum)) exitNum = null;
+  // One contradiction rule: the exit code outranks the state word.
+  var state = rec.state || null, conflict = false;
+  var stLow = String(state || '').toLowerCase();
+  if ((stLow === 'failed' || stLow === 'died' || stLow === 'error') && exitNum === 0) {
+    state = 'finished'; conflict = true;
+  } else if ((stLow === 'finished' || stLow === 'paused' || stLow === 'complete' || stLow === 'completed') &&
+             exitNum !== null && exitNum !== 0) {
+    state = 'failed'; conflict = true;
+  }
+  var recordedWhy = rec.why || rec.endReason || rec.reason || fallback.why || null;
+  var why = recordedWhy, whySource = recordedWhy ? 'recorded' : null;
+  if (!why && exitNum === 0) { why = 'the session ended cleanly (exit 0)'; whySource = 'derived-exit'; }
+  else if (!why && exitNum !== null) { why = 'the session ended with exit ' + exitNum; whySource = 'derived-exit'; }
+  return { session: rec.session || null,
+    member: rec.member || fallback.member || null,
+    state: state,
+    step: rec.step === undefined ? null : rec.step,
+    resumed: rec.resumed === true, at: rec.at || null,
+    minutes: minutes, minutesSource: minutesSource,
+    kernelStart: kernelStart, kernelEnd: kernelEnd,
+    why: why, endReason: why, endReasonSource: whySource,
+    endReasonConflict: conflict,
+    exitCode: exitCode };
 }
 
 function runState(spec, light, ctx) {
@@ -1638,13 +1804,22 @@ function runState(spec, light, ctx) {
   // Last moved / last step: the run's own record first, the supervisor's
   // recordAt/step when the session record is missing or silent.
   if ((out.step === null || out.step === undefined) && sup && sup.step !== undefined) out.step = sup.step;
+  // A supervisor record newer than the session record carries the newer step.
+  if (sup && sup.recordAt && sup.step !== undefined && sup.step !== null &&
+      (!out.updatedAt || Date.parse(sup.recordAt) > Date.parse(out.updatedAt))) out.step = sup.step;
   if (!out.updatedAt && sup && sup.recordAt) out.updatedAt = sup.recordAt;
   var email = String(out.member || '').toLowerCase();
   out.memberId = names[email] || '';
   out.memberLabel = names[email] || (out.member ? 'team account' : 'unassigned');
-  out.heartbeatAt = out.updatedAt || (sup && sup.recordAt) || null;
+  out.heartbeatAt = lastMovedAt(out.updatedAt, sup && sup.recordAt);
   out.heartbeatAgeMin = out.heartbeatAt ? ageMin(out.heartbeatAt, nowMs) : null;
   out.lastMovedAt = out.heartbeatAt;
+  out.lastActivityAt = out.heartbeatAt;
+  // Completion is a different fact from last activity: the kernel's own end
+  // when recorded, else the supervisor's Kaggle verdict time, labelled.
+  var supTerminal = sup && ['finished', 'failed', 'paused'].indexOf(String(sup.phase || '')) >= 0;
+  out.completedAt = out.kernelEnd || (supTerminal ? (sup.at || null) : null);
+  out.completionSource = out.kernelEnd ? 'kernel' : (supTerminal && sup.at ? 'kaggle-supervisor' : null);
   out.lastMovedStep = (out.step === undefined ? null : out.step);
   out.dispatchedAt = (sup && sup.dispatchedAt) ||
     (sup && sup.state === 'dispatched' ? (sup.at || null) : null) ||
@@ -1652,6 +1827,8 @@ function runState(spec, light, ctx) {
   out.planNone = planNoneOf(spec);
   out.probe = isProbeSpec(spec);
   out.targetSteps = spec.targetSteps ? Number(spec.targetSteps) : null;
+  out.specTargetSteps = out.targetSteps;
+  out.targetSource = out.targetSteps === null ? null : 'spec';
   out.epochs = spec.epochs ? Number(spec.epochs) : null;
   out.planIncomplete = !!(out.targetSteps && out.step !== null && out.step !== undefined &&
                           Number(out.step) < out.targetSteps);
@@ -1664,17 +1841,21 @@ function runState(spec, light, ctx) {
     var b = bestOf(spec.runRepo);
     out.best = b ? b.text : null;
     out.bestNum = b ? b.num : null;
+    out.bestUnit = b ? 'percent' : null;
     out.bestStep = b ? { step: b.step, epoch: b.epoch, at: b.at } : null;
     out.smokeRunId = spec.smokeRunId || null;
     out.smoke = spec.smoke === true;
     out.smokeReady = !!(spec.smokeRunId && runSpec(spec.smokeRunId));
     out.sessionState = out.recordState || '';
+    out.sessionsCount = null;         // light row: only the latest session is read
+    out.sessionsIncomplete = true;
     applyPhase(out, sup, nowMs);
     return out;
   }
   var t = hfFetch('https://huggingface.co/api/models/' + encodePath(spec.runRepo) + '/tree/main', {
     headers: { Authorization: 'Bearer ' + hfToken() }, muteHttpExceptions: true
   });
+  out.sessionsIncomplete = t.getResponseCode() !== 200;
   var sizes = {};
   if (t.getResponseCode() === 200) {
     var files = [];
@@ -1704,6 +1885,7 @@ function runState(spec, light, ctx) {
     if (!out.kernelStart) out.kernelStart = last.kernelStart;
     if (!out.kernelEnd) out.kernelEnd = last.kernelEnd;
   }
+  out.sessionsCount = out.sessionsIncomplete ? null : out.sessions.length;
   withBoardExtras(out, spec, sizes);
   applyPhase(out, sup, nowMs);
   return out;
@@ -1888,11 +2070,15 @@ function withBoardExtras(out, spec, sizes) {
   out.bestStep = best ? { step: best.step, epoch: best.epoch, at: best.at } : null;
   out.best = best ? (Math.round(best.top1 * 1000) / 10) + '%' : null;
   out.bestNum = best ? (Math.round(best.top1 * 1000) / 10) : null;
+  out.bestUnit = best ? 'percent' : null;
   var plan = runPlan(spec, led.stepsPerEpoch);
   out.planNone = planNoneOf(spec);
   out.probe = isProbeSpec(spec);
   if (out.planNone) { plan.targetSteps = null; plan.epochs = null; }
+  out.specTargetSteps = spec.targetSteps ? Number(spec.targetSteps) : null;
   out.targetSteps = plan.targetSteps;
+  out.targetSource = plan.targetSteps === null ? null
+    : (out.specTargetSteps !== null && plan.targetSteps === out.specTargetSteps ? 'spec' : 'plan');
   out.epochs = plan.epochs;
   out.stepsPerEpoch = plan.stepsPerEpoch;
   // A run that spans sessions is not finished when a session ends: the kernel
@@ -2092,20 +2278,22 @@ function quotaView(runs, ctx) {
     var level = 0;
     if (frac !== null) for (var w = 0; w < WARN_FRACTIONS.length; w++) if (frac >= WARN_FRACTIONS[w]) level = WARN_FRACTIONS[w];
     var panelStale = !!(panel && (!panelThisWeek || panelAgeH === null || panelAgeH > 24));
-    var mine = [], sessions = [];
+    var mine = [], sessions = [], sessionsIncomplete = false;
     for (var k = 0; k < (runs || []).length; k++) {
       var r = runs[k];
-      if (String(r.member || '').toLowerCase() !== email) continue;
+      var rMember = String(r.member || '').toLowerCase();
+      if (rMember !== email && rMember !== user.toLowerCase()) continue;
+      if (r.sessionsIncomplete === true) sessionsIncomplete = true;
       mine.push(r);
       var ss = r.sessions || [];
       for (var s2 = 0; s2 < ss.length; s2++) {
         var one = ss[s2] || {};
         var sessMinutes = finiteNum(one.minutes);
-        if (sessMinutes !== null && sessMinutes < 0) sessMinutes = null;
+        if (sessMinutes !== null && (sessMinutes < 0 || sessMinutes > 7 * 24 * 60)) sessMinutes = null;
         if (sessMinutes === null && one.kernelStart && (one.kernelEnd || one.at)) {
           var endMs = Math.min(Date.parse(one.kernelEnd || one.at), nowMs);
           var sessSpan = endMs - Date.parse(one.kernelStart);
-          if (isFinite(sessSpan) && sessSpan >= 0) sessMinutes = Math.round((sessSpan / 60000) * 10) / 10;
+          if (isFinite(sessSpan) && sessSpan >= 0 && sessSpan <= 7 * 864e5) sessMinutes = Math.round((sessSpan / 60000) * 10) / 10;
         }
         sessions.push({
           runId: r.runId, title: r.title || r.runId, gpu: r.gpu !== false,
@@ -2144,6 +2332,8 @@ function quotaView(runs, ctx) {
                        readAt: panel.readAt || null,
                        readAtLocal: atLocal(panel.readAt || null), ageH: panelAgeH,
                        thisWeek: panelThisWeek, stale: panelStale, future: panelFuture,
+                       inconsistent: !!(finiteNum(panel.usedH) !== null && panelLeft !== null &&
+                         Math.abs(finiteNum(panel.usedH) + Math.max(0, panelLeft) - totalH) > 0.6),
                        source: panel.source || null } : null,
       panelLastWeek: (panel && !panelThisWeek) ? { usedH: finiteNum(panel.usedH), raw: panel.raw || null,
                        readAt: panel.readAt || null, readAtLocal: atLocal(panel.readAt || null) } : null,
@@ -2156,7 +2346,8 @@ function quotaView(runs, ctx) {
       cpuH: billedMeasured ? Math.round(cpuH * 10) / 10 : null,
       gapH: (panelUsed !== null && billedMeasured) ? Math.round((panelUsed - gpuH) * 100) / 100 : null,
       sessions: sessions,
-      sessionCount: sessions.length,
+      sessionsIncomplete: sessionsIncomplete,
+      sessionCount: sessionsIncomplete ? null : sessions.length,
       newestSessionAt: sessions.length ? sessions[0].recordAt : null,
       newestSessionAtLocal: sessions.length ? sessions[0].recordAtLocal : null,
       kaggleList: kgm[email] || null,
@@ -2186,8 +2377,18 @@ var SNAP_MIN = 11;
 function specsView() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('specs-view');
-  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
+  if (hit) {
+    try {
+      var parsedSpecs = JSON.parse(hit);
+      if (parsedSpecs && parsedSpecs.list) {
+        parsedSpecs.list.incomplete = parsedSpecs.incomplete === true;
+        return parsedSpecs.list;
+      }
+      return parsedSpecs;
+    } catch (e) { logSwallowed('ignored failure', e); }
+  }
   var list = [];
+  list.incomplete = false;
   var seen = {};
   try {
     var files = hfTree('runs');
@@ -2208,14 +2409,17 @@ function specsView() {
         seen[sp.runId] = row;
       }
     }
-  } catch (e) { logSwallowed('ignored failure', e); }
+  } catch (e) { logSwallowed('specs view', e); list.incomplete = true; }
+  var specsIncomplete = list.incomplete === true;
   list = dedupeSpecs(list);
-  try { cache.put('specs-view', JSON.stringify(list), 300); } catch (e) { logSwallowed('ignored failure', e); }
+  list.incomplete = specsIncomplete;
+  try { cache.put('specs-view', JSON.stringify({ list: list, incomplete: specsIncomplete }), 300); }
+  catch (e) { logSwallowed('ignored failure', e); }
   return list;
 }
 
 function capabilitiesView() {
-  return { stop: true, stoprequest: true, stopTwoStep: true, cooperativeStop: true, kaggleKernelKill: false };
+  return { stop: true, cooperativeStop: true, kaggleKernelKill: false };
 }
 function dedupeSpecs(list) {
   var out2 = [], seen = {};
@@ -2240,15 +2444,25 @@ function normalizeBoardPayload(payload) {
   return payload;
 }
 function boardPayload(raw, ctx) {
-  var qv = quotaView(raw, ctx);
+  var incomplete = { runs: raw.incomplete === true, queue: false, resume: false,
+                     specs: false, quota: false, supervisor: false };
+  var qv = null;
+  try { qv = quotaView(raw, ctx); }
+  catch (eQuota) { logSwallowed('quota view', eQuota); qv = { members: [] }; incomplete.quota = true; }
+  var specs = [];
+  try { specs = specsView(); incomplete.specs = specs.incomplete === true; }
+  catch (eSpecs) { logSwallowed('specs view', eSpecs); incomplete.specs = true; }
+  var supervisor = null;
+  try { supervisor = tickStatus(); }
+  catch (eSup) { logSwallowed('tick status', eSup); incomplete.supervisor = true; }
   var payload = { ok: true, build: BUILD, ri: RI_BUILD, runs: [], quota: qv,
-                  specs: specsView(), capabilities: capabilitiesView(),
-                  at: new Date().toISOString(), supervisor: tickStatus() };
+                  specs: specs, capabilities: capabilitiesView(),
+                  at: new Date().toISOString(), supervisor: supervisor };
   for (var i = 0; i < raw.length; i++) payload.runs.push(publicRun(raw[i]));
   payload.smoke = smokeFromRuns(payload.runs);
   // The queue and the auto-resume setting ride along with the same snapshot as
   // every other number, so the board cannot show two versions of the same fact.
-  payload.incomplete = { runs: raw.incomplete === true, queue: false, resume: false };
+  payload.incomplete = incomplete;
   try { payload.queue = queueView(raw, ctx, (ctx && ctx.nowMs) || Date.now(), qv); }
   catch (eQ) { payload.queue = null; payload.incomplete.queue = true; }
   try { payload.resume = { settings: autoSettings(), log: autoResumeLog() }; }
@@ -2387,18 +2601,26 @@ function doctorView(k) {
     if (!drl.ok) return { ok: false, error: 'Too many attempts. Wait a few minutes and try again.' };
     return { ok: false, error: 'This link is not valid any more.' };
   }
+  var dRuns = doctorRuns();
   return { ok: true, build: BUILD, at: new Date().toISOString(),
-           label: link.label || 'Read-only view', runs: doctorRuns() };
+           label: link.label || 'Read-only view', runs: dRuns,
+           incomplete: dRuns.incomplete === true };
 }
 
 /** The run rows, cached under a minute so a page left open is cheap to refresh. */
 function doctorRuns() {
   var cache = CacheService.getScriptCache();
   var hit = cache.get('doctor-runs');
-  if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('doctor cache parse', e); } }
+  if (hit) {
+    try {
+      var parsed = JSON.parse(hit);
+      if (parsed && parsed.runs) { parsed.runs.incomplete = parsed.incomplete === true; return parsed.runs; }
+      return parsed;
+    } catch (e) { logSwallowed('doctor cache parse', e); }
+  }
   var runs = buildDoctorRuns();
   try {
-    var text = JSON.stringify(runs);
+    var text = JSON.stringify({ runs: runs, incomplete: runs.incomplete === true });
     if (text.length < 95000) cache.put('doctor-runs', text, 45);
   } catch (e2) { logSwallowed('doctor cache put', e2); }
   return runs;
@@ -2408,7 +2630,9 @@ function buildDoctorRuns() {
   var names = accountNames();
   // Light rows only, capped: the doctor page is a glance, not a second board,
   // and a full read per run is how the fetch allowance dies.
-  var runs = listRuns(true, runContext()).slice(0, 60);
+  var allRuns = listRuns(true, runContext());
+  var runs = allRuns.slice(0, 60);
+  runs.incomplete = allRuns.incomplete === true || allRuns.length > 60;
   var view = [];
   for (var i = 0; i < runs.length; i++) {
     var r = runs[i];
@@ -2419,14 +2643,17 @@ function buildDoctorRuns() {
       state: r.state || 'unknown',
       step: r.step === undefined ? null : r.step,
       totalSteps: r.totalSteps === undefined ? null : r.totalSteps,
-      account: email ? (names[email] || 'team account') : 'unassigned',
+      account: email ? (names[email] || 'unassigned') : 'unassigned',
       best: r.best === undefined ? null : r.best,
-      sessions: (r.sessionsCount !== undefined && r.sessionsCount !== null) ? r.sessionsCount : (r.sessions || []).length,
+      sessions: (r.sessionsCount !== undefined && r.sessionsCount !== null) ? r.sessionsCount : null,
       targetSteps: r.targetSteps === undefined ? null : r.targetSteps,
-      updatedAt: r.updatedAt || null,
+      updatedAt: r.lastMovedAt || r.updatedAt || null,
+      lastMovedAt: r.lastMovedAt || r.updatedAt || null,
+      completedAt: r.completedAt || null,
       points: doctorPoints(r.repo)
     });
   }
+  view.incomplete = runs.incomplete === true;
   return view;
 }
 
@@ -4331,11 +4558,20 @@ function pickAccounts(spec, raw, ctx, quotaIn, factsIn) {
 }
 
 function pickView(runId) {
+  if (!validRunId(runId)) return { ok: false, error: 'Which run?' };
+  var pickCache = CacheService.getScriptCache();
+  var pickHit = pickCache.get('pick:' + runId);
+  if (pickHit) { try { return JSON.parse(pickHit); } catch (ePick) { logSwallowed('pick cache parse', ePick); } }
   var spec = runSpec(runId);
   if (!spec) return { ok: false, error: 'No such run in the store.' };
   var pick = pickAccounts(spec, null, null);
   var gate = smokeGate(spec);
-  return { ok: true, runId: runId, gate: gate, pick: withoutEmails(pick) };
+  var pickOut = { ok: true, runId: runId, gate: gate, pick: withoutEmails(pick) };
+  try {
+    var pickText = JSON.stringify(pickOut);
+    if (pickText.length < 95000) pickCache.put('pick:' + runId, pickText, 30);
+  } catch (ePick2) { logSwallowed('pick cache put', ePick2); }
+  return pickOut;
 }
 
 /** A pick as a page may see it: accounts and numbers, never an address. */
@@ -4386,8 +4622,10 @@ function queuePut(q, summary) {
     return false;
   }
   QUEUE_MEMO = q;
-  try { CacheService.getScriptCache().remove('board-view'); }
-  catch (e2) { logSwallowed('board cache drop', e2); }
+  try {
+    var qc = CacheService.getScriptCache();
+    qc.remove('board-view'); qc.remove('queue-deep');
+  } catch (e2) { logSwallowed('board cache drop', e2); }
   return true;
 }
 
@@ -4447,7 +4685,11 @@ function queueSetWhy(e, why) {
 function queueLogAdd(rec) {
   var f = hfJson('queue/log.json') || { entries: [] };
   if (!f.entries) f.entries = [];
-  f.entries = f.entries.concat([rec]).slice(-40);
+  var cutoff = Date.now() - RETENTION_DAYS * 864e5;
+  f.entries = f.entries.filter(function (e) {
+    var at = e && e.at ? Date.parse(e.at) : NaN;
+    return isFinite(at) && at >= cutoff;
+  }).concat([rec]).slice(-40);
   try { hfCommitChecked('queue/log.json', JSON.stringify(f), 'queue: log'); } catch (e) { logSwallowed('queue log write', e); }
 }
 
@@ -4615,7 +4857,16 @@ function queueView(raw, ctx, nowMs, quotaIn, opts) {
   }
   var free = [];
   for (var k = 0; k < facts.length; k++) if (!facts[k].running) free.push(facts[k].kaggle);
-  return { at: new Date(now).toISOString(), checkedAt: (opts.deep === true ? new Date(now).toISOString() : (q.checkedAt || null)), entries: list,
+  // The queue log is read back (scrubbed: no addresses), not write-only.
+  var recentLog = [];
+  try {
+    var qlog = hfJson('queue/log.json') || {};
+    recentLog = (qlog.entries || []).slice(-10).map(function (e) {
+      return { at: e.at || null, kind: e.kind || null, runId: e.runId || null,
+               account: e.account || null };
+    });
+  } catch (eLog) { logSwallowed('queue log read', eLog); }
+  return { at: new Date(now).toISOString(), checkedAt: (opts.deep === true ? new Date(now).toISOString() : (q.checkedAt || null)), entries: list, recentLog: recentLog,
            waiting: ordered.length, freeAccounts: free,
            night: { open: nightOpen(now), text: nightText(now),
                     startHour: NIGHT_START_HOUR, endHour: NIGHT_END_HOUR, tz: RUN_TZ },
