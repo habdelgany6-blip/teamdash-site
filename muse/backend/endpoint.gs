@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -322,16 +322,16 @@ function propTokenSave(rec) {
   return rec;
 }
 
-/* Join allowlist hook. Script property JOIN_ALLOWLIST: comma/semicolon/newline
- * separated emails. If set (non-empty), only those addresses (and the owner)
- * may store a Kaggle key; if unset, joining stays open to any verified Google
- * account and the owner's approval is the gate. Default is deliberately unset:
- * whether to close joining is the owner's decision, not a code default. */
+/* Join allowlist. Script property JOIN_ALLOWLIST: comma/semicolon/newline
+ * separated emails. Safe default when unset: owner + Hesham's second account
+ * only. A non-empty property replaces that default; malformed values fail
+ * closed (owner only). Owner approval remains required after joining. */
+var DEFAULT_JOIN_ALLOWLIST = ['habdelgany0@gmail.com'];
 function joinAllowlist() {
   var raw = '';
   try { raw = PropertiesService.getScriptProperties().getProperty('JOIN_ALLOWLIST') || ''; }
   catch (e) { logSwallowed('join allowlist read', e); return []; }
-  if (!String(raw).trim()) return null;
+  if (!String(raw).trim()) return DEFAULT_JOIN_ALLOWLIST.slice();
   var parts = String(raw).split(/[,;\n]/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
   var list = parts.filter(function (x) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
   return list.length === parts.length ? list : [];
@@ -339,7 +339,6 @@ function joinAllowlist() {
 function joinAllowed(email) {
   if (isOwnerEmail(email)) return true;
   var list = joinAllowlist();
-  if (list === null) return true;
   return list.indexOf(String(email || '').trim().toLowerCase()) >= 0;
 }
 
@@ -574,11 +573,13 @@ function handle(e) {
        * dispatch/tickinstall/tokensmigrate only. No chat and no stop: chat
        * needs a signed-in member, stop needs the signed-in owner. */
       if (body.action === 'tokensmigrate') return out(withLock(function () { return migrateTokens(); }));
+      if (body.action === 'quotapanel') return out(withLock(function () { return writeQuotaPanel(body, null, true); }));
     }
     var who = verify(body.idToken);
     if (!who) return out({ ok: false, error: 'Sign-in could not be verified.' });
     if (!who.verified) return out({ ok: false, error: 'Verify your Google email address first, then sign in again.' });
     if (body.action === 'ping') return out({ ok: true, email: who.email });
+    if (body.action === 'quotapanel') return out(withLock(function () { return writeQuotaPanel(body, who.email, false); }));
     if (body.action === 'selftest') {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
       return out(selfTest(who.email));
@@ -692,7 +693,7 @@ function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     action = String(b.action || '');
-    var mut = ['dispatch','queueadd','queuecancel','memberapprove','memberreject','doctorlink','doctorrevoke','autoresume','stoprequest','stop','kaggle'];
+    var mut = ['dispatch','queueadd','queuecancel','memberapprove','memberreject','doctorlink','doctorrevoke','autoresume','stoprequest','stop','kaggle','quotapanel'];
     if (b.idempotencyKey && mut.indexOf(action) >= 0) {
       var whoKey = hashKey(String(b.idToken || b.sup || '')); var bodyCopy = {}; for (var bk in b) if (bk !== 'idempotencyKey' && bk !== 'idToken' && bk !== 'sup') bodyCopy[bk] = b[bk]; key = 'idem:' + hashKey(action + ':' + whoKey + ':' + hashKey(JSON.stringify(bodyCopy)) + ':' + String(b.idempotencyKey).slice(0, 128));
       var hit = CacheService.getScriptCache().get(key);
@@ -1973,6 +1974,53 @@ function lowerMap(obj) {
   return out2;
 }
 
+/** Owner/supervisor quota-panel writer. Kaggle exposes no quota API, so this
+ * records only an explicit panel reading supplied by the owner/supervisor;
+ * it never fabricates a reading from billing. Input:
+ * {members:{kaggleUsername:{usedH,leftH,totalH,readAt}}}. */
+function writeQuotaPanel(body, email, bySupervisor) {
+  if (!bySupervisor && !isOwnerEmail(email)) return ownerOnlyAction();
+  var input = body && body.members;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    return { ok: false, error: 'Quota readings are required.' };
+  }
+  var known = {};
+  memberTokens().forEach(function (m) {
+    if (m && m.username) known[String(m.username).toLowerCase()] = String(m.username);
+  });
+  var prev = hfJson('notify/kaggle-quota.json') || {};
+  var members = lowerMap(prev.members || {});
+  var now = new Date().toISOString(), count = 0;
+  for (var key in input) {
+    if (!input.hasOwnProperty(key)) continue;
+    var user = known[String(key).trim().toLowerCase()];
+    if (!user) return { ok: false, error: 'Unknown Kaggle username in quota reading.' };
+    var r = input[key] || {};
+    var usedH = finiteNum(r.usedH), leftH = finiteNum(r.leftH), totalH = finiteNum(r.totalH);
+    if ((usedH === null && leftH === null) ||
+        (usedH !== null && (usedH < 0 || usedH > 200)) ||
+        (leftH !== null && (leftH < 0 || leftH > 200)) ||
+        (totalH !== null && (totalH <= 0 || totalH > 200))) {
+      return { ok: false, error: 'Invalid quota reading.' };
+    }
+    var readAt = r.readAt ? String(r.readAt) : now;
+    var readMs = Date.parse(readAt);
+    if (!isFinite(readMs) || readMs > Date.now() + 5 * 60000) {
+      return { ok: false, error: 'Invalid quota reading time.' };
+    }
+    members[user.toLowerCase()] = {
+      usedH: usedH, leftH: leftH, totalH: totalH,
+      readAt: new Date(readMs).toISOString(), source: 'kaggle panel'
+    };
+    count++;
+  }
+  if (!count) return { ok: false, error: 'Quota readings are required.' };
+  var payload = { at: now, source: 'kaggle panel', members: members };
+  hfCommitChecked('notify/kaggle-quota.json', JSON.stringify(payload), 'quota: panel reading');
+  try { CacheService.getScriptCache().remove('board-view'); } catch (e) { logSwallowed('board cache drop', e); }
+  return { ok: true, at: now, updated: count, source: 'kaggle panel' };
+}
+
 function quotaView(runs, ctx) {
   var acct = hfJson('notify/quota.json') || {};
   var used = lowerMap(acct.members || {});
@@ -2167,7 +2215,7 @@ function specsView() {
 }
 
 function capabilitiesView() {
-  return { stop: true, stoprequest: true, stopTwoStep: true };
+  return { stop: true, stoprequest: true, stopTwoStep: true, cooperativeStop: true, kaggleKernelKill: false };
 }
 function dedupeSpecs(list) {
   var out2 = [], seen = {};
