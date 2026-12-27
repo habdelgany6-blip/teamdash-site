@@ -310,7 +310,7 @@ console.log(n + " tests passed");
   ok(x2.statusText("bearer") === "بالمفتاح", "O7 bearer arabic");
   ok(x2.statusText("held") === "خارج اللوحة" && x2.statusText("held") !== x2.statusText("paused"), "O8 held arabic");
   const ver = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-  ok(ver.build === "2026-12-27.79" && app.includes(ver.build), "O9 version.json no stale hash");
+  ok(ver.build === "2026-12-27.80" && app.includes(ver.build), "O9 version.json no stale hash");
   const arReason = x2.reasonText("[exit 0]; nothing is running");
   ok(!arReason.includes("[") && !arReason.includes(";") && arReason.includes("؛"), "O10 arabic reason punctuation");
   ok(x2.t("runSmoke").includes("100"), "O11 smoke title untranslated");
@@ -388,7 +388,7 @@ console.log(n + " tests passed");
   ok(app.includes('localStorage.setItem("teamdash-open-run"') && app.includes("state.routeError") && app.includes("pageNotFound"), "73-63/68 hash error + open run persist");
   ok(app.includes("state.refreshing = true") && app.includes("refresh-spinner"), "73-67 refresh indicator");
   ok(app.includes("loadLog(true)") && !app.includes("state.log = null; state.logError"), "73-65 experiments offline keeps data");
-  ok(x2.BUILD === "2026-12-27.79", "73-69 build shown");
+  ok(x2.BUILD === "2026-12-27.80", "73-69 build shown");
 
   // honest quota / needs-you / start / controls round
   x2.state.lang = "ar"; x2.state.isOwner = true; x2.state.nowMs = new Date("2026-12-27T12:00:00Z").getTime();
@@ -484,7 +484,7 @@ console.log(n + " tests passed");
   const chat2 = x2.chatHtml();
   ok(chat2.includes("مساعد التشغيلات") && chat2.includes("placeholder=") && !chat2.includes("محادثة الفريق"), "team chat misleading link removed, assistant only + placeholder");
 
-  // 2026-12-27.79 regression round
+  // 2026-12-27.80 regression round
   x2.state.lang = "ar";
   ok(x2.sinceAgeText(3.1*1440) === "منذ 3.1 أيام" && x2.hoursText(3) === "3 ساعات" && x2.hoursText(1) === "ساعة واحدة", "74 arabic grammar days/hours");
   ok(!app.includes("لسه مش محسوبة") && x2.t("notCounted") === "غير مقاسة بعد", "74 formal arabic not counted");
@@ -545,7 +545,7 @@ console.log(n + " tests passed");
   x2.state.nowMs = Date.now();
   ok(x2.state.boardReadAt.toISOString() === "2026-12-27T02:21:00.000Z" && x2.state.lastSuccessfulReadAt.getTime() >= before76, "76 payload time kept, successful read = receipt time");
   ok(x2.staleBannerHtml() === "", "76 stale banner clears after successful refresh");
-  ok(x2.BUILD === "2026-12-27.79" && app.includes("incompleteData") && app.includes("hoursLeftText"), "77 build + incomplete + quota grammar");
+  ok(x2.BUILD === "2026-12-27.80" && app.includes("incompleteData") && app.includes("hoursLeftText"), "77 build + incomplete + quota grammar");
   x2.state.lang = "ar";
   ok(x2.hoursLeftText(1).includes("ساعة واحدة") && x2.hoursLeftText(3).includes("ساعات متبقية"), "77 arabic hours-left agreement");
   ok(css.includes("mask-image:none") && css.includes(".tablewrap table{min-width:460px}"), "77 nav/table mask removed");
@@ -681,5 +681,8 @@ console.log(n + " tests passed");
   ok(x2.sessionAccount({ runId: "orphan-2", memberLabel: "team account" },
      { session: "s1", memberLabel: "team account" }) === "",
      "25 team-account label is not an identity");
+  x2.state.lang="ar"; ok(x2.reasonText("no checkpoint; waiting for owner approval").includes("نقطة حفظ") && x2.reasonText("some totally unknown supervisor phrase").startsWith("السبب كما سُجل:"), "52 arabic reason mappings + residual labelled");
+  ok(app.includes("inFlightReads") && app.includes("READ_ACTIONS") && app.includes("}, 90000);") && app.includes("}, 180000);"), "70/78 read dedupe + cache-aligned polling");
+  ok(css.includes("grid-auto-columns:minmax(0,1fr)") && css.includes("@media(max-width:360px)") && css.includes("--chip-run") && css.includes("var(--on-accent)"), "27/31/32/37/42 narrow grid + theme variables");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });

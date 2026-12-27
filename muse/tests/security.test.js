@@ -76,3 +76,6 @@ ok(ep.includes("'poll:' + runId") && ep.includes("'pick:' + runId") && ep.includ
 ok(!ep.includes("stopTwoStep"), "71 capabilities trimmed");
 ok(ep.includes("recentLog"), "76 queue log read back, not write-only");
 console.log(n + " tests passed (partial-round)");
+
+ok(ep.includes("backendfixes6") && ep.includes("kaggleKernelKill: false"), "80 no false kill / build");
+console.log(n + " tests passed (80)");

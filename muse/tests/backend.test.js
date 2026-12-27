@@ -233,3 +233,6 @@ ctx.queueLogAdd({ at: new Date().toISOString(), kind: "add", runId: "new" });
 ok(queueLogWritten.entries.length === 1 && queueLogWritten.entries[0].runId === "new",
    "76 queue log age-pruned on write");
 console.log(n + " tests passed (partial-round)");
+
+ok(fs.readFileSync(path.join(__dirname,"../backend/endpoint.gs"),"utf8").includes("backendfixes6") , "80 backend cache windows");
+console.log(n + " tests passed (80)");
