@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview3 +memberinvite1 +fix51';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview3 +memberinvite1 +fix51 +probeapproval1';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -431,11 +431,19 @@ function usableRec(rec) {
   return !!(rec && rec.username && rec.token && rec.pending !== true &&
             rec.approved !== false && !rec.rejectedAt);
 }
-/** A record the join probe may run for: key on file and not rejected.
- *  Pending and waiting-for-approval records probe; rejected ones do not. */
+ /** Explicit approval for the join probe (item 1, rechecked): approved must be
+ *  exactly true, or the record is the owner's own. A legacy record with no
+ *  approved field is NOT approval -- grandfathering it let a pending record
+ *  saved before approval existed probe (and recordProbe then wrote
+ *  approved:true, manufacturing the approval). The owner re-approves such a
+ *  record once and it becomes explicit. */
+function approvedForProbe(rec) {
+  return !!(rec && !rec.rejectedAt &&
+            (rec.approved === true || isOwnerEmail(rec.email)));
+}
+/** A record the join probe may run for: key on file and explicitly approved. */
 function probeRec(rec) {
-  return !!(rec && rec.username && rec.token &&
-            !(rec.approved === false && rec.rejectedAt));
+  return !!(rec && rec.username && rec.token && approvedForProbe(rec));
 }
 
 /** The supervisor's shared secret: script properties only. The old
@@ -1270,11 +1278,11 @@ function saveKaggle(email, username, token, displayName) {
   if (!joinAllowed(email)) {
     return { ok: false, error: 'Joining is limited to invited addresses. Ask the owner to add you.' };
   }
-  // The key comes first and the approval comes after (25 Dec, his call): a
-  // signed-in person stores a key, the probe proves the account can run, and the
-  // owner approves with that evidence in front of him. The record stays pending
-  // until the probe passes, and chatAllowed refuses a record that is not
-  // approved, so a stored key on its own opens nothing.
+  // Approval gates the probe (item 1): a signed-in, allowlisted person stores
+  // a key and waits; the probe runs only after the owner approves (in
+  // memberApprove), or on a re-save by someone already explicitly approved
+  // (key rotation), or for the owner himself. chatAllowed also refuses a
+  // record that is not approved, so a stored key on its own opens nothing.
   var prior = propTokenRec(email);
   username = String(username || '').trim();
   token = String(token || '').trim();
@@ -1386,7 +1394,7 @@ function saveKaggle(email, username, token, displayName) {
         var base = fresh || prior;
         var rec = { email: email, name: String(displayName || (base && base.name) || '').slice(0, 80), username: username, token: token, mode: mode,
                     savedAt: new Date().toISOString(), pending: true,
-                    approved: !!(base && base.approved !== false),
+                    approved: isOwnerEmail(email) || !!(base && base.approved === true && !base.rejectedAt),
                     approvedAt: (base && base.approvedAt) || '',
                     rejectedAt: (base && base.approved === false && base.rejectedAt) || '',
                     kaggleOk: true, kaggleAt: new Date().toISOString(),
@@ -1405,7 +1413,15 @@ function saveKaggle(email, username, token, displayName) {
         return { ok: true, username: username, mode: mode, pending: true,
                  waitingApproval: true, probe: { state: 'waiting-approval' } };
       }
-      var probe = probePush(saved);
+      // Re-read fresh immediately before the push: approval revoked (or the
+      // key rotated) after the save above must not let this snapshot probe.
+      var freshApproved = propTokenRecFresh(email);
+      if (!probeRec(freshApproved) ||
+          String(freshApproved.token || '') !== String(saved.token || '')) {
+        return { ok: true, username: username, mode: mode, pending: true,
+                 waitingApproval: true, probe: { state: 'waiting-approval' } };
+      }
+      var probe = probePush(freshApproved);
       var probeRecorded = true;
       try {
         hfCommitChecked(probePath(email), JSON.stringify({ email: email, kernel: PROBE_SLUG,
@@ -3825,7 +3841,14 @@ function memberApprove(email, target) {
   var probe = approvedRec.probe || null;
   if (approvedRec.username && approvedRec.token &&
       !(probe && (probe.state === 'ok' || probe.state === 'running'))) {
-    var pushed = probePush(approvedRec);
+    // Fresh recheck: a rejection/rotation landing after the save above wins.
+    var freshApprove = propTokenRecFresh(t);
+    if (!probeRec(freshApprove) ||
+        String(freshApprove.token || '') !== String(approvedRec.token || '')) {
+      return { ok: false, email: t, approved: false,
+               error: 'That record changed while approving; check the member list and try again.' };
+    }
+    var pushed = probePush(freshApprove);
     probe = { state: pushed.ok ? 'running' : 'failed', at: new Date().toISOString(),
               kernel: PROBE_SLUG, note: pushed.ok ? '' : (pushed.error || '') };
     try { hfCommitChecked(probePath(t), JSON.stringify({ email: t, kernel: PROBE_SLUG,
@@ -3886,12 +3909,13 @@ function joinStatus(email) {
   var next;
   if (member) next = 'member';
   else if (!rec || !hasKey) next = 'add-key';
-  else if (rec.approved === false) next = (rec.rejectedAt ? 'rejected' : 'waiting-approval');
+  else if (rec.rejectedAt) next = 'rejected';
+  else if (!approvedForProbe(rec)) next = 'waiting-approval';
   else if (rec.pending === true) next = 'waiting-probe';
   else next = 'member';
   return { ok: true, build: BUILD, capabilities: capabilitiesView(), email: e, next: next, member: member,
            owner: isOwnerEmail(e), kaggle: (rec && rec.username) || '',
-           approved: !!(rec && rec.approved !== false), hasKey: hasKey,
+           approved: approvedForProbe(rec), hasKey: hasKey,
            pending: !!(rec && rec.pending === true),
            rejected: !!(rec && rec.approved === false && rec.rejectedAt),
            allowlistConfigured: !!joinAllowlist(), joinAllowed: joinAllowed(e),
@@ -3922,7 +3946,7 @@ function memberList(email) {
     var r = map[k];
     if (!r || !r.email) continue;
     rows.push({ email: r.email, kaggle: r.username || '', mode: r.mode || '',
-      approved: r.approved !== false, pending: r.pending === true,
+      approved: approvedForProbe(r), pending: r.pending === true,
       rejected: r.approved === false && !!r.rejectedAt,
       hasKey: !!(r.username && r.token),
       kaggleOk: r.kaggleOk === true, kaggleAt: r.kaggleAt || '',
@@ -4439,7 +4463,7 @@ function probeState(email, restart) {
   var rl = rateLimit('probe:' + String(email || '').toLowerCase(), 10, 3600);
   if (!rl.ok) return { ok: false, error: rl.error };
   var rec = propTokenRec(email);
-  if (rec && rec.approved === false && !rec.rejectedAt) {
+  if (rec && rec.username && rec.token && !approvedForProbe(rec) && !rec.rejectedAt) {
     return { ok: false, probe: { state: 'waiting-approval' },
              error: 'Waiting for owner approval. The connection test runs after approval.' };
   }
@@ -4451,6 +4475,14 @@ function probeState(email, restart) {
   }
   var log = hfJson(probePath(email)) || null;
   if (!log || restart) {
+    // Fresh recheck immediately before the push (revocation/rotation race).
+    var freshProbe = propTokenRecFresh(email);
+    if (!probeRec(freshProbe) ||
+        String(freshProbe.token || '') !== String(rec.token || '')) {
+      return { ok: false, probe: { state: 'waiting-approval' },
+               error: 'Waiting for owner approval. The connection test runs after approval.' };
+    }
+    rec = freshProbe;
     var pushed = probePush(rec);
     var started = { email: email, kernel: PROBE_SLUG, state: pushed.ok ? 'running' : 'failed',
       at: new Date().toISOString(), note: pushed.ok ? '' : (pushed.error || '') };
@@ -4512,7 +4544,7 @@ function recordProbe(rec, probe, pending) {
     if (String(cur.token || '') !== String((rec && rec.token) || '')) return { ok: false };
     propTokenSave({ email: cur.email, username: cur.username, token: cur.token, mode: cur.mode,
       savedAt: cur.savedAt, pending: (pending === undefined ? cur.pending === true : !!pending),
-      approved: cur.approved !== false, approvedAt: cur.approvedAt || '',
+      approved: approvedForProbe(cur), approvedAt: cur.approvedAt || '',
       rejectedAt: cur.rejectedAt || '', kaggleOk: cur.kaggleOk === true,
       kaggleAt: cur.kaggleAt || '', probe: probe });
     return { ok: true };
