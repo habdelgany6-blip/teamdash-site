@@ -304,4 +304,35 @@ ok(propKeys.length === 2 && propKeys.every(k => k.startsWith("MT1:")) &&
    !("MEMBER_TOKENS" in propWrites) &&
    ctx.tokenPropKey("a@example.com") !== ctx.tokenPropKey("b@example.com"),
    "tokens stored per-member MT1 properties, no MEMBER_TOKENS blob");
-console.log(n + " tests passed (81 member-leak)");
+// --- memberView patch (+memberview1): aliases, own quota only, specs cut ---
+ok(/\+backendfixes7 \+memberview1$/.test(ctx.BUILD), "BUILD ends +backendfixes7 +memberview1");
+ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
+const mvPayload = () => JSON.parse(JSON.stringify({
+  runs: [{ runId: "mine-1", memberLabel: "memberkaggle", phaseWhy: "waiting on otherkaggle" },
+         { runId: "theirs-1", memberLabel: "otherkaggle", repo: "otherkaggle/secret" }],
+  quota: { members: [{ kaggle: "memberkaggle", usedH: 2 }, { kaggle: "otherkaggle", usedH: 9 }] },
+  specs: [{ runId: "mine-1", title: "Mine", job: "jobs/mine.py", targetSteps: 100, epochs: 3 }],
+  resume: { settings: { mode: "auto", updatedBy: "owner@example.com" },
+            log: [{ lastMember: "otherkaggle", lastWhy: "otherkaggle stopped" }] },
+  queue: { freeAccounts: ["memberkaggle", "otherkaggle"],
+           entries: [{ want: "otherkaggle", dispatch: { account: "otherkaggle" } }] },
+  pick: { candidates: [{ kaggle: "otherkaggle", why: ["otherkaggle free"] }],
+          recommended: { kaggle: "otherkaggle" } },
+  session: { member: "otherkaggle" }
+}));
+const mvMember = ctx.memberView(mvPayload(), "member@example.com");
+const mvText = JSON.stringify(mvMember);
+ok(!mvText.includes("otherkaggle") && !mvText.includes("owner@example.com") &&
+   mvMember.runs[0].memberLabel === "memberkaggle" && mvMember.runs[1].memberLabel === "Account A" &&
+   !("repo" in mvMember.runs[1]),
+   "memberView member: other account aliased everywhere, own name kept");
+ok(mvMember.quota.members.length === 1 && mvMember.quota.members[0].kaggle === "memberkaggle" &&
+   mvMember.specs.length === 1 && Object.keys(mvMember.specs[0]).sort().join() === "runId,targetSteps" &&
+   !("updatedBy" in mvMember.resume.settings),
+   "memberView member: own quota only, specs runId/targetSteps, updatedBy gone");
+const mvOwnerIn = mvPayload();
+const mvOwner = ctx.memberView(mvOwnerIn, "owner@example.com");
+ok(mvOwner === mvOwnerIn && mvOwner.quota.members.length === 2 &&
+   mvOwner.runs[1].memberLabel === "otherkaggle",
+   "memberView owner: payload untouched");
+console.log(n + " tests passed (81 member-leak +memberview1)");
