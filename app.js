@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.107";
+const BUILD = "2026-12-27.108";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1537,6 +1537,7 @@ function boardHtml() {
     <label class="sort-label" for="run-search">${esc(t("searchLabel"))}</label>
     <input class="search" type="search" id="run-search" placeholder="${esc(t("searchRuns"))}" value="${esc(state.search)}" aria-label="${esc(t("searchRuns"))}">
     <div class="chips" title="${esc(t("filterDefs"))}">${chipHtml}</div>
+    <div class="meta chip-counts"><span>${esc(t("totalRuns"))}: ${fmtNum(countBase.length, 0)}</span><span>${esc(t("shownRuns"))}: ${fmtNum(visibleList.length, 0)}</span><span>${esc(t("matchesLabel"))}: ${fmtNum(list.length, 0)}</span></div>
     <label class="sort-label" for="run-sort">${esc(t("sort"))}</label>
     <select id="run-sort" aria-label="${esc(t("sort"))}">
       <option value="newest" ${state.sort === "newest" ? "selected" : ""}>${esc(t("sortNewest"))}</option>
