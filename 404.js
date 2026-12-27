@@ -1,16 +1,29 @@
 (function () {
   var lang = "en";
+  var BUILD = "2026-12-27.75";
   try {
     lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en";
     var th = localStorage.getItem("teamdash-theme");
     if (th === "light") { document.documentElement.dataset.theme = "light"; document.documentElement.style.colorScheme = "light"; }
   } catch (e) {}
   var btn = document.getElementById("nf-lang");
+  var bf = document.getElementById("nf-build");
+  var published = "";
+  function buildText() {
+    var label = lang === "ar" ? "الإصدار" : "Build";
+    var text = label + " " + BUILD;
+    if (published && published !== BUILD) {
+      text += lang === "ar" ? " · المنشور " + published : " · published " + published;
+    }
+    return text;
+  }
   function apply(next) {
     lang = next;
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.title = lang === "ar" ? "404 · غير موجود · Teamdash" : "404 · Not found · Teamdash";
     document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.dataset[lang]; });
+    if (bf) bf.textContent = buildText();
     if (btn) {
       btn.textContent = lang === "en" ? "عربي" : "EN";
       btn.lang = lang === "en" ? "ar" : "en";
@@ -29,5 +42,7 @@
     }
   });
   apply(lang);
-  var bf=document.getElementById("nf-build"); if(bf){bf.textContent="Build 2026-12-27.74"; fetch("version.json").then(function(r){return r.json();}).then(function(v){if(v&&v.build)bf.textContent="Build "+v.build;}).catch(function(){});}
+  fetch("/version.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) {
+    if (v && v.build) { published = String(v.build); if (bf) bf.textContent = buildText(); }
+  }).catch(function () {});
 })();
