@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.135";
+const BUILD = "2026-12-27.136";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2233,11 +2233,13 @@ function snapshotInputs() {
 }
 function restoreInputs(snap) {
   if (!snap) return;
+  const skipValues = state.skipValueRestore === true;
+  state.skipValueRestore = false;
   document.querySelectorAll(".info-expander").forEach((el) => { if (snap.openInfo && el.dataset && snap.openInfo.includes(el.dataset.infoKey)) el.open = true; });
   if (snap.focusKey) {
     const el = document.getElementById(snap.focusKey) || document.querySelector('[name="' + snap.focusKey + '"]');
     const saved = snap.values[snap.focusKey];
-    if (el && saved && !["password", "file", "checkbox", "radio", "hidden", "submit", "button"].includes(el.type) && el.value !== saved.value) el.value = saved.value;
+    if (!skipValues && el && saved && !["password", "file", "checkbox", "radio", "hidden", "submit", "button"].includes(el.type) && el.value !== saved.value) el.value = saved.value;
     if (el && !el.disabled) {
       el.focus({ preventScroll: true });
       try { if (snap.selStart != null) el.setSelectionRange(snap.selStart, snap.selEnd); } catch (err) {}
@@ -2330,7 +2332,7 @@ function bind() {
       else if (action === "open-run") openRun(el.dataset.run, el.dataset.openForce ? { force: true, clearFilters: true } : null);
       else if (action === "resume-run") { state.startRunId = el.dataset.run; state.startFromResume = true; state.pick = null; state.chosenAccount = ""; state.override = false; state.startResult = ""; state.startError = ""; disarmStart(); if (location.hash === "#/start") { state.screen = "start"; render(); } else location.hash = "#/start"; }
       else if (action === "compare-runs") { const el2 = document.getElementById("compare-section"); if (el2) el2.scrollIntoView({ behavior: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
-      else if (action === "clear-filters") { state.search = ""; state.chip = "all"; state.accountFilter = ""; state.sort = "newest"; render(); }
+      else if (action === "clear-filters") { state.search = ""; state.chip = "all"; state.accountFilter = ""; state.sort = "newest"; state.skipValueRestore = true; render(); }
       else if (action === "goto-start") { if (el.dataset.run !== state.openRunId) { render(); return; } state.startRunId = el.dataset.run; state.startFromResume = true; state.pick = null; state.chosenAccount = ""; state.override = false; state.startResult = ""; state.startError = ""; disarmStart(); location.hash = "#/start"; }
       else if (action === "goto-queue") { if (el.dataset.run !== state.openRunId) { render(); return; } state.queueForm.runId = el.dataset.run; disarmQueue(); location.hash = "#/queue"; }
       else if (action === "stop-run") doStop(el.dataset.run);
