@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.75";
+const BUILD = "2026-12-27.76";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -768,7 +768,7 @@ async function loadBoard(manual) {
     if (res && res.ok) {
       state.board = res;
       state.boardReadAt = res.at && !Number.isNaN(new Date(res.at).getTime()) ? new Date(res.at) : new Date();
-      state.lastSuccessfulReadAt = state.boardReadAt;
+      state.lastSuccessfulReadAt = new Date(); // frontend receipt time; boardReadAt keeps payload snapshot time
       state.boardError = "";
       const firstSpec = dedupedSpecs().find((x) => isStartableRun((state.board.runs || []).find((r) => r.runId === x.runId) || x));
       if (!state.queueForm.runId && firstSpec) state.queueForm.runId = firstSpec.runId;
