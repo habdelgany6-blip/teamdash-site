@@ -56,4 +56,13 @@ ok(ep.includes("function usableRec") && ep.includes("backendfixes2"), "75 usable
 ok(ep.includes("idem:") && ep.includes("idempotencyKey"), "75 backend idempotency dedupe");
 ok(!ep.includes("put('member-tokens'"), "75 no tokens in cache service");
 ok(rules.includes("hasOnly") && rules.includes("allow list"), "75 firestore whitelist/list");
+
+ok(ep.includes("backendfixes3") && ep.includes("approvedBy") && ep.includes("already-running"), "77 backend guard + approvedBy");
+ok(ep.includes("doctor-fail") && ep.includes("Too many attempts"), "77 doctor throttle enforced");
 console.log(n + " tests passed");
+
+ok(ep.includes("DEFAULT_JOIN_ALLOWLIST") && ep.includes("habdelgany0@gmail.com"), "78 default join allowlist owner+second");
+ok(ep.includes("function writeQuotaPanel") && ep.includes("action === 'quotapanel'"), "78 quota panel writer owner/supervisor");
+ok(ep.includes("kaggleKernelKill: false"), "78 no false Kaggle kill claim");
+
+console.log(n + " tests passed (78)");

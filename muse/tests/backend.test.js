@@ -116,7 +116,7 @@ ctx.PropertiesService = { getScriptProperties: () => ({
 ok(ctx.joinAllowed("invited@example.com") === true && ctx.joinAllowed("stranger@example.com") === false &&
    ctx.joinAllowed("owner@example.com") === true, "JOIN_ALLOWLIST enforced when set");
 ctx.PropertiesService = realProps;
-ok(ctx.joinAllowed("anyone@example.com") === true, "allowlist unset keeps join open (owner decision)");
+ok(ctx.joinAllowed("habdelgany0@gmail.com") === true && ctx.joinAllowed("anyone@example.com") === false, "allowlist default owner+second only");
 // fail closed: rateLimit + withLock
 const realCache = ctx.CacheService, realLock = ctx.LockService;
 ctx.CacheService = { getScriptCache: () => { throw new Error("cache down"); } };
@@ -139,3 +139,14 @@ ok(queueReads === 1, "queue file read once per execution");
 ok(ctx.safeErrText(new Error("boom m@example.com hf_abcdefghijklmnop")).includes("[account hidden]") &&
    !ctx.safeErrText(new Error("boom hf_abcdefghijklmnop")).includes("hf_abc"), "safeErrText scrubs");
 console.log(n + " tests passed");
+
+// quota panel writer: explicit readings only, known usernames, validated
+ctx.memberTokens = () => [{ email: "m@example.com", username: "muser" }];
+ctx.hfJson = () => ({ members: {} });
+const quotaWrite = ctx.writeQuotaPanel({ members: { muser: { usedH: 2, leftH: 28, totalH: 30 } } }, "owner@example.com", false);
+ok(quotaWrite.ok && quotaWrite.updated === 1 && commits[commits.length - 1].p === "notify/kaggle-quota.json", "quota panel writer records explicit reading");
+ok(ctx.writeQuotaPanel({ members: { stranger: { usedH: 1 } } }, "owner@example.com", false).ok === false, "quota writer rejects unknown username");
+ok(ctx.writeQuotaPanel({ members: { muser: { usedH: -1 } } }, "owner@example.com", false).ok === false, "quota writer rejects invalid hours");
+ok(ctx.capabilitiesView().cooperativeStop === true && ctx.capabilitiesView().kaggleKernelKill === false, "stop capability honest: cooperative, no kernel kill");
+
+console.log(n + " tests passed (78)");
