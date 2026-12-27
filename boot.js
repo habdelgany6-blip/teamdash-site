@@ -16,7 +16,7 @@
   if (box && theme === "light") { box.style.background = "#f4f8f5"; box.style.color = "#10241a"; }
   var text = document.querySelector("[data-boot-text]");
   if (text) {
-    text.textContent = lang === "ar" ? "جاري التحميل…" : "Loading…";
+    text.textContent = lang === "ar" ? "جارٍ التحميل…" : "Loading…";
     if (theme === "light") text.style.color = "#4d6a58";
   }
   setTimeout(function () {
