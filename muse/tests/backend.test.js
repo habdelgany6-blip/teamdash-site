@@ -92,7 +92,7 @@ const longPick = ctx.pickAccounts({ runId: "flow-001", targetSteps: 10000 }, [],
 ok(longPick.candidates[0].eligible === false &&
    longPick.candidates[0].blockers.join(" ").includes("unknown"), "picker blocks unknown quota for long run");
 const shortPick = ctx.pickAccounts({ runId: "flow-001", targetSteps: 100 }, [], { nowMs: Date.now() });
-ok(shortPick.candidates[0].eligible === true, "picker allows unknown quota for short run");
+ok(shortPick.candidates[0].eligible === false && shortPick.candidates[0].blockers.join(" ").includes("unknown"), "item8 picker blocks unknown quota even for short run");
 // poll: no last.json fetch
 const polledPaths = [];
 ctx.hfJson = path => { polledPaths.push(path); return path === "notify/runs.json"
@@ -305,10 +305,10 @@ ok(propKeys.length === 2 && propKeys.every(k => k.startsWith("MT1:")) &&
    ctx.tokenPropKey("a@example.com") !== ctx.tokenPropKey("b@example.com"),
    "tokens stored per-member MT1 properties, no MEMBER_TOKENS blob");
 // --- memberView patch (+memberview1): aliases, own quota only, specs cut ---
-ok(/\+memberview\d+ \+memberinvite1$/.test(ctx.BUILD), "BUILD ends +memberinvite1");
+ok(/\+memberview\d+ \+memberinvite1 \+fix51$/.test(ctx.BUILD), "BUILD ends +fix51");
 ok(src.includes("return out(memberView(pollRun(body.runId, who.email), who.email));"),
    "patch 3.1 poll action wraps memberView");
-ok(src.includes("runReadDenied(oneForMember, oneState, null, null, who.email)") && src.includes("return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState) }, who.email));"),
+ok(src.includes("runReadDenied(oneForMember, oneState, null, null, who.email)") && src.includes("return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState, who.email) }, who.email));"),
    "patch 3.3 run action wraps memberView");
 ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
 const mvPayload = () => JSON.parse(JSON.stringify({
@@ -379,7 +379,7 @@ ok(invitedAgain.ok && invitedAgain.alreadyAllowed === true &&
    inviteProps.JOIN_ALLOWLIST.split(",").filter(x => x === "new@example.com").length === 1,
    "memberinvite idempotent");
 // --- memberview3: run/poll refused for another account, owner exempt ---
-ok(/\+memberview3 \+memberinvite1$/.test(ctx.BUILD), "BUILD carries +memberview3");
+ok(/\+memberview3 \+memberinvite1 \+fix51$/.test(ctx.BUILD), "BUILD carries +memberview3 +fix51");
 ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
 ok(ctx.runReadDenied({ runId: "theirs-1" }, { member: "other@example.com" }, null, null, "member@example.com") === true &&
    ctx.runReadDenied({ runId: "mine-1" }, { member: "member@example.com" }, null, null, "member@example.com") === false &&
@@ -421,4 +421,22 @@ ok(!JSON.stringify(mvOwnSessions).includes("otherkaggle") &&
    mvOwnSessions.run.sessions[1].memberLabel === "memberkaggle" &&
    mvOwnSessions.run.sessions[2].memberLabel === "Account A",
    "memberView own run: other-account session labels aliased, own kept");
-console.log(n + " tests passed (82 owner-test +memberinvite1 +memberview3)");
+// --- fix51 backend ---
+ok(!src.includes("writeQuotaPanel(body, null, true)"), "item5 supervisor quotapanel path removed");
+ok(src.includes("if (!isOwnerEmail(email)) return ownerOnlyAction();") && src.includes("submittedBy: 'owner'"), "item5/7 quotapanel owner-only, submitter is owner label not email");
+ok(src.includes("waitingApproval: true") && src.includes("probe: { state: 'waiting-approval' }"), "item1 unapproved save returns waiting-approval");
+ok(src.indexOf("if (!saved.approved)") < src.indexOf("var probe = probePush(saved);"), "item1 probe push only after approval gate in saveKaggle");
+ok(src.includes("if (approvedRec.username && approvedRec.token"), "item1 memberApprove probes once after approval");
+ok(src.includes("waiting-approval") && src.includes("probeState"), "item1 probeState restart refused before approval");
+ok(ctx.publicRun({ runId: "x-1", member: "other@example.com", sessions: [{ member: "other@example.com" }] }, "member@example.com").memberLabel === "Account A", "item4 publicRun aliases at construction for member");
+ok(ctx.publicRun({ runId: "x-1", member: "other@example.com" }, "owner@example.com").memberLabel === "otherkaggle", "item4 publicRun owner sees real name");
+const untracked = ctx.untrackedKernels([{ runId: "flow-001" }], { members: [{ kaggle: "memberkaggle", kaggleList: { kernels: [
+  { ref: "memberkaggle/teamdash-flow-001", lastRun: new Date().toISOString(), status: "running" },
+  { ref: "memberkaggle/teamdash-snips-005", title: "snips", lastRun: new Date().toISOString(), status: "running" },
+  { ref: "memberkaggle/old-manual", lastRun: new Date(Date.now() - 48 * 36e5).toISOString(), status: "complete" },
+  { ref: "memberkaggle/teamdash-join-probe", lastRun: new Date().toISOString(), status: "running" }
+] } }] }, Date.now());
+ok(untracked.length === 1 && untracked[0].ref.includes("snips-005"), "item6 untracked recent unknown kernel only");
+ok(src.includes("cache.put('board-view', payloadText, 180)") && src.includes("qBoard.queue"), "item50 board cache 180s, queue from board payload");
+ok(src.includes("sessionBilledKey") && src.includes("!finiteNum(rec0.billedToMs)"), "item9 unseen session billed by reported length once");
+console.log(n + " tests passed (83 fix51 backend)");
