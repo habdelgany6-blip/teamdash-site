@@ -41,7 +41,7 @@ ok((ep.match(/health\/board\.json/g) || []).length >= 2 &&
    "board read does not write snapshot");
 ok(!ep.includes("last.json"), "poll dead last.json fetch removed");
 ok(ep.includes("pct: frac === null ? null"), "unknown quota pct null");
-ok(ep.includes("Math.max(0, Math.round((GPU_H_WEEK - usedH)"), "hoursLeft clamped");
+ok(ep.includes("Math.max(0, Math.round((limitForRow - usedH)"), "hoursLeft clamped");
 ok(ep.includes("panelStale"), "quota panel stale flag");
 ok(ep.includes("r.held !== true"), "picker dedupe excludes held");
 ok(ep.includes("fetchesNote") && ep.includes("loader fetch"), "fetch counter loader note");
@@ -52,4 +52,8 @@ ok(ep.includes("quota-unknown") && ep.includes("not eligible until the Quotas pa
    "quota unknown blocks long runs (picker + server)");
 ok(!ep.includes("tokenLen") && !ep.includes("tokenKind:"), "onboard log: no token-derived fields");
 ok(ep.includes("dispatchedAt: atIso"), "dispatchedAt recorded and preserved");
+ok(ep.includes("function usableRec") && ep.includes("backendfixes2"), "75 usable records + backend build");
+ok(ep.includes("idem:") && ep.includes("idempotencyKey"), "75 backend idempotency dedupe");
+ok(!ep.includes("put('member-tokens'"), "75 no tokens in cache service");
+ok(rules.includes("hasOnly") && rules.includes("allow list"), "75 firestore whitelist/list");
 console.log(n + " tests passed");
