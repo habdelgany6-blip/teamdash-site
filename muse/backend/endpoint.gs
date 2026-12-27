@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes6';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -734,7 +734,7 @@ function handle(e) {
       // Only the owner and members whose Kaggle token the endpoint verified
       // get the board. A stranger who signed in with Google is told to join.
       if (!chatAllowed(who.email)) return out(joinFirst());
-      var pageBoard = boardView();
+      var pageBoard = filterBoardForMember(boardView(), who.email);
       pageBoard.notify = { ok: true, skipped: 'board read is read-only' };
       return out(pageBoard);
     }
@@ -784,17 +784,20 @@ function handle(e) {
      * every write is the owner's. */
     if (body.action === 'gate') {
       var rrGate = readRate(who.email); if (!rrGate.ok) return out({ ok: false, error: rrGate.error });
-      if (!chatAllowed(who.email)) return out(joinFirst());
+      // Owner-only: pick/queue/gate name every account and its quota.
+      if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
       return out(gateView(body.runId));
     }
     if (body.action === 'pick') {
       var rrPick = readRate(who.email); if (!rrPick.ok) return out({ ok: false, error: rrPick.error });
-      if (!chatAllowed(who.email)) return out(joinFirst());
+      // Owner-only: pick/queue/gate name every account and its quota.
+      if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
       return out(pickView(body.runId));
     }
     if (body.action === 'queue') {
       var rrQueue = readRate(who.email); if (!rrQueue.ok) return out({ ok: false, error: rrQueue.error });
-      if (!chatAllowed(who.email)) return out(joinFirst());
+      // Owner-only: pick/queue/gate name every account and its quota.
+      if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
       var qCache = CacheService.getScriptCache();
       var qHit = qCache.get('queue-deep');
       if (qHit) { try { return out(JSON.parse(qHit)); } catch (eQc) { logSwallowed('queue cache parse', eQc); } }
@@ -2469,6 +2472,79 @@ function boardPayload(raw, ctx) {
   catch (eR) { payload.resume = null; payload.incomplete.resume = true; }
   // Belt and braces: no address leaves in a board payload, wherever it hid.
   return scrubDeep(payload, (ctx && ctx.names) || accountNames());
+}
+
+/** Per-member board filter. The cached/snapshot payload is the owner's full
+ *  view; a regular member must receive only their own account data. The four
+ *  fields that leaked other members were quota (every member's Kaggle name,
+ *  hours, raw panel reading and kernel list), specs (job path / target steps
+ *  / epochs the board never shows), resume (settings updatedBy email + log
+ *  rows naming other accounts) and supervisor (whitelisted to tick times).
+ *  Owner and supervisor-key reads keep the full payload. */
+function filterBoardForMember(payload, email) {
+  if (!payload || typeof payload !== 'object') return payload;
+  var out = JSON.parse(JSON.stringify(payload));
+  if (out.resume && out.resume.settings) delete out.resume.settings.updatedBy;
+  if (isOwnerEmail(email)) return out;
+  var rec = propTokenRec(email) || {};
+  var own = String(rec.username || '').toLowerCase();
+  var ownEmail = String(email || '').toLowerCase();
+  var isOwn = function (v) {
+    var x = String(v || '').toLowerCase();
+    return !!x && (x === own || x === ownEmail);
+  };
+  if (out.quota && out.quota.members instanceof Array) {
+    out.quota.members = out.quota.members.filter(function (m) { return isOwn(m && m.kaggle); });
+    var mine = out.quota.members[0] || null;
+    out.quota.panelReadAt = (mine && mine.panel && mine.panel.readAt) || null;
+    out.quota.panelReadAtLocal = (mine && mine.panel && mine.panel.readAtLocal) || null;
+    out.quota.panelStale = !!(mine && mine.panelStale);
+    out.quota.kaggleListAsOf = (mine && mine.kaggleList && mine.kaggleList.at) || null;
+    out.quota.kaggleListAsOfLocal = atLocal(out.quota.kaggleListAsOf);
+    out.quota.since = null;
+  }
+  var ownRuns = {};
+  (out.runs || []).forEach(function (r) {
+    if (r && isOwn(r.memberLabel || r.member)) ownRuns[r.runId] = true;
+  });
+  out.specs = (out.specs || []).filter(function (sp) { return sp && ownRuns[sp.runId]; })
+    .map(function (sp) {
+      return { runId: sp.runId, title: sp.title || null, held: sp.held === true,
+               gpu: sp.gpu !== false, probe: sp.probe === true,
+               planNone: sp.planNone === true };
+    });
+  if (out.resume) {
+    var st = out.resume.settings || {};
+    out.resume = {
+      settings: { mode: st.mode || 'suggest', maxPerDay: st.maxPerDay,
+                  minQuotaH: st.minQuotaH, startAnytime: st.startAnytime === true,
+                  updatedAt: st.updatedAt || null },
+      log: (out.resume.log || []).filter(function (row) { return isOwn(row && row.lastMember); }),
+      candidates: (out.resume.candidates || []).filter(function (c) {
+        return c && (!c.account || isOwn(c.account)) && ownRuns[c.runId];
+      })
+    };
+  }
+  if (out.supervisor) {
+    var sup = out.supervisor;
+    out.supervisor = { lastTickAt: sup.lastTickAt || null,
+      lastTickLocal: sup.lastTickLocal || null,
+      lastTickAgeMin: (sup.lastTickAgeMin === undefined ? null : sup.lastTickAgeMin),
+      lastTickTriggered: sup.lastTickTriggered === true,
+      scheduled: (sup.scheduled === undefined ? null : sup.scheduled),
+      everyMinutes: sup.everyMinutes || TICK_MINUTES };
+  }
+  if (out.queue) {
+    out.queue.freeAccounts = (out.queue.freeAccounts || []).filter(isOwn);
+    (out.queue.entries || []).forEach(function (e) {
+      if (!isOwn(e.want)) e.want = null;
+      if (e.dispatch && !isOwn(e.dispatch.account)) e.dispatch.account = null;
+    });
+    (out.queue.recentLog || []).forEach(function (e) {
+      if (!isOwn(e.account)) e.account = null;
+    });
+  }
+  return out;
 }
 
 /** Everything the board needs: memory, then the supervisor's snapshot, then a
@@ -4981,8 +5057,8 @@ function autoSettings() {
   var s = hfJson('settings/autoresume.json') || {};
   var mode = String(s.mode || 'suggest');
   if (['off', 'suggest', 'auto'].indexOf(mode) < 0) mode = 'suggest';
-  // updatedBy is stored for the owner's audit but never returned: it is an
-  // email address and this object rides along in the board payload.
+  // updatedBy is neither stored nor returned: it is an email address and
+  // this object rides along in the board payload.
   return { mode: mode,
            maxPerDay: Math.min(10, Math.max(0, Math.floor(finiteNum(s.maxPerDay) || RESUME_MAX_PER_DAY))),
            minQuotaH: finiteNum(s.minQuotaH) === null ? 1.5
@@ -4997,7 +5073,7 @@ function autoSettingsPut(s, email) {
                maxPerDay: (s.maxPerDay === undefined ? cur.maxPerDay : Number(s.maxPerDay)),
                minQuotaH: (s.minQuotaH === undefined ? cur.minQuotaH : Number(s.minQuotaH)),
                startAnytime: (s.startAnytime === undefined ? cur.startAnytime : s.startAnytime === true),
-               updatedAt: riNow(), updatedBy: email || null };
+               updatedAt: riNow() };
   if (['off', 'suggest', 'auto'].indexOf(next.mode) < 0) {
     return { ok: false, error: 'mode must be off, suggest or auto' };
   }
