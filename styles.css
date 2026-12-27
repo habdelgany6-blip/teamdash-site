@@ -654,3 +654,8 @@ html[lang="ar"] .chip.paused,html[lang="ar"] .chip.status-badge,html[lang] .chip
 
 /* .113: a disabled control stays legible - 0.45 put the label at 4.0:1 */
 button:disabled,.button-link[aria-disabled="true"]{opacity:.7}
+
+/* .116: a very long run title is clamped to two lines; the full text is in the tooltip and the run page */
+.run-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.runrow .run-title,.needs-row .run-title{max-width:100%}
+.account-name{overflow-wrap:anywhere}
