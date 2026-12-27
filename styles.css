@@ -643,3 +643,6 @@ html[lang] body .quota-ring.unknown .quota-ring-center span{font-size:9.5px;whit
 .chip.status-badge,.chip{max-width:100%;white-space:normal;overflow-wrap:break-word;text-align:start}
 .meta{min-width:0}
 .meta>span{min-width:0;max-width:100%}
+
+/* .99: the Arabic nowrap rule was keeping a whole sentence on one line inside a chip */
+html[lang="ar"] .chip.paused,html[lang="ar"] .chip.status-badge,html[lang] .chip.status-badge{white-space:normal;max-width:100%;overflow-wrap:break-word;word-break:normal}
