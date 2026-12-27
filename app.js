@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.128";
+const BUILD = "2026-12-27.129";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -787,6 +787,12 @@ async function refreshJoin(retried) {
   } catch (err) {
     if (!retried && ((state.join && state.join.next === "member") || state.board)) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
+      return refreshJoin(true);
+    }
+    if (!retried && !state.join && !state.board) {
+      state.joinError = t("endpointStarting");
+      render();
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       return refreshJoin(true);
     }
     state.joinError = t("endpointUnreachable");
@@ -2009,8 +2015,9 @@ function doctorBestLine(r, project) {
   const num = isNum(r.bestNum) ? r.bestNum : bestValue(r);
   if (num == null) return null;
   const unit = r.bestUnit || (project && project.bestMetric) || t("bestTop1");
-  const epoch = isNum(r.bestEpoch) ? r.bestEpoch : null;
-  const step = isNum(r.bestStep) ? r.bestStep : null;
+  const bs = r.bestStep;
+  const epoch = isNum(r.bestEpoch) ? r.bestEpoch : bs && isNum(bs.epoch) ? bs.epoch : null;
+  const step = bs && isNum(bs.step) ? bs.step : isNum(bs) ? bs : null;
   const isPct = /percent|%/i.test(String(unit));
   const value = isPct ? pctText(pctNormalize(num, num > 0 && num <= 1), 1) : fmtNum(num, 1) + " " + String(unit);
   const where = [];
