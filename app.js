@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.137";
+const BUILD = "2026-12-27.138";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -65,7 +65,7 @@ const STR = {
     fieldsDiffer: "of the compared fields differ", generatedAt: "Log generated",
     doctorInvalid: "Invalid link", checkingLink: "Checking",
     doctorKey: "Doctor-view key", openDoctor: "Open", label: "Label",
-    doctorKeyRequired: "Key required", doctorStreamCaveat: "The record does not state which stream each number belongs to.", newerThanLog: "newer on the board than the log", landingLine: "A private dashboard for tracking Kaggle training runs. Sign-in is limited to the accounts the owner has added.", ofWord: "of", splitLabel: "Split", streamLabel: "Stream", epochLabel: "Epoch", streamNotRecorded: "stream not recorded", doctorNoValidation: "no validation result recorded", doctorNoTest: "No test evaluation is recorded yet - the numbers above are validation results.", doctorResearch: "Research run", doctorProbes: "Infrastructure tests, not research results", doctorNoChart: "No validation-accuracy-by-epoch record exists, so no chart is shown.", doctorNoRunRecord: "no run record - nothing was written for this run", doctorLoadedNow: "Page loaded just now", doctorNewestData: "Newest run data", doctorContact: "Questions: Hesham Abdelgany - habdelgany6@gmail.com", doctorOffer: "The repository, the notebook and the report are available on request.", doctorProject: "Two-stream action recognition on UCF101", doctorStudent: "Hesham Abdelgany", doctorDataset: "UCF101, 100 classes (Archery excluded)", doctorSplitNote: "Split: his own split, not the official UCF101 split 1", doctorReadOnly: "Read-only record of the training runs",
+    doctorKeyRequired: "Key required", interimChip: "interim", noTestChip: "no test eval", doctorStreamCaveat: "The record does not state which stream each number belongs to.", newerThanLog: "newer on the board than the log", landingLine: "A private dashboard for tracking Kaggle training runs. Sign-in is limited to the accounts the owner has added.", ofWord: "of", splitLabel: "Split", streamLabel: "Stream", epochLabel: "Epoch", streamNotRecorded: "stream not recorded", doctorNoValidation: "no validation result recorded", doctorNoTest: "No test evaluation is recorded yet - the numbers above are validation results.", doctorResearch: "Research run", doctorProbes: "Infrastructure tests, not research results", doctorNoChart: "No validation-accuracy-by-epoch record exists, so no chart is shown.", doctorNoRunRecord: "no run record - nothing was written for this run", doctorLoadedNow: "Page loaded just now", doctorNewestData: "Newest run data", doctorContact: "Questions: Hesham Abdelgany - habdelgany6@gmail.com", doctorOffer: "The repository, the notebook and the report are available on request.", doctorProject: "Two-stream action recognition on UCF101", doctorStudent: "Hesham Abdelgany", doctorDataset: "UCF101, 100 classes (Archery excluded)", doctorSplitNote: "Split: his own split, not the official UCF101 split 1", doctorReadOnly: "Read-only record of the training runs",
     inAppBrowser: "Open in Chrome / Safari",
     popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
     signInFailed: "Sign-in didn't finish — try again", signInRetry: "Sign-in didn't finish — try again", authUnavailable: "Sign-in unavailable",
@@ -137,7 +137,7 @@ const STR = {
     fieldsDiffer: "من الحقول المقارنة مختلفة", generatedAt: "وقت إنشاء السجل",
     doctorInvalid: "رابط غير صالح", checkingLink: "جارٍ الفحص",
     doctorKey: "مفتاح متابعة المشرف", openDoctor: "فتح", label: "الاسم",
-    doctorKeyRequired: "المفتاح مطلوب", doctorStreamCaveat: "السجل لا يذكر أي مسار ينتمي إليه كل رقم.", newerThanLog: "أحدث على اللوحة من السجل", landingLine: "لوحة خاصة لمتابعة تشغيلات التدريب على Kaggle. تسجيل الدخول مقصور على الحسابات التي أضافها المالك.", ofWord: "من", splitLabel: "التقسيم", streamLabel: "المسار", epochLabel: "الحقبة", streamNotRecorded: "المسار غير مسجل", doctorNoValidation: "لا نتيجة تحقق مسجلة", doctorNoTest: "لا يوجد تقييم على مجموعة الاختبار حتى الآن — الأرقام أعلاه نتائج تحقق.", doctorResearch: "تشغيلة البحث", doctorProbes: "اختبارات بنية تحتية، وليست نتائج بحث", doctorNoChart: "لا يوجد سجل لدقة التحقق حسب الحقبة، لذلك لا يُعرض رسم.", doctorNoRunRecord: "لا سجل تشغيلة — لم يُكتب شيء لهذه التشغيلة", doctorLoadedNow: "حُمّلت الصفحة الآن", doctorNewestData: "أحدث بيانات تشغيلة", doctorContact: "للأسئلة: هشام عبد الغني — habdelgany6@gmail.com", doctorOffer: "المستودع ودفتر العمل والتقرير متاحة عند الطلب.", doctorProject: "التعرف على الأفعال بمسارين على UCF101", doctorStudent: "هشام عبد الغني", doctorDataset: "UCF101، 100 فئة (باستثناء Archery)", doctorSplitNote: "التقسيم: تقسيمه الخاص، وليس التقسيم الرسمي الأول في UCF101", doctorReadOnly: "سجل للقراءة فقط لتشغيلات التدريب",
+    doctorKeyRequired: "المفتاح مطلوب", interimChip: "مؤقتة", noTestChip: "لا تقييم اختبار", doctorStreamCaveat: "السجل لا يذكر أي مسار ينتمي إليه كل رقم.", newerThanLog: "أحدث على اللوحة من السجل", landingLine: "لوحة خاصة لمتابعة تشغيلات التدريب على Kaggle. تسجيل الدخول مقصور على الحسابات التي أضافها المالك.", ofWord: "من", splitLabel: "التقسيم", streamLabel: "المسار", epochLabel: "الحقبة", streamNotRecorded: "المسار غير مسجل", doctorNoValidation: "لا نتيجة تحقق مسجلة", doctorNoTest: "لا يوجد تقييم على مجموعة الاختبار حتى الآن — الأرقام أعلاه نتائج تحقق.", doctorResearch: "تشغيلة البحث", doctorProbes: "اختبارات بنية تحتية، وليست نتائج بحث", doctorNoChart: "لا يوجد سجل لدقة التحقق حسب الحقبة، لذلك لا يُعرض رسم.", doctorNoRunRecord: "لا سجل تشغيلة — لم يُكتب شيء لهذه التشغيلة", doctorLoadedNow: "حُمّلت الصفحة الآن", doctorNewestData: "أحدث بيانات تشغيلة", doctorContact: "للأسئلة: هشام عبد الغني — habdelgany6@gmail.com", doctorOffer: "المستودع ودفتر العمل والتقرير متاحة عند الطلب.", doctorProject: "التعرف على الأفعال بمسارين على UCF101", doctorStudent: "هشام عبد الغني", doctorDataset: "UCF101، 100 فئة (باستثناء Archery)", doctorSplitNote: "التقسيم: تقسيمه الخاص، وليس التقسيم الرسمي الأول في UCF101", doctorReadOnly: "سجل للقراءة فقط لتشغيلات التدريب",
     inAppBrowser: "افتح في Chrome أو Safari",
     popupBlocked: "حُظرت النافذة المنبثقة", popupClosed: "أُغلقت نافذة Google", useRedirect: "المتابعة في علامة التبويب نفسها", signingInHint: "أكمل في نافذة Google", signInCancelled: "أُلغي تسجيل الدخول", unauthorizedDomain: "النطاق غير مصرح به",
     signInFailed: "لم يكتمل تسجيل الدخول، حاول مجددًا", signInRetry: "لم يكتمل تسجيل الدخول، حاول مجددًا", authUnavailable: "تسجيل الدخول غير متاح",
@@ -2033,9 +2033,7 @@ function doctorBestLine(r, project) {
   const where = [];
   if (epoch != null) where.push(t("epochLabel") + " " + fmtNum(epoch, 0));
   if (step != null) where.push(t("step") + " " + fmtNum(step, 0));
-  const parts = [value + (where.length ? " \u00b7 " + where.join(", ") : "")];
-  if (!doctorIsFinished(r)) parts.push(t("interimNote"));
-  return parts.join(" \u00b7 ");
+  return value + (where.length ? " \u00b7 " + where.join(", ") : "");
 }
 function doctorCardHtml(r, withChart) {
   const sess = doctorSessionCount(r);
@@ -2052,7 +2050,7 @@ function doctorCardHtml(r, withChart) {
     <div class="meta"><span><bdi dir="ltr">${esc(r.runId || "")}</bdi></span>${r.account ? `<span>${wbrText(accountLabel(r.account))}</span>` : ""}</div>
     <div class="meta">${meta.join("")}</div>
     ${noRecord ? `<div class="meta"><span>${esc(t("doctorNoRunRecord"))}</span></div>` : ""}
-    ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
+    ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span><span class="chip ${doctorIsFinished(r) ? "done" : "paused"}">${esc(doctorIsFinished(r) ? t("statusFinished") : t("interimChip"))}</span><span class="chip">${esc(t("noTestChip"))}</span><span class="chip">${esc(t("streamNotRecorded"))}</span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
   </div>`;
 }
 function doctorProjectLines(data) {
@@ -2065,7 +2063,6 @@ function doctorProjectLines(data) {
   const bits = [t("doctorStudent")];
   if (dataset && !splitRepeatsDataset) bits.push(dataset);
   if (p.bestMetric) bits.push(t("metricLabel") + ": " + String(p.bestMetric));
-  bits.push(t("doctorReadOnly"));
   out.push(bits.join(" \u00b7 "));
   out.push(splitText);
   if (p.source) out.push(t("source") + ": " + String(p.source));
@@ -2101,11 +2098,8 @@ function doctorHtml() {
   ${bannerHtml("bad", state.doctorError)}
   <div class="row"><h2 class="grow">${esc(t("doctorResearch"))}</h2><button type="button" class="small" data-action="doctor-refresh" ${state.doctorBusy ? "disabled aria-busy=\"true\"" : ""}>${esc(state.doctorBusy ? t("refreshing") : t("refresh"))}</button></div>
   ${research.length ? research.map((r) => doctorCardHtml(r, true)).join("") : `<div class="card muted">${esc(t("noRuns"))}</div>`}
-  <div class="meta"><span>${esc(t("doctorNoTest"))}</span><span>${esc(t("doctorNoChart"))}</span></div>
   ${probes.length ? `<details class="doctor-probes" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:15px;padding:6px 0">${esc(t("doctorProbes"))} (${fmtNum(probes.length, 0)})</summary><div style="margin-top:10px">${probes.map((r) => doctorCardHtml(r, false)).join("")}</div></details>` : ""}
-  <div class="meta" style="margin-top:14px"><span>${esc(t("doctorContact"))}</span><span>${esc(t("doctorOffer"))}</span></div>
-  <div class="meta doctor-foot" style="margin-top:10px"><span>${esc(t("expires"))}: ${exp ? esc(fmtTime(exp)) : esc(t("notRecorded"))}</span><span>${esc(t("doctorLoadedNow"))}</span><span>${esc(t("build"))} <bdi dir="ltr">${esc(BUILD)}</bdi></span></div>
-  <div class="meta"><span>${esc(t("doctorStreamCaveat"))}</span></div>`;
+  <div class="meta doctor-foot" style="margin-top:14px"><span>${esc(t("doctorContact"))}</span><span>${esc(t("expires"))}: ${exp ? esc(fmtTime(exp)) : esc(t("notRecorded"))}</span><span>${esc(t("build"))} <bdi dir="ltr">${esc(BUILD)}</bdi></span></div>`;
 }
 async function loadDoctor(key) {
   if (!key) {
