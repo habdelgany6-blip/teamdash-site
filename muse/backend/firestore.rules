@@ -1,12 +1,48 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
-    function owner() { return signedIn() && request.auth.token.email.lower() == 'habdelgany6@gmail.com'; }
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function owner() {
+      return signedIn() && request.auth.token.email.lower() == 'habdelgany6@gmail.com';
+    }
+    // A member is an approved account with a key on file. Membership is
+    // granted by the owner (and mirrored in the endpoint's script
+    // properties, which are the authority); nobody activates themselves.
     function member() {
       return signedIn()
         && exists(/databases/$(database)/documents/members/$(request.auth.uid))
-        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.tokenOnFile == true;
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.tokenOnFile == true
+        && (!('approved' in get(/databases/$(database)/documents/members/$(request.auth.uid)).data)
+            || get(/databases/$(database)/documents/members/$(request.auth.uid)).data.approved == true);
+    }
+    function ownDoc(memberId) {
+      return signedIn() && memberId == request.auth.uid;
+    }
+    // The only fields a member document may carry when a non-owner writes it.
+    function memberFieldsOk() {
+      return request.resource.data.keys().hasOnly([
+               'uid', 'email', 'displayName', 'photoURL', 'kaggle', 'username',
+               'tokenOnFile', 'approved', 'pending', 'status',
+               'createdAt', 'updatedAt'])
+        && request.resource.data.uid is string
+        && request.resource.data.email is string
+        && request.resource.data.tokenOnFile is bool
+        && (!('displayName' in request.resource.data)
+            || request.resource.data.displayName is string)
+        && (!('photoURL' in request.resource.data)
+            || request.resource.data.photoURL is string)
+        && (!('kaggle' in request.resource.data)
+            || request.resource.data.kaggle is string)
+        && (!('username' in request.resource.data)
+            || request.resource.data.username is string)
+        && (!('approved' in request.resource.data)
+            || request.resource.data.approved is bool)
+        && (!('pending' in request.resource.data)
+            || request.resource.data.pending is bool)
+        && (!('status' in request.resource.data)
+            || request.resource.data.status is string);
     }
     function ownPending() {
       return signedIn()
@@ -14,14 +50,28 @@ service cloud.firestore {
         && request.resource.data.email.lower() == request.auth.token.email.lower();
     }
     match /members/{memberId} {
-      allow get: if owner() || member() || (signedIn() && memberId == request.auth.uid);
-      allow list: if owner() || member();
-      allow create: if owner() || (memberId == request.auth.uid && ownPending()
-        && request.resource.data.tokenOnFile == false);
-      allow update: if owner() || (memberId == request.auth.uid && ownPending()
+      // Own document or the owner. Members do not read each other's rows
+      // (they carry email addresses), and listing members is owner-only.
+      allow get: if owner() || ownDoc(memberId);
+      allow list: if owner();
+      // A newcomer may create only their own pending row: bound to their
+      // auth uid/email, no key on file, not approved, whitelisted fields.
+      allow create: if owner() || (ownDoc(memberId) && ownPending() && memberFieldsOk()
+        && request.resource.data.tokenOnFile == false
+        && (!('approved' in request.resource.data)
+            || request.resource.data.approved == false)
+        && (!('status' in request.resource.data)
+            || request.resource.data.status in
+               ['pending', 'waiting-approval', 'waiting-probe', 'add-key']));
+      // A member may edit only display fields on their own row. uid, email,
+      // tokenOnFile, approved, pending and status are the owner's to change:
+      // the affected-keys whitelist makes self-approval impossible.
+      allow update: if owner() || (ownDoc(memberId)
         && resource.data.uid == request.auth.uid
         && resource.data.email.lower() == request.auth.token.email.lower()
-        && request.resource.data.tokenOnFile == resource.data.tokenOnFile);
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['displayName', 'photoURL', 'kaggle', 'username', 'updatedAt'])
+        && memberFieldsOk());
       allow delete: if owner();
     }
     match /jobs/{jobId} {
@@ -29,7 +79,11 @@ service cloud.firestore {
       allow create, update, delete: if owner();
     }
     match /ops/{docId} { allow read, write: if owner(); }
-    match /meta/{docId} { allow read: if signedIn(); allow write: if false; }
+    // Board metadata is for members, not for any signed-in stranger.
+    match /meta/{docId} {
+      allow read: if owner() || member();
+      allow write: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
