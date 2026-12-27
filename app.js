@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.140";
+const BUILD = "2026-12-27.141";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2049,7 +2049,7 @@ function doctorHistoryChart(r) {
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:110px;display:block" role="img" aria-label="${esc(t("bestTop1"))} ${esc(pctText(max, 1))} - ${esc(pctText(min, 1))}">
       <polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" vector-effect="non-scaling-stroke"></polyline>
     </svg>
-    <div class="meta"><span>${esc(t("epochLabel"))} ${esc(fmtNum(hist[0].epoch, 0))}-${esc(fmtNum(last.epoch, 0))}</span><span>${esc(pctText(min, 1))}</span><span>${esc(pctText(max, 1))}</span><span>${esc(t("bestTop1"))} ${esc(pctText(last.top1 * 100, 1))}</span></div>
+    <div class="meta"><span>${esc(t("epochLabel"))} ${esc(fmtNum(hist[0].epoch, 0))}-${esc(fmtNum(last.epoch, 0))}</span><span>${esc(pctText(min, 1))} → ${esc(pctText(max, 1))}</span></div>
   </div>`;
 }
 function doctorCardHtml(r, withChart) {
@@ -2117,7 +2117,7 @@ function doctorHtml() {
   <div class="row"><h2 class="grow">${esc(t("doctorResearch"))}</h2><button type="button" class="small" data-action="doctor-refresh" ${state.doctorBusy ? "disabled aria-busy=\"true\"" : ""}>${esc(state.doctorBusy ? t("refreshing") : t("refresh"))}</button></div>
   ${research.length ? research.map((r) => doctorCardHtml(r, true)).join("") : `<div class="card muted">${esc(t("noRuns"))}</div>`}
   ${probes.length ? `<details class="doctor-probes" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:15px;padding:6px 0">${esc(t("doctorProbes"))} (${fmtNum(probes.length, 0)})</summary><div style="margin-top:10px">${probes.map((r) => doctorCardHtml(r, false)).join("")}</div></details>` : ""}
-  <div class="meta doctor-foot" style="margin-top:14px"><span>${esc(t("doctorContact"))}</span><span>${esc(t("expires"))}: ${exp ? esc(fmtTime(exp)) : esc(t("notRecorded"))}</span><span>${esc(t("build"))} <bdi dir="ltr">${esc(BUILD)}</bdi></span></div>`;
+  <div class="meta doctor-foot" style="margin-top:14px"><span>${esc(t("doctorContact"))}</span>${exp ? `<span>${esc(t("expires"))}: ${esc(fmtTime(exp))}</span>` : ""}</div>`;
 }
 async function loadDoctor(key) {
   if (!key) {
