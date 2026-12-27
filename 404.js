@@ -1,6 +1,6 @@
 (function () {
   var lang = "en";
-  var BUILD = "2026-12-27.78";
+  var BUILD = "2026-12-27.79";
   try {
     lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en";
     var th = localStorage.getItem("teamdash-theme");

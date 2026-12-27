@@ -10,8 +10,8 @@
   document.documentElement.style.colorScheme = theme;
   var isDoctor = location.pathname.endsWith("doctor.html");
   document.title = lang === "ar"
-    ? (isDoctor ? "الطبيب · Teamdash" : "اللوحة · Teamdash")
-    : (isDoctor ? "Doctor · Teamdash" : "Board · Teamdash");
+    ? (isDoctor ? "صفحة الدكتور · Teamdash" : "اللوحة · Teamdash")
+    : (isDoctor ? "Doctor view · Teamdash" : "Board · Teamdash");
   var box = document.querySelector(".boot-loading");
   if (box && theme === "light") { box.style.background = "#f4f8f5"; box.style.color = "#10241a"; }
   var text = document.querySelector("[data-boot-text]");
