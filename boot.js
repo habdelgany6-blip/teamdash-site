@@ -2,7 +2,7 @@
   var lang = "en", theme = "dark";
   try {
     lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en";
-    theme = localStorage.getItem("teamdash-theme") === "light" ? "light" : "dark";
+    var pref = localStorage.getItem("teamdash-theme"); theme = pref === "light" || (pref === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark"; document.documentElement.dataset.themePref = ["light","dark","auto"].includes(pref) ? pref : "dark";
   } catch (e) {}
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";

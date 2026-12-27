@@ -1,10 +1,10 @@
 (function () {
   var lang = "en";
-  var BUILD = "2026-12-27.81";
+  var BUILD = "2026-12-27.82";
   try {
     lang = localStorage.getItem("teamdash-lang") === "ar" ? "ar" : "en";
     var th = localStorage.getItem("teamdash-theme");
-    if (th === "light") { document.documentElement.dataset.theme = "light"; document.documentElement.style.colorScheme = "light"; }
+    if (th === "light" || (th === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)) { document.documentElement.dataset.theme = "light"; document.documentElement.style.colorScheme = "light"; }
   } catch (e) {}
   var btn = document.getElementById("nf-lang");
   var bf = document.getElementById("nf-build");
@@ -37,7 +37,7 @@
   window.addEventListener("storage", function (event) {
     if (event.key === "teamdash-lang" && (event.newValue === "ar" || event.newValue === "en")) apply(event.newValue);
     if (event.key === "teamdash-theme") {
-      if (event.newValue === "light") { document.documentElement.dataset.theme = "light"; document.documentElement.style.colorScheme = "light"; }
+      if (event.newValue === "light" || (event.newValue === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)) { document.documentElement.dataset.theme = "light"; document.documentElement.style.colorScheme = "light"; }
       else { delete document.documentElement.dataset.theme; document.documentElement.style.colorScheme = "dark"; }
     }
   });
