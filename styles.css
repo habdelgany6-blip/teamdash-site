@@ -599,8 +599,13 @@ html[lang="ar"] .chip.paused{flex:0 0 auto;max-width:none}
 .quota-ring.compact.unknown .quota-ring-center strong{font-size:10px}
 /* item 32: the bottom nav fits at 390 and 320 - two rows of four, no sideways scroll, no mid-word breaks */
 @media (max-width:430px){
-  .bottomnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;padding-inline-end:0;-webkit-mask-image:none;mask-image:none;scroll-snap-type:none}
-  .bottomnav a{min-width:0;width:auto;padding:9px 3px;font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:center}
+  .bottomnav{display:flex;flex-wrap:wrap;overflow:visible;padding-inline-end:0;-webkit-mask-image:none;mask-image:none;scroll-snap-type:none}
+  .bottomnav a{flex:0 0 25%;max-width:25%;min-width:0;width:auto;padding:9px 2px;font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:center}
   .bottomnav::after{display:none}
   .main{padding-bottom:126px}
 }
+
+/* 2026-12-27.86: the unknown ring's words must never break mid-word at any width */
+html[lang] body .quota-ring.unknown .quota-ring-center{padding:9px}
+html[lang] body .quota-ring.unknown .quota-ring-center strong{font-size:9.5px;line-height:1.2;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance}
+html[lang] body .quota-ring.unknown .quota-ring-center span{font-size:9.5px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
