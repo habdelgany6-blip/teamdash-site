@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.84";
+const BUILD = "2026-12-27.85";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -40,7 +40,7 @@ const STR = {
     step: "Step", best: "Best result", bestStep: "Best step", sessions: "Sessions", history: "History",
     epoch: "Epoch", trainLoss: "Train loss", valLoss: "Val loss", top1: "Best result (Top-1)", top5: "Top-5",
     state: "State", started: "Started", minutes: "Duration", resumed: "Resumed", yes: "Yes", no: "No",
-    runSmoke: "Run smoke · 100 steps", tapAgainSmoke: "Tap again to run smoke", pickRun: "Run", checkNow: "Check accounts & gate",
+    runSmoke: "Run smoke", tapAgainSmoke: "Tap again to run smoke", pickRun: "Run", checkNow: "Check accounts & gate",
     gate: "Smoke gate", needHours: "Estimated length", hours: "h", recommended: "Recommended",
     startAnyway: "Start even though the smoke gate has not passed", startOn: "Start on",
     tapAgainStart: "Tap again to start", starting: "Starting", startedOk: "Started",
@@ -112,7 +112,7 @@ const STR = {
     step: "الخطوة", best: "أفضل نتيجة", bestStep: "أفضل خطوة", sessions: "الجلسات", history: "السجل",
     epoch: "دورة التدريب", trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "أفضل نتيجة \u2066(Top-1)\u2069", top5: "دقة أول خمس إجابات",
     state: "الحالة", started: "وقت البدء", minutes: "المدة", resumed: "استُؤنفت", yes: "نعم", no: "لا",
-    runSmoke: "تشغيل الاختبار · 100 خطوة", tapAgainSmoke: "اضغط مجددًا لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "فحص الحسابات والبوابة",
+    runSmoke: "تشغيل الاختبار", tapAgainSmoke: "اضغط مجددًا لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "فحص الحسابات والبوابة",
     gate: "بوابة الاختبار", needHours: "المدة التقديرية", hours: "ساعة", recommended: "المقترح",
     startAnyway: "البدء رغم عدم نجاح بوابة الاختبار بعد", startOn: "البدء على",
     tapAgainStart: "اضغط مجددًا للبدء", starting: "جارٍ البدء", startedOk: "بدأت",
@@ -485,7 +485,7 @@ function reasonText(value, run) {
   ];
   pairs.forEach(([re, arText]) => { out = out.replace(re, arText); });
   out = out.replace(/\[([^\]]*)\]/g, "($1)").replace(/;/g, "\u061b").replace(/\s+\u061b/g, "\u061b");
-  if (/^انتهت الجلسة/.test(out)) out = "متوقفة مؤقتًا — " + out;
+  if (/^انتهت الجلسة/.test(out)) out = (runFinished ? "منتهية" : "متوقفة مؤقتًا") + " — " + out;
   else if (/^أبلغ Kaggle عن اكتمال/.test(out)) out = "منتهية — " + out;
   else if (/^سجلت التشغيلة (توقفها|فشلها|فشلًا)/.test(out) || /^أبلغ Kaggle عن انتهاء النواة بخطأ/.test(out)) out = "فاشلة — " + out;
   const residual = out.replace(/Kaggle|GPU|Top-1|exit|smoke|[A-Za-z]+-[0-9]+/gi, "");
@@ -1111,8 +1111,9 @@ function quotaRing(m, prominent) {
   const sizeClass = prominent === "compact" ? " compact" : prominent ? " prominent" : "";
   const center = measured && isNum(hoursLeft) ? fmtNum(hoursLeft, 1) : t("notCounted");
   const centerCls = measured && String(center).length > 5 ? " center-long" : "";
-  const label = measured && isNum(hoursLeft) ? hoursLeftUnit(hoursLeft) : measured ? t("hoursLeftLabel") : (state.lang === "ar" ? "لا قراءة بعد" : "no reading yet");
-  return `<div class="${ringClass}${sizeClass}" role="img" aria-label="${esc(t("gpuQuota"))}: ${esc(center)} ${esc(label)}">
+  const label = measured && isNum(hoursLeft) ? hoursLeftUnit(hoursLeft) : measured ? t("hoursLeftLabel") : "";
+  const ringAria = t("gpuQuota") + ": " + center + (label ? " " + label : "");
+  return `<div class="${ringClass}${sizeClass}" role="img" aria-label="${esc(ringAria)}">
     <svg viewBox="0 0 128 128" aria-hidden="true">
       <circle class="quota-ring-track" cx="64" cy="64" r="${radius}"></circle>
       <circle class="quota-ring-value" cx="64" cy="64" r="${radius}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}"></circle>
@@ -1181,7 +1182,7 @@ function accountStripCard(m) {
   const stripInfo = `<div class="meta"><span>${esc(t("quotaHelp"))}</span><span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span><span>${esc(t("kaggleReported"))}: ${esc(reading.hasPanelReading ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded"))} \u00b7 ${esc(m.panel && m.panel.submittedBy ? t("panelSubmittedBy") : t("panelSubmitterUnknown"))}</span></div>`;
   return `<div class="card account-strip-card">
     <div class="row"><strong class="grow account-name" dir="ltr" title="${esc(m.kaggle || "")}">${esc(m.kaggle || t("unknown"))}</strong><span class="chip status-badge ${avail.cls}" role="status">${esc(avail.text)}</span>${infoDetails(stripInfo)}</div>
-    <div class="account-strip-body">${quotaRing(m, "compact")}<div class="account-strip-meta"><span class="quota-age">${esc(quotaAgeText(m))}</span><span>${esc(t("windowStarted"))}: ${esc(state.board.quota && state.board.quota.window ? fmtLocal(state.board.quota.window.start, state.board.quota.window.startLocal) : t("notRecorded"))}</span><span>${esc(t("reset"))}: ${esc(state.board.quota && state.board.quota.window ? fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal) : t("notRecorded"))}</span>${accountFilterButton(m)}</div></div>
+    <div class="account-strip-body">${quotaRing(m, "compact")}<div class="account-strip-meta">${isNum(m.usedH) ? `<span class="quota-age">${esc(quotaAgeText(m))}</span>` : ""}<span>${esc(t("windowStarted"))}: ${esc(state.board.quota && state.board.quota.window ? fmtLocal(state.board.quota.window.start, state.board.quota.window.startLocal) : t("notRecorded"))}</span><span>${esc(t("reset"))}: ${esc(state.board.quota && state.board.quota.window ? fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal) : t("notRecorded"))}</span>${accountFilterButton(m)}</div></div>
   </div>`;
 }
 function quotaCard(m, prominent) {
@@ -1405,6 +1406,27 @@ function stopHtml(run) {
   if (!supported) return `<button type="button" class="danger" disabled title="${esc(t("stopUnavailable"))}">${esc(t("stop"))}</button><span class="chip">${esc(t("stopUnavailable"))}</span>${result}`;
   return `<button type="button" class="danger" data-action="stop-run" data-run="${esc(run.runId)}" ${state.stopBusy ? "disabled" : ""}>${esc(state.stopBusy ? t("stopping") : state.stopArmed === run.runId ? t("tapAgainStop") + " " + run.runId : t("stop"))}</button>${result}`;
 }
+function detailEndReasonHtml(run) {
+  // The detail already shows "session ended" and "exit code" as labelled tiles;
+  // repeat only what those tiles do not already say.
+  if (!run || !run.phaseWhy) return isFinishedRun(run) ? `<div class="meta"><span>${esc(t("endReasonLabel"))}: ${esc(t("cleanExit"))}</span></div>` : "";
+  let text = reasonText(run.phaseWhy, run);
+  const stateLabel = phaseText(run);
+  [" \u2014 ", " - "].forEach((sep) => { if (text.toLowerCase().startsWith((stateLabel + sep).toLowerCase())) text = text.slice(stateLabel.length + sep.length); });
+  if (text.toLowerCase() === stateLabel.toLowerCase()) text = "";
+  const when = run.completedAt || run.kaggleCompleteAt || run.finishedAt;
+  const stamp = when ? fmtTime(when) : "";
+  const kept = text.split(/\s*\u00b7\s*/).filter((seg) => {
+    const s = seg.trim();
+    if (!s) return false;
+    if (stamp && s === stamp) return false;
+    if (/^(exit|\u0631\u0645\u0632 \u0627\u0644\u062e\u0631\u0648\u062c)\s*\S+$/i.test(s)) return false;
+    return true;
+  });
+  text = kept.join(" \u00b7 ").trim();
+  if (!text) return "";
+  return `<div class="meta"><span>${esc(t("endReasonLabel"))}: </span><span class="reason-text" title="${esc(text)}">${esc(text)}</span></div>`;
+}
 function runDetailHtml(run) {
   if (!run) return "";
   if (state.openRunId && run.runId !== state.openRunId) return `<section class="card" id="run-detail" aria-busy="${state.runLoading ? "true" : "false"}">${bannerHtml("info", t("loading"))}</section>`;
@@ -1433,7 +1455,7 @@ function runDetailHtml(run) {
       ${run.completedAt ? `<div class="card"><div class="k">${esc(t("completedAt"))}</div><div class="v">${esc(fmtTime(run.completedAt))}</div></div>` : ""}
     </div>
     ${run.sessionsIncomplete ? bannerHtml("freshness-old", t("incompleteData")) : ""}
-    ${run.phaseWhy ? `<div class="meta"><span>${esc(t("endReasonLabel"))}: </span>${whyChip(run.phaseWhy, run)}</div>` : isFinishedRun(run) ? `<div class="meta"><span>${esc(t("endReasonLabel"))}: ${esc(t("cleanExit"))}</span></div>` : ""}
+    ${detailEndReasonHtml(run)}
     ${(() => { const movedMs = runMovedIso(run) ? new Date(runMovedIso(run)).getTime() : NaN; const sessEnd = Math.max.apply(null, sess.map((x) => new Date(x.at || x.lastSeenAt || 0).getTime()).concat([0])); return Number.isFinite(movedMs) && sessEnd > movedMs + 3600000 ? bannerHtml("freshness-old", t("dateContradiction")) : ""; })()}
     ${chipWord(run) === "paused" || run.phase === "paused" ? `<div class="row">${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>` : ""}
     ${state.runLoading ? bannerHtml("info detail-loading-banner", t("detailLoading")) : ""}
@@ -1546,6 +1568,7 @@ function startHtml() {
   ${selectedFinished ? bannerHtml("bad", isFinishedRun(selectedRun) ? t("finishedNoStart") : t("runningNoStart")) : ""}
   <button type="button" class="primary" data-action="load-pick" ${state.pickLoading || !state.startRunId || selectedFinished ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
   ${bannerHtml("bad", state.pickError)}
+  ${!pick ? `<div class="meta"><span>${esc(t("gateHelp"))}</span></div>` : ""}
   ${pick ? `${pickStale ? bannerHtml("bad", t("pickStale")) : ""}${!gate ? bannerHtml("bad", t("gateRequired")) : ""}<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2><div class="meta"><span>${esc(t("gateHelp"))}</span></div>
   ${gate && gate.why ? `<div class="meta">${whyChip(gate.why)}</div>` : ""}
   <div class="meta"><span>${esc(t("needHours"))}: ${pick.pick && isNum(pick.pick.needH) ? fmtNum(pick.pick.needH) + " " + esc(hoursUnit(pick.pick.needH)) : esc(t("unknown"))}</span>
