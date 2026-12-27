@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.155";
+const BUILD = "2026-12-27.156";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1311,7 +1311,7 @@ function freshnessHtml() {
   if (false && untracked.length) html += untracked.map((u) => { const ref = String(u.ref || u.title || ""); const url = u.url || (ref.indexOf("/") > 0 ? "https://www.kaggle.com/code/" + ref : ""); const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><bdi dir="ltr">${esc(ref)}</bdi></a>` : `<bdi dir="ltr">${esc(ref)}</bdi>`; return `<div class="banner freshness-old" role="status"><strong>${esc(t("untrackedKernel"))}:</strong> ${name} · ${wbrText(accountLabel(u.account))} · ${esc(t("untrackedLastRunLabel"))}: ${esc(u.lastRun ? fmtTime(u.lastRun) : t("notRecorded"))} · ${esc(t("untrackedNote"))}</div>`; }).join("");
   const newestPanel = quotaMembers().map((m) => m.panel && m.panel.readAt).filter(Boolean).sort().pop() || null;
   const clock = (label, iso, age) => `<span>${esc(label)}: ${iso ? esc(fmtTime(iso)) : isNum(age) ? esc(sinceAgeText(age)) : esc(t("notReported"))}</span>`;
-  html += `<div class="meta freshness-ages">${clock(t("kaggleReported"), newestPanel, kaggleAge)}${clock(t("supervisorChecked"), sup.lastTickAt || null, supAge)}${clock(t("frontendReceived"), state.lastSuccessfulReadAt ? state.lastSuccessfulReadAt.toISOString() : null, readAge)}${runningCount ? clock(t("lastMoved"), oldestIso, oldestAge) : untrackedCount ? "" : `<span>${esc(t("noRunRunning"))}</span>`}</div>`;
+  html += `<div class="meta freshness-ages">${clock(t("kaggleReported"), newestPanel, kaggleAge)}${clock(t("supervisorChecked"), sup.lastTickAt || null, supAge)}${clock(t("frontendReceived"), state.lastSuccessfulReadAt ? state.lastSuccessfulReadAt.toISOString() : null, readAge)}${runningCount ? clock(t("lastMoved"), oldestIso, oldestAge) : (untrackedRunning || untrackedF.unreadRecent) ? "" : `<span>${esc(t("noRunRunning"))}</span>`}</div>`;
   if (!isNum(supAge)) html += bannerHtml("freshness-old", t("supervisorUnknown") + " · " + t("supervisorChecked") + ": " + t("notReported"));
   else if (supAge >= 20) html += bannerHtml("freshness-old", t("dataStale") + " · " + t("supervisorChecked") + " " + (sup.lastTickAt ? fmtTime(sup.lastTickAt) : sinceAgeText(supAge)));
   if (mismatch && (running.length || quotaRunning.length)) html += bannerHtml("freshness-old", t("runningMismatch") + ": " + fmtNum(running.length, 0) + " / " + fmtNum(quotaRunning.length, 0));
