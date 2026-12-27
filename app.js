@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.156";
+const BUILD = "2026-12-27.157";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2099,7 +2099,6 @@ function doctorCardHtml(r, withChart) {
     <div class="meta"><span><bdi dir="ltr">${esc(r.runId || "")}</bdi></span>${r.account ? `<span>${wbrText(accountLabel(r.account))}</span>` : ""}</div>
     <div class="meta">${meta.join("")}</div>
     ${noRecord ? `<div class="meta"><span>${esc(t("doctorNoRunRecord"))}</span></div>` : ""}
-    ${(() => { const uf = untrackedFacts(state.doctorData || state.board); const bits = []; if (uf.running > 0) bits.push(countText(uf.running, "kernel", ["نواة واحدة قيد التشغيل على Kaggle", "نواتان قيد التشغيل على Kaggle", "نوى قيد التشغيل على Kaggle", "نواة قيد التشغيل على Kaggle"])); if (uf.unreadRecent > 0) bits.push(countText(uf.unreadRecent, "kernel", ["نواة لم تُقرأ حالتها حديثًا", "نواتان لم تُقرأ حالتهما حديثًا", "نوى لم تُقرأ حالتها حديثًا", "نواة لم تُقرأ حالتها حديثًا"])); return bits.length ? `<div class="meta"><span>${bits.join(" · ")}</span></div>` : ""; })()}
     ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span><span class="chip ${doctorIsFinished(r) ? "done" : "paused"}">${esc(doctorIsFinished(r) ? t("statusFinished") : t("interimChip"))}</span><span class="chip">${esc(t("noTestChip"))}</span><span class="chip">${esc(t("streamNotRecorded"))}</span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
     ${withChart ? doctorHistoryChart(r) : ""}
   </div>`;
@@ -2145,7 +2144,7 @@ function doctorHtml() {
   const freshness = `${t("doctorNewestData")}: ${newest ? fmtTime(newest) + " (" + doctorAgeText(liveAgeMin(newest, null, null)) + ")" : t("notRecorded")}`;
   const exp = data.expires || data.exp || data.expiresAt || null;
   return `${heading}
-  <div class="meta"><span>${esc(freshness)}</span><span>${esc(counts)}</span></div>
+  <div class="meta"><span>${esc(freshness)}</span><span>${esc(counts)}</span>${(() => { const uf = untrackedFacts(data); const bits = []; if (uf.running > 0) bits.push(countText(uf.running, "kernel", ["نواة واحدة قيد التشغيل على Kaggle", "نواتان قيد التشغيل على Kaggle", "نوى قيد التشغيل على Kaggle", "نواة قيد التشغيل على Kaggle"])); if (uf.unreadRecent > 0) bits.push(countText(uf.unreadRecent, "kernel", ["نواة لم تُقرأ حالتها حديثًا", "نواتان لم تُقرأ حالتهما حديثًا", "نوى لم تُقرأ حالتها حديثًا", "نواة لم تُقرأ حالتها حديثًا"])); return bits.map((b) => `<span>${esc(b)}</span>`).join(""); })()}</div>
   ${bannerHtml("bad", state.doctorError)}
   <div class="row"><h2 class="grow">${esc(t("doctorResearch"))}</h2><button type="button" class="small" data-action="doctor-refresh" ${state.doctorBusy ? "disabled aria-busy=\"true\"" : ""}>${esc(state.doctorBusy ? t("refreshing") : t("refresh"))}</button></div>
   ${research.length ? research.map((r) => doctorCardHtml(r, true)).join("") : `<div class="card muted">${esc(t("noRuns"))}</div>`}
