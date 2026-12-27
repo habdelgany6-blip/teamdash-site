@@ -24,7 +24,7 @@ const STR = {
   en: {
     board: "Board", start: "Start", queue: "Queue", resume: "Auto-resume", ops: "Operations",
     experiments: "Experiments", chat: "Chat", members: "Members", doctor: "Doctor view", switchLang: "Switch to Arabic",
-    signIn: "Continue with Google", signOut: "Sign out", signingIn: "Signing in",
+    signIn: "Continue with Google", signOut: "Sign out", signingIn: "Signing in", signInTitle: "Sign in",
     joinTitle: "Join Teamdash", name: "Name", email: "Email", kaggleUser: "Kaggle username",
     kaggleKey: "Kaggle key", join: "Join", joining: "Checking the key",
     waitingProbe: "Connection test running", waitingApproval: "Waiting approval",
@@ -69,7 +69,7 @@ const STR = {
     inAppBrowser: "Open in Chrome / Safari",
     popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
     signInFailed: "Sign-in didn't finish — try again", signInRetry: "Sign-in didn't finish — try again", authUnavailable: "Sign-in unavailable",
-    endpointUnreachable: "Offline", lastGood: "·",
+    endpointUnreachable: "Offline", membersUnreachable: "Could not load the members list — the app is not connected to the server", lastGood: "·",
     quotaWarning: "Quota warning", myQuota: "My GPU quota", gpuQuota: "GPU quota", total: "Total",
     of: "of", updated: "Updated", exitCode: "Exit code",
     targetSteps: "Target steps", epochs: "Epochs", stepsLost: "Steps redone",
@@ -96,7 +96,7 @@ const STR = {
   ar: {
     board: "اللوحة", start: "البدء", queue: "قائمة الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
     experiments: "التجارب", chat: "المحادثة", members: "الأعضاء", doctor: "صفحة الدكتور", switchLang: "Switch to English",
-    signIn: "المتابعة باستخدام Google", signOut: "تسجيل الخروج", signingIn: "جارٍ تسجيل الدخول",
+    signIn: "المتابعة باستخدام Google", signOut: "تسجيل الخروج", signingIn: "جارٍ تسجيل الدخول", signInTitle: "تسجيل الدخول",
     joinTitle: "الانضمام إلى Teamdash", name: "الاسم", email: "البريد الإلكتروني", kaggleUser: "اسم مستخدم Kaggle",
     kaggleKey: "مفتاح Kaggle", join: "انضم", joining: "جارٍ فحص المفتاح",
     waitingProbe: "اختبار الاتصال جارٍ", waitingApproval: "بانتظار الموافقة",
@@ -141,7 +141,7 @@ const STR = {
     inAppBrowser: "افتح في Chrome أو Safari",
     popupBlocked: "حُظرت النافذة المنبثقة", popupClosed: "أُغلقت نافذة Google", useRedirect: "المتابعة في علامة التبويب نفسها", signingInHint: "أكمل في نافذة Google", signInCancelled: "أُلغي تسجيل الدخول", unauthorizedDomain: "النطاق غير مصرح به",
     signInFailed: "لم يكتمل تسجيل الدخول، حاول مجددًا", signInRetry: "لم يكتمل تسجيل الدخول، حاول مجددًا", authUnavailable: "تسجيل الدخول غير متاح",
-    endpointUnreachable: "غير متصل", lastGood: "·",
+    endpointUnreachable: "غير متصل", membersUnreachable: "تعذر تحميل قائمة الأعضاء — التطبيق غير متصل بالخادم", lastGood: "·",
     quotaWarning: "تحذير الحصة", myQuota: "حصة GPU الخاصة بي", gpuQuota: "حصة GPU", total: "الإجمالي",
     of: "من", updated: "آخر تحديث", exitCode: "رمز الخروج",
     targetSteps: "الخطوات المستهدفة", epochs: "دورات التدريب", stepsLost: "الخطوات المعادة",
@@ -890,7 +890,7 @@ async function loadMembers(manual, retried) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       return loadMembers(manual, true);
     }
-    state.membersError = t("endpointUnreachable");
+    state.membersError = t("membersUnreachable");
   }
   enforceScreen();
   if (manual) render();
@@ -2142,7 +2142,9 @@ function render() {
   if (document.documentElement.dataset) { document.documentElement.dataset.theme = resolvedTheme(); document.documentElement.dataset.themePref = state.theme; }
   if (document.documentElement.style) document.documentElement.style.colorScheme = resolvedTheme();
   document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
-  document.title = (location.pathname.endsWith("doctor.html") ? t("doctor") + " · Teamdash" : t(state.screen) + " · Teamdash");
+  const badHashNow = (() => { const h = (location.hash || "").replace("#/", "").split("?")[0]; return h && h !== "doctor" && !SCREENS.includes(h) ? h : ""; })();
+  document.title = location.pathname.endsWith("doctor.html") ? t("doctor") + " · Teamdash"
+    : (badHashNow || state.routeError ? t("pageNotFound") : !state.user ? t("signInTitle") : t(state.screen)) + " · Teamdash";
   const app = document.getElementById("app");
   const isDoctorPage = location.pathname.endsWith("doctor.html");
   if (isDoctorPage) {
