@@ -305,7 +305,11 @@ ok(propKeys.length === 2 && propKeys.every(k => k.startsWith("MT1:")) &&
    ctx.tokenPropKey("a@example.com") !== ctx.tokenPropKey("b@example.com"),
    "tokens stored per-member MT1 properties, no MEMBER_TOKENS blob");
 // --- memberView patch (+memberview1): aliases, own quota only, specs cut ---
-ok(/\+backendfixes7 \+memberview1$/.test(ctx.BUILD), "BUILD ends +backendfixes7 +memberview1");
+ok(/\+backendfixes7 \+memberview2$/.test(ctx.BUILD), "BUILD ends +backendfixes7 +memberview2");
+ok(src.includes("return out(memberView(pollRun(body.runId), who.email));"),
+   "patch 3.1 poll action wraps memberView");
+ok(src.includes("return out(memberView({ ok: true, build: BUILD, run: publicRun(runState(oneForMember, false, null)) }, who.email));"),
+   "patch 3.3 run action wraps memberView");
 ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
 const mvPayload = () => JSON.parse(JSON.stringify({
   runs: [{ runId: "mine-1", memberLabel: "memberkaggle", phaseWhy: "waiting on otherkaggle" },
@@ -335,4 +339,24 @@ const mvOwner = ctx.memberView(mvOwnerIn, "owner@example.com");
 ok(mvOwner === mvOwnerIn && mvOwner.quota.members.length === 2 &&
    mvOwner.runs[1].memberLabel === "otherkaggle",
    "memberView owner: payload untouched");
-console.log(n + " tests passed (81 member-leak +memberview1)");
+// run/poll shapes: nested checkpoint/kaggle/history must not name others.
+const mvRun = ctx.memberView({ ok: true, run: {
+  runId: "theirs-1", memberLabel: "otherkaggle", repo: "otherkaggle/secret",
+  phaseWhy: "queued behind otherkaggle",
+  sessions: [{ memberLabel: "otherkaggle", why: "other@example.com stopped it" }],
+  history: [{ note: "started by otherkaggle" }] } }, "member@example.com");
+ok(!JSON.stringify(mvRun).includes("otherkaggle") &&
+   !JSON.stringify(mvRun).includes("other@example.com") &&
+   mvRun.run.memberLabel === "Account A" && !("repo" in mvRun.run),
+   "memberView run: other account aliased in nested fields");
+const mvPollIn = { ok: true, runId: "theirs-1",
+  session: { member: "otherkaggle", memberLabel: "otherkaggle" },
+  checkpoint: { member: "other@example.com", note: "otherkaggle checkpoint" },
+  kaggle: { state: "running", failure: "otherkaggle kernel failed" } };
+const mvPoll = ctx.memberView(mvPollIn, "member@example.com");
+ok(!JSON.stringify(mvPoll).includes("otherkaggle") &&
+   !JSON.stringify(mvPoll).includes("other@example.com") &&
+   mvPoll.session.memberLabel === "Account A" &&
+   mvPollIn.checkpoint.member === "other@example.com",
+   "memberView poll: checkpoint/kaggle aliased, source payload unmutated");
+console.log(n + " tests passed (81 member-leak +memberview2)");
