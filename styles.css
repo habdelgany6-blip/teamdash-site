@@ -676,3 +676,9 @@ html[data-theme="light"] .chip.done,html[data-theme="light"] .chip.ok{background
 .msg strong{font-weight:700}
 .kernel-ref{overflow-wrap:normal;word-break:normal}
 .off-board-chip{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--text)}
+
+/* .159: an Arabic date or word in a meta line keeps its shape - no break inside a word or a bracket group */
+html[lang="ar"] .meta>span:not(.reason-chip),
+html[lang="ar"] .account-strip-meta>span,
+html[lang="ar"] .kv .v,
+html[lang="ar"] .untracked-row .meta>span{overflow-wrap:normal;word-break:normal}
