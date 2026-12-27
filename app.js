@@ -1,11 +1,11 @@
-const ENDPOINT = "https://script.google.com/macros/s/AKfycbyeDFFy-dilkmLr84eYwLGXm3bsPiBwImy-rHWX2UtjlKfYQf9CwIrmfq51eesCyB8q/exec";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxUPb79jfT28Ap1KD7prMBVaz5zGxJBWjQXxVWoO29OQ1sGOL_3KFkIuD24BhZajje-/exec";
 const LOG_URLS = [
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/log.json",
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json",
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.125";
+const BUILD = "2026-12-27.126";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -65,7 +65,7 @@ const STR = {
     fieldsDiffer: "of the compared fields differ", generatedAt: "Log generated",
     doctorInvalid: "Invalid link", checkingLink: "Checking",
     doctorKey: "Doctor-view key", openDoctor: "Open", label: "Label",
-    doctorKeyRequired: "Key required", ofWord: "of", splitLabel: "Split", streamLabel: "Stream", epochLabel: "Epoch", streamNotRecorded: "stream not recorded", doctorNoValidation: "no validation result recorded", doctorNoTest: "No test evaluation is recorded yet - the numbers above are validation results.", doctorResearch: "Research run", doctorProbes: "Infrastructure tests, not research results", doctorNoChart: "No validation-accuracy-by-epoch record exists, so no chart is shown.", doctorNoRunRecord: "no run record - nothing was written for this run", doctorLoadedNow: "Page loaded just now", doctorNewestData: "Newest run data", doctorContact: "Questions: Hesham Abdelgany - habdelgany6@gmail.com", doctorOffer: "The repository, the notebook and the report are available on request.", doctorProject: "Two-stream action recognition on UCF101", doctorStudent: "Hesham Abdelgany", doctorDataset: "UCF101, 100 classes (Archery excluded)", doctorSplitNote: "Split: his own group-disjoint split, not the official UCF101 split 1", doctorReadOnly: "Read-only record of the training runs",
+    doctorKeyRequired: "Key required", ofWord: "of", splitLabel: "Split", streamLabel: "Stream", epochLabel: "Epoch", streamNotRecorded: "stream not recorded", doctorNoValidation: "no validation result recorded", doctorNoTest: "No test evaluation is recorded yet - the numbers above are validation results.", doctorResearch: "Research run", doctorProbes: "Infrastructure tests, not research results", doctorNoChart: "No validation-accuracy-by-epoch record exists, so no chart is shown.", doctorNoRunRecord: "no run record - nothing was written for this run", doctorLoadedNow: "Page loaded just now", doctorNewestData: "Newest run data", doctorContact: "Questions: Hesham Abdelgany - habdelgany6@gmail.com", doctorOffer: "The repository, the notebook and the report are available on request.", doctorProject: "Two-stream action recognition on UCF101", doctorStudent: "Hesham Abdelgany", doctorDataset: "UCF101, 100 classes (Archery excluded)", doctorSplitNote: "Split: his own split, not the official UCF101 split 1", doctorReadOnly: "Read-only record of the training runs",
     inAppBrowser: "Open in Chrome / Safari",
     popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
     signInFailed: "Sign-in didn't finish — try again", signInRetry: "Sign-in didn't finish — try again", authUnavailable: "Sign-in unavailable",
@@ -137,7 +137,7 @@ const STR = {
     fieldsDiffer: "من الحقول المقارنة مختلفة", generatedAt: "وقت إنشاء السجل",
     doctorInvalid: "رابط غير صالح", checkingLink: "جارٍ الفحص",
     doctorKey: "مفتاح متابعة المشرف", openDoctor: "فتح", label: "الاسم",
-    doctorKeyRequired: "المفتاح مطلوب", ofWord: "من", splitLabel: "التقسيم", streamLabel: "المسار", epochLabel: "الحقبة", streamNotRecorded: "المسار غير مسجل", doctorNoValidation: "لا نتيجة تحقق مسجلة", doctorNoTest: "لا يوجد تقييم على مجموعة الاختبار حتى الآن — الأرقام أعلاه نتائج تحقق.", doctorResearch: "تشغيلة البحث", doctorProbes: "اختبارات بنية تحتية، وليست نتائج بحث", doctorNoChart: "لا يوجد سجل لدقة التحقق حسب الحقبة، لذلك لا يُعرض رسم.", doctorNoRunRecord: "لا سجل تشغيلة — لم يُكتب شيء لهذه التشغيلة", doctorLoadedNow: "حُمّلت الصفحة الآن", doctorNewestData: "أحدث بيانات تشغيلة", doctorContact: "للأسئلة: هشام عبد الغني — habdelgany6@gmail.com", doctorOffer: "المستودع ودفتر العمل والتقرير متاحة عند الطلب.", doctorProject: "التعرف على الأفعال بمسارين على UCF101", doctorStudent: "هشام عبد الغني", doctorDataset: "UCF101، 100 فئة (باستثناء Archery)", doctorSplitNote: "التقسيم: تقسيم خاص منفصل على مستوى المجموعة، وليس التقسيم الرسمي الأول في UCF101", doctorReadOnly: "سجل للقراءة فقط لتشغيلات التدريب",
+    doctorKeyRequired: "المفتاح مطلوب", ofWord: "من", splitLabel: "التقسيم", streamLabel: "المسار", epochLabel: "الحقبة", streamNotRecorded: "المسار غير مسجل", doctorNoValidation: "لا نتيجة تحقق مسجلة", doctorNoTest: "لا يوجد تقييم على مجموعة الاختبار حتى الآن — الأرقام أعلاه نتائج تحقق.", doctorResearch: "تشغيلة البحث", doctorProbes: "اختبارات بنية تحتية، وليست نتائج بحث", doctorNoChart: "لا يوجد سجل لدقة التحقق حسب الحقبة، لذلك لا يُعرض رسم.", doctorNoRunRecord: "لا سجل تشغيلة — لم يُكتب شيء لهذه التشغيلة", doctorLoadedNow: "حُمّلت الصفحة الآن", doctorNewestData: "أحدث بيانات تشغيلة", doctorContact: "للأسئلة: هشام عبد الغني — habdelgany6@gmail.com", doctorOffer: "المستودع ودفتر العمل والتقرير متاحة عند الطلب.", doctorProject: "التعرف على الأفعال بمسارين على UCF101", doctorStudent: "هشام عبد الغني", doctorDataset: "UCF101، 100 فئة (باستثناء Archery)", doctorSplitNote: "التقسيم: تقسيمه الخاص، وليس التقسيم الرسمي الأول في UCF101", doctorReadOnly: "سجل للقراءة فقط لتشغيلات التدريب",
     inAppBrowser: "افتح في Chrome أو Safari",
     popupBlocked: "حُظرت النافذة المنبثقة", popupClosed: "أُغلقت نافذة Google", useRedirect: "المتابعة في علامة التبويب نفسها", signingInHint: "أكمل في نافذة Google", signInCancelled: "أُلغي تسجيل الدخول", unauthorizedDomain: "النطاق غير مصرح به",
     signInFailed: "لم يكتمل تسجيل الدخول، حاول مجددًا", signInRetry: "لم يكتمل تسجيل الدخول، حاول مجددًا", authUnavailable: "تسجيل الدخول غير متاح",
@@ -1982,7 +1982,7 @@ function doctorIsFinished(r) {
 function doctorPlanTarget(r) {
   if (!r) return null;
   const step = isNum(r.step) ? r.step : null;
-  const cands = [r.targetSteps, r.planSteps, r.stepsTotal, r.planTarget, r.totalSteps];
+  const cands = [r.targetSteps, r.planSteps, r.stepsTotal, r.planTarget];
   for (let i = 0; i < cands.length; i += 1) {
     const c = cands[i];
     if (!isNum(c) || c <= 0) continue;
@@ -2005,14 +2005,19 @@ function doctorSessionCount(r) {
   if (isNum(r.sessionsCount)) return r.sessionsCount;
   return null;
 }
-function doctorBestLine(r) {
-  const v = bestValue(r);
-  if (v == null) return null;
-  const split = r.split || r.bestSplit || r.datasetSplit || null;
-  const stream = r.bestStream || r.stream || null;
+function doctorBestLine(r, project) {
+  const num = isNum(r.bestNum) ? r.bestNum : bestValue(r);
+  if (num == null) return null;
+  const unit = r.bestUnit || (project && project.bestMetric) || t("bestTop1");
   const epoch = isNum(r.bestEpoch) ? r.bestEpoch : isNum(r.epoch) ? r.epoch : null;
   const step = isNum(r.bestStep) ? r.bestStep : isNum(r.step) ? r.step : null;
-  const parts = [pctText(v, 1), t("splitLabel") + ": " + (split ? String(split) : t("notRecorded")), t("streamLabel") + ": " + (stream ? String(stream) : t("streamNotRecorded")), t("epochLabel") + ": " + (epoch != null ? fmtNum(epoch, 0) : t("notRecorded")), t("step") + ": " + (step != null ? fmtNum(step, 0) : t("notRecorded"))];
+  const value = isNum(r.bestNum) && r.bestUnit && /%/.test(String(r.bestUnit)) ? pctText(pctNormalize(num, num > 0 && num <= 1), 1) : pctText(num, 1);
+  const where = [];
+  if (epoch != null) where.push(t("epochLabel") + " " + fmtNum(epoch, 0));
+  if (step != null) where.push(t("step") + " " + fmtNum(step, 0));
+  const parts = [value + " " + String(unit) + (where.length ? " " + t("atReading") + " " + where.join(", ") : "")];
+  const stream = r.bestStream || r.stream || null;
+  parts.push(t("streamLabel") + ": " + (stream ? String(stream) : t("streamNotRecorded")));
   if (!doctorIsFinished(r)) parts.push(t("interimNote"));
   return parts.join(" \u00b7 ");
 }
@@ -2020,7 +2025,7 @@ function doctorCardHtml(r, withChart) {
   const sess = doctorSessionCount(r);
   const lastMoved = r.lastMovedAt || r.updatedAt || null;
   const noRecord = !isNum(r.step) && !lastMoved && sess == null;
-  const best = doctorBestLine(r);
+  const best = doctorBestLine(r, state.doctorData && state.doctorData.project);
   const why = reasonText(r.why || r.endReason || "", { phase: r.state });
   const meta = [`<span>${esc(t("stateCol"))}: ${esc(statusText(r.state))}</span>`, `<span>${esc(t("step"))}: ${esc(doctorStepText(r))}</span>`];
   if (sess != null) meta.push(`<span>${esc(t("sessions"))}: ${esc(countText(sess, "session", ["\u062c\u0644\u0633\u0629 \u0648\u0627\u062d\u062f\u0629", "\u062c\u0644\u0633\u062a\u0627\u0646", "\u062c\u0644\u0633\u0627\u062a", "\u062c\u0644\u0633\u0629"]))}</span>`);
@@ -2034,10 +2039,26 @@ function doctorCardHtml(r, withChart) {
     ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
   </div>`;
 }
+function doctorProjectLines(data) {
+  const p = (data && data.project) || {};
+  const out = [];
+  out.push(p.title || t("doctorProject"));
+  const bits = [t("doctorStudent")];
+  if (p.dataset) bits.push(String(p.dataset));
+  else bits.push(t("doctorDataset"));
+  if (p.bestMetric) bits.push(t("bestResultField") + ": " + String(p.bestMetric));
+  bits.push(t("doctorReadOnly"));
+  out.push(bits.join(" \u00b7 "));
+  out.push(p.split ? String(p.split) : t("doctorSplitNote"));
+  if (p.source) out.push(t("source") + ": " + String(p.source));
+  return out;
+}
 function doctorHtml() {
   const data = state.doctorData;
-  const heading = `<h1>${esc(t("doctorProject"))}</h1>
-  <div class="meta"><span>${esc(t("doctorStudent"))}</span><span>${esc(t("doctorDataset"))}</span><span>${esc(t("doctorSplitNote"))}</span><span>${esc(t("doctorReadOnly"))}</span></div>`;
+  const pl = doctorProjectLines(data);
+  const heading = `<h1>${esc(pl[0])}</h1>
+  <div class="meta"><span>${esc(pl[1])}</span></div>
+  <div class="meta"><span>${esc(pl[2])}</span>${pl[3] ? `<span>${esc(pl[3])}</span>` : ""}</div>`;
   if (!data) {
     const body = state.doctorError ? bannerHtml("bad", state.doctorError) : bannerHtml("info", state.doctorKey ? t("checkingLink") : "");
     return `${heading}
@@ -2048,7 +2069,7 @@ function doctorHtml() {
   <div id="doctor-status" style="margin-top:16px" aria-live="polite">${body}</div>`;
   }
   const runs = Array.isArray(data.runs) ? data.runs : [];
-  const research = runs.filter((r) => bestValue(r) != null || (isNum(r.step) && doctorPlanTarget(r) != null));
+  const research = runs.filter((r) => isNum(r.bestNum) || bestValue(r) != null || (isNum(r.step) && doctorPlanTarget(r) != null));
   const probes = runs.filter((r) => research.indexOf(r) < 0);
   const newest = runs.map((r) => r.lastMovedAt || r.updatedAt).filter(Boolean).sort().pop() || null;
   const runningN = runs.filter((r) => ["running", "starting", "dispatched"].includes(String((r && r.state) || "").toLowerCase())).length;
