@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.147";
+const BUILD = "2026-12-27.148";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -345,10 +345,10 @@ function isFinishedRun(run) { return ["done", "finished", "complete", "completed
 function isStartableRun(run) { return !!run && !isFinishedRun(run) && !["running", "starting", "dispatched"].includes(runPhase(run)); }
 function isStoppableRun(run) { return ["running", "starting", "dispatched"].includes(runPhase(run)); }
 function heldSpecs() { const boardIds = new Set(((state.board && state.board.runs) || []).map((r) => r.runId)); return dedupedSpecs().filter((x) => x.held && !boardIds.has(x.runId)); }
-function hoursText(n) { if (!isNum(n)) return t("unknown"); if (state.lang !== "ar") return fmtNum(n, 1) + " h"; if (Math.abs(n - 1) < 0.05) return "ساعة واحدة"; if (Math.abs(n - 2) < 0.05) return "ساعتان"; const whole = Math.abs(n - Math.round(n)) < 0.05; return fmtNum(n, 1) + ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11) ? " ساعات" : " ساعة"); }
-function hoursUnit(n) { if (state.lang !== "ar") return "h"; const whole = Math.abs(n - Math.round(n)) < 0.05; return ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11)) ? "ساعات" : "ساعة"; }
-function hoursLeftUnit(n) { if (state.lang !== "ar") return Math.abs(n - 1) < 0.05 ? "hour left" : "hours left"; if (Math.abs(n - 2) < 0.05) return "ساعتان متبقيتان"; const whole = Math.abs(n - Math.round(n)) < 0.05; return ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11)) ? "ساعات متبقية" : "ساعة متبقية"; }
-function hoursLeftText(n) { if (!isNum(n)) return t("unknown"); if (state.lang !== "ar") return fmtNum(n, 1) + " " + hoursLeftUnit(n); if (Math.abs(n - 1) < 0.05) return "ساعة واحدة متبقية"; if (Math.abs(n - 2) < 0.05) return "ساعتان متبقيتان"; const whole = Math.abs(n - Math.round(n)) < 0.05; return fmtNum(n, 1) + ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11) ? " ساعات متبقية" : " ساعة متبقية"); }
+function hoursText(n) { if (!isNum(n)) return t("unknown"); n = Math.round(n); if (state.lang !== "ar") return fmtNum(n, 0) + " h"; if (n === 1) return "ساعة واحدة"; if (n === 2) return "ساعتان"; return fmtNum(n, 0) + (n >= 3 && n <= 10 ? " ساعات" : " ساعة"); }
+function hoursUnit(n) { if (!isNum(n)) return t("unknown"); if (state.lang !== "ar") return "h"; n = Math.round(n); return (n >= 3 && n <= 10) ? "ساعات" : "ساعة"; }
+function hoursLeftUnit(n) { if (!isNum(n)) return t("unknown"); n = Math.round(n); if (state.lang !== "ar") return n === 1 ? "hour left" : "hours left"; if (n === 2) return "ساعتان متبقيتان"; return (n >= 3 && n <= 10) ? "ساعات متبقية" : "ساعة متبقية"; }
+function hoursLeftText(n) { if (!isNum(n)) return t("unknown"); n = Math.round(n); if (state.lang !== "ar") return fmtNum(n, 0) + " " + hoursLeftUnit(n); if (n === 1) return "ساعة واحدة متبقية"; if (n === 2) return "ساعتان متبقيتان"; return fmtNum(n, 0) + ((n >= 3 && n <= 10) ? " ساعات متبقية" : " ساعة متبقية"); }
 function durationText(minutes) {
   if (!isNum(minutes) || minutes < 0) return t("durationNotRecorded");
   const total = Math.round(minutes);
@@ -582,8 +582,8 @@ function ageText(minutes) {
   const ar = state.lang === "ar";
   if (minutes < 60) { const m = Math.round(minutes); return ar ? arPlural(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة") : fmtNum(m,0) + " min"; }
   if (minutes < 72 * 60) {
-    const h = minutes / 60;
-    if (!ar) return fmtNum(h, 1) + " h";
+    const h = Math.round(minutes / 60);
+    if (!ar) return fmtNum(h, 0) + " h";
     if (Math.abs(h - 1) < 0.05) return "ساعة واحدة";
     if (Math.abs(h - 2) < 0.05) return "ساعتان";
     return hoursText(h);
@@ -1526,7 +1526,7 @@ function runDetailHtml(run) {
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
       ${run.completedAt ? `<div class="card"><div class="k">${esc(t("completedAt"))}</div><div class="v">${esc(fmtTime(run.completedAt))}</div></div>` : ""}
     </div>
-    ${run.repoMissing ? bannerHtml("freshness-old", t("noRunRecords")) : run.sessionsIncomplete ? bannerHtml("freshness-old", t("incompleteData")) : ""}
+    ${run.repoMissing ? bannerHtml("freshness-old", t("noRunRecords")) : run.sessionsIncomplete && run.sessionsCountKnown !== false ? bannerHtml("freshness-old", t("incompleteData")) : ""}
     ${detailEndReasonHtml(run)}
     ${(() => { const movedMs = runMovedIso(run) ? new Date(runMovedIso(run)).getTime() : NaN; const sessEnd = Math.max.apply(null, sess.map((x) => new Date(x.at || x.lastSeenAt || 0).getTime()).concat([0])); return Number.isFinite(movedMs) && sessEnd > movedMs + 3600000 ? bannerHtml("freshness-old", t("dateContradiction")) : ""; })()}
     ${run.autoResumeNote ? `<div class="meta auto-resume-note"><span>${esc(state.lang === "ar" && run.autoResumeNoteAr ? run.autoResumeNoteAr : run.autoResumeNote)}</span></div>` : ""}
