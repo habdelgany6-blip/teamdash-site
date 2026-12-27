@@ -1710,7 +1710,7 @@ function opsHtml() {
   (state.members || []).forEach((m) => { if (m.kaggle) memberByKaggle[m.kaggle] = m; });
   const accountRows = quotaMembers().map((m) => {
     const rec = memberByKaggle[m.kaggle] || {};
-    return `<tr><td dir="ltr">${esc(accountLabel(m.kaggle))}</td><td class="num">${quotaReading(m).stale ? `<span class="chip paused" title="${esc(t("staleAccount"))}">${esc(t("staleReadingChip"))}</span> ` : ""}${isNum(m.usedH) ? fmtNum(m.usedH, 1) + " / " + (isNum(m.hoursTotal) ? fmtNum(m.hoursTotal, 0) : isNum(state.board.quota.limitH) ? fmtNum(state.board.quota.limitH, 0) : t("limitUnknown")) + " " + esc(hoursUnit(isNum(m.hoursTotal) ? m.hoursTotal : state.board.quota.limitH)) : unknownHtml("notCounted")}</td>
+    return `<tr><td dir="ltr">${esc(accountLabel(m.kaggle))}</td><td class="num">${quotaReading(m).hasReading && quotaReading(m).stale ? `<span class="chip paused" title="${esc(t("staleAccount"))}">${esc(t("staleReadingChip"))}</span> ` : ""}${isNum(m.usedH) ? fmtNum(m.usedH, 1) + " / " + (isNum(m.hoursTotal) ? fmtNum(m.hoursTotal, 0) : isNum(state.board.quota.limitH) ? fmtNum(state.board.quota.limitH, 0) : t("limitUnknown")) + " " + esc(hoursUnit(isNum(m.hoursTotal) ? m.hoursTotal : state.board.quota.limitH)) : unknownHtml("notCounted")}</td>
     <td class="num">${isNum(m.hoursLeft) && isNum(m.usedH) ? fmtNum(m.hoursLeft, 1) : unknownHtml("notCounted")}<div class="small muted">${esc(t("kaggleReported"))}: ${esc(isNum(m.usedH) && quotaReading(m).readAgeMin != null ? sinceAgeText(quotaReading(m).readAgeMin) : t("notReported"))}</div></td>
     <td>${esc(accountAvailability(m, true).text)}</td>
     <td>${rec.hasKey == null ? unknownHtml("notReported") : esc(rec.hasKey ? t("yes") : t("no"))}</td>
