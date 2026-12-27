@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview2';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview3 +memberinvite1';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -486,6 +486,38 @@ function scrubDeep(obj, names) {
  *   - free text (phase reasons, notes, blockers) is walked last, because those
  *     sentences quote account names.
  * ------------------------------------------------------------------------- */
+/** The account a run belongs to, as an email. Records name it by email in
+ *  some places and by Kaggle username in others; both resolve the same way.
+ *  The run's own latest record outranks the spec's assignment. */
+function accountEmailOf(v) {
+  var s = String(v || '').toLowerCase();
+  if (!s) return '';
+  if (s.indexOf('@') >= 0) return s;
+  var names = accountNames();
+  for (var em in names) {
+    if (names.hasOwnProperty(em) && String(names[em] || '').toLowerCase() === s) return em;
+  }
+  return s;
+}
+function runAccountEmail(spec, state, sup, checkpoint) {
+  var cands = [state && state.member, checkpoint && checkpoint.member,
+               sup && sup.member,
+               spec && (spec.member || spec.memberEmail || spec.ownerEmail || spec.email)];
+  for (var i = 0; i < cands.length; i++) {
+    if (cands[i]) return accountEmailOf(cands[i]);
+  }
+  return '';
+}
+/** A member may read only their own run in full (run/poll). The owner is
+ *  exempt; an unassigned run is nobody's, so a member is refused it too.
+ *  No requester means an internal/supervisor call, never a signed-in member:
+ *  the signed-in actions always pass who.email. */
+function runReadDenied(spec, state, sup, checkpoint, requesterEmail) {
+  if (!requesterEmail || isOwnerEmail(requesterEmail)) return false;
+  var acct = runAccountEmail(spec, state, sup, checkpoint);
+  return !acct || acct !== String(requesterEmail).toLowerCase();
+}
+
 function memberView(payload, email) {
   if (!payload || typeof payload !== 'object') return payload;
   if (isOwnerEmail(email)) return payload;
@@ -505,8 +537,11 @@ function memberView(payload, email) {
   function lab(v) {
     var s = String(v || '').toLowerCase();
     if (!s) return '';
-    if (s === mine) return String(names[me] || '');
-    return alias[s] || 'team account';
+    if (s === me || s === mine) return String(names[me] || '');
+    if (alias[s]) return alias[s];
+    // Session rows may carry the other account's email, not its Kaggle name.
+    if (names[s]) return alias[String(names[s]).toLowerCase()] || 'team account';
+    return 'team account';
   }
   function text(v) {
     var s = String(v === undefined || v === null ? '' : v);
@@ -741,7 +776,7 @@ var BODY_SCHEMA = {
   stoprequest: { runId: 'run', confirmToken: 's200' },
   stop: { runId: 'run', confirmToken: 's200' },
   doctorlink: { label: 's80' }, doctorrevoke: { id: 's100' },
-  memberapprove: { email: 'email' }, memberreject: { email: 'email' },
+  memberapprove: { email: 'email' }, memberreject: { email: 'email' }, memberinvite: { email: 'email' },
   chat: { q: 's2000', history: 'history' },
   queueadd: { runId: 'run', want: 's100', priority: 'priority',
               deadline: 's40n', note: 's200', startAnytime: 'b' },
@@ -824,7 +859,7 @@ function validateBody(body) {
   var required = { doctor: ['k'], run: ['runId'], poll: ['runId'], pick: ['runId'],
     gate: ['runId'], dispatch: ['runId'], stoprequest: ['runId'], stop: ['runId'],
     queueadd: ['runId'], queuecancel: ['id'], doctorrevoke: ['id'],
-    memberapprove: ['email'], memberreject: ['email'], chat: ['q'],
+    memberapprove: ['email'], memberreject: ['email'], memberinvite: ['email'], chat: ['q'],
     kaggle: ['username', 'token'], quotapanel: ['members'] }[body.action] || [];
   for (var i = 0; i < required.length; i++) {
     if (body[required[i]] === undefined || body[required[i]] === '') return false;
@@ -908,7 +943,7 @@ function handle(e) {
     if (body.action === 'poll') {
       var rrPoll = readRate(who.email); if (!rrPoll.ok) return out({ ok: false, error: rrPoll.error });
       if (!chatAllowed(who.email)) return out(joinFirst());
-      return out(memberView(pollRun(body.runId), who.email));
+      return out(memberView(pollRun(body.runId, who.email), who.email));
     }
     if (body.action === 'runs') {
       var rrRuns = readRate(who.email); if (!rrRuns.ok) return out({ ok: false, error: rrRuns.error });
@@ -928,7 +963,13 @@ function handle(e) {
       if (!chatAllowed(who.email)) return out(joinFirst());
       var oneForMember = runSpec(body.runId);
       if (!oneForMember) return out({ ok: false, error: 'No such run.' });
-      return out(memberView({ ok: true, build: BUILD, run: publicRun(runState(oneForMember, false, null)) }, who.email));
+      var oneState = runState(oneForMember, false, null);
+      // Refuse another account's run outright (owner exempt); memberView
+      // still wraps the result so sessions on other accounts stay aliased.
+      if (runReadDenied(oneForMember, oneState, null, null, who.email)) {
+        return out({ ok: false, error: 'No such run.' });
+      }
+      return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState) }, who.email));
     }
     if (body.action === 'supervise') {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
@@ -942,6 +983,7 @@ function handle(e) {
     if (body.action === 'doctorlink') return out(withLock(function () { return doctorMint(who.email, body.label); }));
     if (body.action === 'memberapprove') return out(withLock(function () { return memberApprove(who.email, body.email); }));
     if (body.action === 'memberreject') return out(withLock(function () { return memberReject(who.email, body.email); }));
+    if (body.action === 'memberinvite') return out(withLock(function () { return memberInvite(who.email, body.email); }));
     if (body.action === 'joinstatus') {
       var rrJoin = readRate(who.email); if (!rrJoin.ok) return out({ ok: false, error: rrJoin.error });
       return out(joinStatus(who.email));
@@ -1016,7 +1058,7 @@ function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     action = String(b.action || '');
-    var mut = ['dispatch','queueadd','queuecancel','memberapprove','memberreject','doctorlink','doctorrevoke','autoresume','stoprequest','stop','kaggle','quotapanel'];
+    var mut = ['dispatch','queueadd','queuecancel','memberapprove','memberreject','memberinvite','doctorlink','doctorrevoke','autoresume','stoprequest','stop','kaggle','quotapanel'];
     if (b.idempotencyKey && mut.indexOf(action) >= 0) {
       var whoKey = hashKey(String(b.idToken || b.sup || '')); var bodyCopy = {}; for (var bk in b) if (bk !== 'idempotencyKey' && bk !== 'idToken' && bk !== 'sup') bodyCopy[bk] = b[bk]; key = 'idem:' + hashKey(action + ':' + whoKey + ':' + hashKey(JSON.stringify(bodyCopy)) + ':' + String(b.idempotencyKey).slice(0, 128));
       var hit = CacheService.getScriptCache().get(key);
@@ -1801,16 +1843,30 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
  *  Witnesses: the supervisor record (notify/runs.json) and the run's own
  *  checkpoint. The old per-run last-record fetch is gone: nothing wrote that
  *  file, so every poll paid a fetch for a guaranteed miss. */
-function pollRun(runId) {
+function pollRun(runId, requesterEmail) {
   if (!validRunId(runId)) return { ok: false, error: 'Which run?' };
   var pollCache = CacheService.getScriptCache();
-  var pollHit = pollCache.get('poll:' + runId);
-  if (pollHit) { try { return JSON.parse(pollHit); } catch (eP) { logSwallowed('poll cache parse', eP); } }
+  var memberAsking = !!requesterEmail && !isOwnerEmail(requesterEmail);
+  if (!memberAsking) {
+    var pollHit0 = pollCache.get('poll:' + runId);
+    if (pollHit0) { try { return JSON.parse(pollHit0); } catch (eP0) { logSwallowed('poll cache parse', eP0); } }
+  }
   var spec = runSpec(runId);
   if (!spec) return { ok: false, error: 'No such run in the store.' };
   var sup = (hfJson('notify/runs.json') || {})[runId] || null;
   var checkpoint = spec.runRepo ? hfModelJson(spec.runRepo, 'session.json') : null;
-  var member = (checkpoint && checkpoint.member) || (sup && sup.member) || null;
+  // Ownership before the cache and before any Kaggle call with the run
+  // owner's token: a member polling another account's run gets the same
+  // answer as a run that does not exist.
+  if (runReadDenied(spec, null, sup, checkpoint, requesterEmail)) {
+    return { ok: false, error: 'No such run in the store.' };
+  }
+  if (memberAsking) {
+    var pollHit = pollCache.get('poll:' + runId);
+    if (pollHit) { try { return JSON.parse(pollHit); } catch (eP) { logSwallowed('poll cache parse', eP); } }
+  }
+  var member = (checkpoint && checkpoint.member) || (sup && sup.member) ||
+    spec.member || spec.memberEmail || spec.ownerEmail || spec.email || null;
   var out2 = { ok: true, runId: runId, session: null, kaggle: null, checkpoint: checkpoint,
                phase: (sup && sup.phase) || null,
                step: (checkpoint && checkpoint.step !== undefined) ? checkpoint.step
@@ -1818,10 +1874,10 @@ function pollRun(runId) {
                lastMovedAt: lastMovedAt(checkpoint && checkpoint.at, sup && sup.recordAt),
                dispatchedAt: (sup && sup.dispatchedAt) || null };
   if (member) {
-    var m = memberToken(member);
+    var m = memberToken(accountEmailOf(member));
     if (m) out2.kaggle = kaggleStatus(m, runId);
     var nm = accountNames();
-    var lab = nm[String(member).toLowerCase()] || 'unassigned';
+    var lab = nm[accountEmailOf(member)] || 'unassigned';
     out2.session = { member: lab, memberLabel: lab,
                      session: (checkpoint && checkpoint.session) || null,
                      at: lastMovedAt(checkpoint && checkpoint.at, sup && sup.recordAt) };
@@ -2603,7 +2659,7 @@ function specsView() {
 }
 
 function capabilitiesView() {
-  return { stop: true, cooperativeStop: true, kaggleKernelKill: false };
+  return { stop: true, cooperativeStop: true, kaggleKernelKill: false, memberInvite: true };
 }
 function dedupeSpecs(list) {
   var out2 = [], seen = {};
@@ -3616,6 +3672,26 @@ function chatAllowed(email) {
   // usableRec: key on file, probe passed, approved. A passed probe is not an
   // approval, and a rejected record opens nothing.
   return usableRec(propTokenRec(e));
+}
+
+/** Owner-only invite: add an address to JOIN_ALLOWLIST. This only lets the
+ * person start joining; it neither approves them nor sends email. The
+ * current effective list (including the safe default) is preserved. */
+function memberInvite(email, target) {
+  if (!isOwnerEmail(email)) return { ok: false, error: 'Only the owner can invite a member.' };
+  var rl = rateLimit('member-invite', 60, 3600);
+  if (!rl.ok) return rl;
+  var t = String(target || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) return { ok: false, error: 'Which email address should be invited?' };
+  if (isOwnerEmail(t)) return { ok: true, email: t, invited: true, alreadyAllowed: true };
+  var list = joinAllowlist().slice();
+  var already = list.indexOf(t) >= 0;
+  if (!already) {
+    if (list.length >= 100) return { ok: false, error: 'The join allowlist is full.' };
+    list.push(t);
+    PropertiesService.getScriptProperties().setProperty('JOIN_ALLOWLIST', list.join(','));
+  }
+  return { ok: true, email: t, invited: true, alreadyAllowed: already, approvalRequired: true };
 }
 
 /**
