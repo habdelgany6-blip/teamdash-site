@@ -646,3 +646,8 @@ html[lang] body .quota-ring.unknown .quota-ring-center span{font-size:9.5px;whit
 
 /* .99: the Arabic nowrap rule was keeping a whole sentence on one line inside a chip */
 html[lang="ar"] .chip.paused,html[lang="ar"] .chip.status-badge,html[lang] .chip.status-badge{white-space:normal;max-width:100%;overflow-wrap:break-word;word-break:normal}
+
+/* .100: a date line inside the account strip could not shrink, so it ran off the card in Arabic */
+.account-strip-body,.account-strip-meta{min-width:0}
+.account-strip-meta{flex-wrap:wrap}
+.account-strip-meta>span{min-width:0;max-width:100%;overflow-wrap:break-word}
