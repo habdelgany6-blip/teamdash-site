@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.102";
+const BUILD = "2026-12-27.103";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -351,6 +351,11 @@ function repairTitle(value) {
     .replace(/\uFFFD/g, "—")
     .replace(/\s+\?\s+/g, " — ")
     .replace(/\s+\u2013\s+/g, " — ");
+}
+function reasonHtml(value, run) {
+  const txt = reasonText(value, run);
+  const latin = /[A-Za-z]/.test(txt) && !/[\u0600-\u06FF]/.test(txt);
+  return latin ? `<bdi dir="ltr">${esc(txt)}</bdi>` : esc(txt);
 }
 function reasonText(value, run) {
   const text = (Array.isArray(value) ? value.join("; ") : String(value == null ? "" : value)).trim();
@@ -1564,10 +1569,10 @@ function startHtml() {
       ${recommended && recommended.kaggle === c.kaggle ? `<span class="chip done">${esc(t("recommended"))}</span>` : ""}
       <span class="meta"><span>${q ? esc(quotaAgeText(q)) : isNum(n.hoursLeft) ? esc(hoursLeftText(n.hoursLeft)) : esc(t("notCounted")) + " · " + esc(t("quotaUnknownReason"))}</span>
       <span>${isNum(n.usedH) ? fmtNum(n.usedH) + " " + esc(hoursUnit(n.usedH)) + " " + esc(t("used")) : esc(t("notCounted"))}</span>
-      <span>${esc(fresh ? (n.running ? t("busy") : t("free")) : t("usageSinceUnknown"))}</span>
+      <span>${esc(fresh ? (n.running ? t("busy") : t("free")) : q && quotaReading(q).hasReading ? t("usageSinceUnknown") : t("noQuotaFigure"))}</span>
       ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
       </span>
-      ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(reasonText(b))}</span></span>`).join("")}
+      ${(c.blockers || []).map((b) => `<span class="meta"><span>${reasonHtml(b)}</span></span>`).join("")}
     </label>`;
   }).join("");
   const selectedRun = (state.board.runs || []).find((r) => r.runId === state.startRunId) || dedupedSpecs().find((x) => x.runId === state.startRunId) || null;
