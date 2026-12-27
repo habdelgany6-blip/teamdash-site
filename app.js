@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.101";
+const BUILD = "2026-12-27.102";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1562,9 +1562,9 @@ function startHtml() {
       <input type="radio" name="account" value="${esc(c.kaggle)}" ${state.chosenAccount === c.kaggle ? "checked" : ""} ${eligible ? "" : "disabled"}>
       <strong>${esc(c.label || c.kaggle)}</strong>
       ${recommended && recommended.kaggle === c.kaggle ? `<span class="chip done">${esc(t("recommended"))}</span>` : ""}
-      <span class="meta"><span>${isNum(n.hoursLeft) ? esc(hoursLeftText(n.hoursLeft)) + (q ? " · " + esc(quotaAgeText(q)) : "") : esc(t("notCounted")) + " · " + esc(t("quotaUnknownReason"))}</span>
+      <span class="meta"><span>${q ? esc(quotaAgeText(q)) : isNum(n.hoursLeft) ? esc(hoursLeftText(n.hoursLeft)) : esc(t("notCounted")) + " · " + esc(t("quotaUnknownReason"))}</span>
       <span>${isNum(n.usedH) ? fmtNum(n.usedH) + " " + esc(hoursUnit(n.usedH)) + " " + esc(t("used")) : esc(t("notCounted"))}</span>
-      <span>${esc(fresh ? (n.running ? t("busy") : t("free")) : (q ? accountAvailability(q).text : t("noReading")))}</span>
+      <span>${esc(fresh ? (n.running ? t("busy") : t("free")) : t("usageSinceUnknown"))}</span>
       ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
       </span>
       ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(reasonText(b))}</span></span>`).join("")}
