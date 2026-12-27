@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.79";
+const BUILD = "2026-12-27.80";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -460,13 +460,34 @@ function reasonText(value, run) {
     [/waiting for (a )?(free )?account/gi, "بانتظار حساب متاح"],
     [/waiting for quota/gi, "بانتظار الحصة"],
     [/kernel (is )?running/gi, "النواة قيد التشغيل"],
-    [/session (is )?running/gi, "الجلسة قيد التشغيل"]
+    [/session (is )?running/gi, "الجلسة قيد التشغيل"],
+    [/no checkpoint(?: found| available)?/gi, "لا توجد نقطة حفظ"],
+    [/checkpoint (?:is )?missing/gi, "نقطة الحفظ مفقودة"],
+    [/waiting for (?:the )?owner(?: approval)?/gi, "بانتظار موافقة المالك"],
+    [/owner approval (?:is )?required/gi, "موافقة المالك مطلوبة"],
+    [/insufficient (?:gpu )?(?:quota|hours|time)/gi, "الحصة غير كافية"],
+    [/weekly (?:quota )?reset/gi, "إعادة تعيين الحصة الأسبوعية"],
+    [/out of quota/gi, "نفدت الحصة"],
+    [/cancelled|canceled/gi, "أُلغيت"],
+    [/interrupted/gi, "قُطعت"],
+    [/unavailable/gi, "غير متاحة"],
+    [/cannot|could not|unable to/gi, "تعذر"],
+    [/failed to/gi, "فشل في"],
+    [/exception|error/gi, "خطأ"],
+    [/\bkernel\b/gi, "النواة"],
+    [/\bsession\b/gi, "الجلسة"],
+    [/\baccount\b/gi, "الحساب"],
+    [/\brun\b/gi, "التشغيلة"],
+    [/\bplan\b/gi, "الخطة"],
+    [/\bstep\b/gi, "الخطوة"]
   ];
   pairs.forEach(([re, arText]) => { out = out.replace(re, arText); });
   out = out.replace(/\[([^\]]*)\]/g, "($1)").replace(/;/g, "\u061b").replace(/\s+\u061b/g, "\u061b");
   if (/^انتهت الجلسة/.test(out)) out = "متوقفة مؤقتًا — " + out;
   else if (/^أبلغ Kaggle عن اكتمال/.test(out)) out = "منتهية — " + out;
   else if (/^سجلت التشغيلة (توقفها|فشلها|فشلًا)/.test(out) || /^أبلغ Kaggle عن انتهاء النواة بخطأ/.test(out)) out = "فاشلة — " + out;
+  const residual = out.replace(/Kaggle|GPU|Top-1|exit|smoke|[A-Za-z]+-[0-9]+/gi, "");
+  if (/[A-Za-z]{3,}/.test(residual) && !/^السبب كما سُجل/.test(out)) out = "السبب كما سُجل: " + out;
   return westernDigits(out);
 }
 function fmtNum(value, digits) {
@@ -587,12 +608,17 @@ function toast(message) {
   render();
   setTimeout(() => { if (state.toast === message) { state.toast = ""; render(); } }, 5000);
 }
+const READ_ACTIONS = ["runs", "memberlist", "joinstatus", "queue", "pick", "gate", "run", "poll", "version"];
+const inFlightReads = new Map();
 const MUTATION_ACTIONS = ["dispatch", "queueadd", "queuecancel", "memberapprove", "memberreject", "doctorlink", "doctorrevoke", "autoresume", "kaggle", "stoprequest"];
 async function endpoint(body, timeoutMs) {
   const payload = Object.assign({}, body);
   const gen = state.accountGen;
   const uid = state.user ? state.user.uid : "";
   const isMutation = MUTATION_ACTIONS.includes(payload.action);
+  const readKey = READ_ACTIONS.includes(payload.action) ? uid + ":" + JSON.stringify(Object.keys(payload).sort().map((k) => [k, payload[k]])) : "";
+  if (readKey && inFlightReads.has(readKey)) return inFlightReads.get(readKey);
+  const runEndpoint = async () => {
   let mutationKey = "";
   if (isMutation && !payload.idempotencyKey) {
     mutationKey = payload.action + ":" + JSON.stringify(Object.keys(payload).sort().map((k) => [k, payload[k]]));
@@ -637,6 +663,10 @@ async function endpoint(body, timeoutMs) {
   if (mutationKey && result && !result.busy) delete state.pendingMutations[mutationKey];
   if (payload.action !== "doctor" && gen !== state.accountGen) { const e = new Error("account changed"); e.staleAccount = true; throw e; }
   return result;
+  };
+  const promise = runEndpoint();
+  if (readKey) { inFlightReads.set(readKey, promise); promise.then(() => inFlightReads.delete(readKey), () => inFlightReads.delete(readKey)); }
+  return promise;
 }
 function inAppBrowser() {
   return /WhatsApp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent || "");
@@ -2449,13 +2479,13 @@ setInterval(() => {
   if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
   loadBoard(false);
-}, 60000);
+}, 90000);
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
   if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
   if (state.isOwner === true && (state.screen === "members" || state.screen === "board" || state.screen === "ops")) loadMembers(false).then(render);
-}, 120000);
+}, 180000);
 async function checkVersion() {
   try {
     const controller = new AbortController();
