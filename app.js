@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.120";
+const BUILD = "2026-12-27.123";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1967,6 +1967,15 @@ function membersHtml() {
   ${bannerHtml("bad", state.membersError)}
   ${state.members.length ? rows : `<div class="card">${esc(t("membersEmpty"))}</div>`}`;
 }
+function doctorAgeText(minutes) {
+  if (!isNum(minutes)) return t("notRecorded");
+  if (minutes < 1) return t("justNow");
+  if (minutes >= 2880) {
+    const days = Math.max(1, Math.round(minutes / 1440));
+    return state.lang === "ar" ? "منذ " + countText(days, "day", ["يوم واحد", "يومان", "أيام", "يومًا"]) : countText(days, "day", []) + " ago";
+  }
+  return sinceAgeText(minutes);
+}
 function doctorIsFinished(r) {
   return ["finished", "done", "complete", "completed"].includes(String((r && r.state) || "").toLowerCase());
 }
@@ -2015,16 +2024,14 @@ function doctorCardHtml(r, withChart) {
   const why = reasonText(r.why || r.endReason || "", { phase: r.state });
   const meta = [`<span>${esc(t("stateCol"))}: ${esc(statusText(r.state))}</span>`, `<span>${esc(t("step"))}: ${esc(doctorStepText(r))}</span>`];
   if (sess != null) meta.push(`<span>${esc(t("sessions"))}: ${esc(countText(sess, "session", ["\u062c\u0644\u0633\u0629 \u0648\u0627\u062d\u062f\u0629", "\u062c\u0644\u0633\u062a\u0627\u0646", "\u062c\u0644\u0633\u0627\u062a", "\u062c\u0644\u0633\u0629"]))}</span>`);
-  if (lastMoved) meta.push(`<span>${esc(t("lastMoved"))}: ${esc(fmtTime(lastMoved))} (${esc(sinceAgeText(liveAgeMin(lastMoved, null, null)))})</span>`);
-  if (why) meta.push(`<span>${esc(t("reason"))}: ${esc(why)}</span>`);
-  const pts = Array.isArray(r.points) ? r.points.length : 0;
+  if (lastMoved) meta.push(`<span>${esc(t("lastMoved"))}: ${esc(fmtTime(lastMoved))} (${esc(doctorAgeText(liveAgeMin(lastMoved, null, null)))})</span>`);
+  if (why) meta.push(`<span>${esc(why)}</span>`);
   return `<div class="card" style="margin-bottom:10px">
     <div class="row"><strong class="grow">${esc(repairTitle(r.title || r.runId))}</strong><span class="chip">${esc(statusText(r.state))}</span></div>
     <div class="meta"><span><bdi dir="ltr">${esc(r.runId || "")}</bdi></span>${r.account ? `<span>${wbrText(accountLabel(r.account))}</span>` : ""}</div>
     <div class="meta">${meta.join("")}</div>
     ${noRecord ? `<div class="meta"><span>${esc(t("doctorNoRunRecord"))}</span></div>` : ""}
     ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
-    ${withChart && pts >= 100 ? sparkline(r.points, r.step, lastMoved) : ""}
   </div>`;
 }
 function doctorHtml() {
@@ -2041,14 +2048,14 @@ function doctorHtml() {
   <div id="doctor-status" style="margin-top:16px" aria-live="polite">${body}</div>`;
   }
   const runs = Array.isArray(data.runs) ? data.runs : [];
-  const research = runs.filter((r) => doctorPlanTarget(r) != null || bestValue(r) != null);
+  const research = runs.filter((r) => bestValue(r) != null || (isNum(r.step) && doctorPlanTarget(r) != null));
   const probes = runs.filter((r) => research.indexOf(r) < 0);
   const newest = runs.map((r) => r.lastMovedAt || r.updatedAt).filter(Boolean).sort().pop() || null;
   const runningN = runs.filter((r) => ["running", "starting", "dispatched"].includes(String((r && r.state) || "").toLowerCase())).length;
   const pausedN = runs.filter((r) => /paused/.test(String((r && r.state) || "").toLowerCase())).length;
   const finishedN = runs.filter(doctorIsFinished).length;
   const counts = `${countText(runs.length, "run", ["\u062a\u0634\u063a\u064a\u0644\u0629 \u0648\u0627\u062d\u062f\u0629", "\u062a\u0634\u063a\u064a\u0644\u062a\u0627\u0646", "\u062a\u0634\u063a\u064a\u0644\u0627\u062a", "\u062a\u0634\u063a\u064a\u0644\u0629"])} \u00b7 ${fmtNum(runningN, 0)} ${t("runningCount")} \u00b7 ${fmtNum(pausedN, 0)} ${t("statusPaused")} \u00b7 ${fmtNum(finishedN, 0)} ${t("statusFinished")}`;
-  const freshness = `${t("doctorLoadedNow")} \u00b7 ${t("doctorNewestData")}: ${newest ? fmtTime(newest) + " (" + sinceAgeText(liveAgeMin(newest, null, null)) + ")" : t("notRecorded")}`;
+  const freshness = `${t("doctorLoadedNow")} \u00b7 ${t("doctorNewestData")}: ${newest ? fmtTime(newest) + " (" + doctorAgeText(liveAgeMin(newest, null, null)) + ")" : t("notRecorded")}`;
   const exp = data.exp || data.expiresAt || null;
   return `${heading}
   <div class="meta"><span>${esc(freshness)}</span><span>${esc(counts)}</span></div>
