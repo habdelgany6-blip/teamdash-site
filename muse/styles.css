@@ -443,3 +443,12 @@ html[data-theme="light"] .button-link.primary{color:#fff}
 .checkline{min-height:44px;align-items:center}
 .radio-card input{width:22px;height:22px;vertical-align:middle}
 .info-expander .info-body{max-width:calc(100vw - 24px)}
+
+/* .77 audit fixes */
+.bottomnav{mask-image:none!important;-webkit-mask-image:none!important}
+.tablewrap{mask-image:none!important;-webkit-mask-image:none!important}
+.tablewrap table{min-width:460px}
+@media(min-width:701px){.table-scroll-hint{display:none}}
+.account-name{overflow-wrap:normal;word-break:keep-all}
+.ring-center{padding:18%;overflow:visible}
+@media(max-width:400px){.ring.compact{width:84px;height:84px}.ring-center{font-size:11px;line-height:1.15}}

@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.76";
+const BUILD = "2026-12-27.77";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -91,7 +91,7 @@ const STR = {
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Runs to resume", noCandidates: "No runs to resume", candidate: "Action",
     chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
-    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable here", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Appearance", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle reading yet", quotaNoRecordReason: "No quota record yet", historical: "historical record", historicalRunning: "not running now (old record)", stepChart: "Steps over time", checked: "Checked", current: "current", contactOwner: "Ask the owner directly", quotaAction: "What to do", pausedNote: "Paused runs can be resumed and use no GPU quota while paused \u2014 resuming still needs a free account, quota left, and a passing smoke gate", filterDefs: "Waiting: queued, not started · Paused: stopped between sessions, resumable · Stalled: started but not advancing", lastSeen: "Last seen", endReason: "End reason", durationNotRecorded: "duration not recorded", historySample: "Sampled rows — gaps between training cycles are expected; rows recorded together share one timestamp", stepNotReported: "not reported", completedAt: "session ended", stepsWord: "steps", completionNote: "Kaggle completion time; last activity not recorded", detailLoading: "Loading\u2026", freshnessAge: "ago", info: "Details", resumeRun: "Resume", open: "Open", willStart: "Selected", selected: "Selected", chooseRun: "Choose a run", chooseToStart: "Choose a run, then check accounts", compareCount: "Compare", answersHere: "Answers appear here", logOld: "Experiment log is old", pageNotFound: "Page not found", refreshing: "Refreshing", build: "Build", weeklyLimit: "Weekly limit", panelRead: "Panel read", boardChecked: "Board checked", stateCol: "State", acceptedWord: "Accepted", startAnytimeLabel: "Start anytime", perDay: "/ day", bestTop1: "Best result (Top-1)", hoursLeftLabel: "hours left", nothingRunning: "Nothing running", runningCount: "running", nothingNeedsYou: "Nothing needs you", showRuns: "Show runs", showingRuns: "Showing runs \u00b7 tap to clear", close: "Close", progress: "Progress", you: "You", duplicateEmail: "duplicate email", kaggleReported: "Kaggle reported", supervisorChecked: "Supervisor checked", frontendReceived: "Received here", trainingMoved: "Training last moved", stopRequested: "Stop requested", stopStillQuota: "Still using GPU quota until it stops", stopStopped: "Stopped \u2014 no longer using GPU quota", stopUnreachable: "Could not reach the run \u2014 it may still be using GPU quota", buildMeaning: "frontend version", quotaFromReading: "from a reading", lastKnownReading: "last known reading", quotaExhausted: "quota exhausted", chatPlaceholder: "Ask about a run, an account, or the best result", notePlaceholder: "Optional note", doctorLabelPlaceholder: "e.g. weekly check", failedNoReason: "failed \u2014 no reason recorded", scrollHint: "scroll sideways for more", owner: "Owner", latestEvents: "Latest events", heldRuns: "held", boardRuns: "Board runs", experimentRuns: "Experiment runs", heldExplanation: "Held runs are in Experiments and are not on the Board until released", shownOf: "shown of", runsWithoutSessions: "runs without sessions", finishedNoStart: "Finished runs cannot be started or queued", quotaUsedPct: "Quota used", compareMax: "Compare (max 4)", noFreshAccount: "No fresh measured account", staleAccount: "Stale reading — not counted as available", chartCurrent: "Current step", cleanExit: "ended cleanly (exit 0)", pausedSession: "paused between sessions", sort: "Sort", screens: "Screens", expires: "Expires", showMore: "Show more", tapAgain: "Tap again to confirm", working: "Working", unknownOutcome: "Outcome unknown \u2014 check the current state before retrying", gateRequired: "Smoke gate result required \u2014 check accounts & gate again", pickStale: "Check is stale \u2014 check accounts & gate again", runningNoStart: "Already running \u2014 cannot start or queue again", supervisorUnknown: "Supervisor state unknown", runningMismatch: "Running counts do not match between runs and accounts", lastSuccessfulRead: "Last successful read", dataMayBeStale: "Data may be stale", panelAgeUnknown: "panel age unknown", versionMismatch: "A different frontend version is published", reload: "Reload", duplicateActionDisabled: "Action disabled until records are merged", requestFailed: "Request failed", backendBusy: "Server busy \u2014 try again", notOwner: "Owner only", alreadyRunning: "Already running", quotaExhaustedMsg: "GPU quota exhausted", accountBusy: "Account is busy", invalidRequest: "Invalid request", rateLimited: "Too many requests \u2014 wait and retry", doctorStale: "Doctor data is stale", limitUnknown: "limit unknown", heldNoAccount: "Held runs have no account yet"
+    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable here", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Appearance", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle reading yet", quotaNoRecordReason: "No quota record yet", historical: "historical record", historicalRunning: "not running now (old record)", stepChart: "Steps over time", checked: "Checked", current: "current", contactOwner: "Ask the owner to check the Kaggle quota reading", quotaAction: "What to do", pausedNote: "Paused runs can be resumed and use no GPU quota while paused \u2014 resuming still needs a free account, quota left, and a passing smoke gate", filterDefs: "Waiting: queued, not started · Paused: stopped between sessions, resumable · Stalled: started but not advancing", lastSeen: "Last seen", endReason: "End reason", durationNotRecorded: "duration not recorded", historySample: "Sampled rows — gaps between training cycles are expected; rows recorded together share one timestamp", stepNotReported: "not reported", completedAt: "session ended", stepsWord: "steps", completionNote: "Kaggle completion time; last activity not recorded", detailLoading: "Loading\u2026", freshnessAge: "ago", info: "Details", resumeRun: "Resume", open: "Open", willStart: "Selected", selected: "Selected", chooseRun: "Choose a run", chooseToStart: "Choose a run, then check accounts", compareCount: "Compare", answersHere: "Answers appear here", logOld: "Experiment log is old", pageNotFound: "Page not found", refreshing: "Refreshing", build: "Build", weeklyLimit: "Weekly limit", panelRead: "Panel read", boardChecked: "Board checked", stateCol: "State", acceptedWord: "Owner approved", startAnytimeLabel: "Start anytime", perDay: "/ day", bestTop1: "Best result (Top-1)", hoursLeftLabel: "hours left", nothingRunning: "Nothing running", runningCount: "running", nothingNeedsYou: "Nothing needs you", showRuns: "Show runs", showingRuns: "Showing runs \u00b7 tap to clear", close: "Close", progress: "Progress", you: "You", duplicateEmail: "duplicate email", kaggleReported: "Kaggle reported", supervisorChecked: "Supervisor checked", frontendReceived: "Data received here", trainingMoved: "Training last moved", stopRequested: "Stop requested", stopStillQuota: "Still using GPU quota until it stops", stopStopped: "Stopped \u2014 no longer using GPU quota", stopUnreachable: "Could not reach the run \u2014 it may still be using GPU quota", buildMeaning: "frontend version", quotaFromReading: "from a reading", lastKnownReading: "last known reading", quotaExhausted: "quota exhausted", chatPlaceholder: "Ask about a run, an account, or the best result", notePlaceholder: "Optional note", doctorLabelPlaceholder: "e.g. weekly check", doctorHelp: "Read-only link, no sign-in; share only with someone who should see run status", readOnlyHelp: "Answers only; it cannot start, stop or change runs", failedNoReason: "failed \u2014 no reason recorded", scrollHint: "scroll sideways for more", owner: "Owner", latestEvents: "Latest events", heldRuns: "held", boardRuns: "Board runs", experimentRuns: "Experiment runs", heldExplanation: "Held runs are in Experiments and are not on the Board until released", shownOf: "shown of", runsWithoutSessions: "runs without sessions", finishedNoStart: "Finished runs cannot be started or queued", quotaUsedPct: "Quota used", compareMax: "Compare (max 4)", noFreshAccount: "No fresh measured account", staleAccount: "Stale reading — not counted as available", chartCurrent: "Current step", cleanExit: "ended cleanly (exit 0)", pausedSession: "paused between sessions", sort: "Sort", screens: "Screens", expires: "Expires", showMore: "Show more", tapAgain: "Tap again to confirm", working: "Working", unknownOutcome: "Outcome unknown \u2014 check the current state before retrying", gateRequired: "Smoke gate result required \u2014 check accounts & gate again", pickStale: "Check is stale \u2014 check accounts & gate again", runningNoStart: "Already running \u2014 cannot start or queue again", supervisorUnknown: "Supervisor state unknown", runningMismatch: "Running counts do not match between runs and accounts", lastSuccessfulRead: "Last successful read", dataMayBeStale: "Data may be stale", incompleteData: "Some data could not be verified", panelAgeUnknown: "panel age unknown", versionMismatch: "A different frontend version is published", reload: "Reload", duplicateActionDisabled: "Action disabled until records are merged", requestFailed: "Request failed", backendBusy: "Server busy \u2014 try again", notOwner: "Owner only", alreadyRunning: "Already running", quotaExhaustedMsg: "GPU quota exhausted", accountBusy: "Account is busy", invalidRequest: "Invalid request", rateLimited: "Too many requests \u2014 wait and retry", doctorStale: "Doctor data is stale", limitUnknown: "limit unknown", heldNoAccount: "Held runs have no account yet"
   },
   ar: {
     board: "اللوحة", start: "البدء", queue: "قائمة الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
@@ -163,7 +163,7 @@ const STR = {
     nightOpenNow: "مفتوحة الآن", nightOpensAt: "تفتح في", cairo: "القاهرة",
     candidates: "تشغيلات للاستئناف", noCandidates: "لا توجد تشغيلات للاستئناف", candidate: "الإجراء",
     chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
-    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط مجددًا للإيقاف", stopping: "جارٍ الإيقاف", stopUnavailable: "الإيقاف غير متاح", reason: "السبب", clearFilters: "مسح المرشحات", filters: "المرشحات", theme: "المظهر", lightTheme: "فاتح", darkTheme: "داكن", switchTheme: "تبديل المظهر", runActivityOld: "آخر نشاط للتشغيلات", dataFresh: "وقت قراءة البيانات", dataStale: "البيانات قديمة", quotaUnknownReason: "لا توجد قراءة من Kaggle بعد", quotaNoRecordReason: "لا يوجد سجل حصة بعد", historical: "سجل قديم", historicalRunning: "ليست قيد التشغيل الآن (سجل قديم)", stepChart: "الخطوات عبر الوقت", checked: "وقت الفحص", current: "الحالي", contactOwner: "اسأل المالك مباشرة", quotaAction: "المطلوب", pausedNote: "يمكن استئناف التشغيلة المتوقفة ولا تُستهلك حصة GPU أثناء التوقف — لكن الاستئناف يحتاج إلى حساب متاح وحصة متبقية وبوابة اختبار ناجحة", filterDefs: "بانتظار البدء: في القائمة ولم تبدأ · متوقفة مؤقتًا: بين الجلسات ويمكن استئنافها · متعثرة: بدأت ولا تتقدم", lastSeen: "آخر رصد", endReason: "سبب الانتهاء", durationNotRecorded: "المدة غير مسجلة", historySample: "صفوف عينة — الفجوات بين دورات التدريب متوقعة؛ والصفوف المسجلة معًا لها التوقيت نفسه", stepNotReported: "غير مُبلَّغة", completedAt: "انتهت الجلسة", stepsWord: "خطوة", completionNote: "وقت اكتمال Kaggle؛ آخر نشاط غير مسجل", detailLoading: "جارٍ التحميل\u2026", freshnessAge: "مضت", info: "التفاصيل", resumeRun: "استئناف", open: "فتح", willStart: "المُختارة", selected: "المُختارة", chooseRun: "اختر تشغيلة", chooseToStart: "اختر تشغيلة ثم افحص الحسابات", compareCount: "مقارنة", answersHere: "تظهر الإجابات هنا", logOld: "سجل التجارب قديم", pageNotFound: "الصفحة غير موجودة", refreshing: "جارٍ التحديث", build: "الإصدار", weeklyLimit: "الحد الأسبوعي", panelRead: "قراءة اللوحة", boardChecked: "فحص اللوحة", stateCol: "الحالة", acceptedWord: "مقبول", startAnytimeLabel: "البدء في أي وقت", perDay: "/ يوم", bestTop1: "أفضل نتيجة (Top-1)", hoursLeftLabel: "ساعة متبقية", nothingRunning: "لا شيء قيد التشغيل", runningCount: "قيد التشغيل", nothingNeedsYou: "لا شيء يحتاج إلى تدخل", showRuns: "عرض التشغيلات", showingRuns: "عرض التشغيلات · اضغط للإلغاء", close: "إغلاق", progress: "التقدم", you: "أنت", duplicateEmail: "بريد مكرر", kaggleReported: "أبلغ Kaggle", supervisorChecked: "فحص المشرف", frontendReceived: "وصلت إلى الواجهة", trainingMoved: "آخر تحرك للتدريب", stopRequested: "طُلب الإيقاف", stopStillQuota: "ما تزال تستهلك حصة GPU حتى تتوقف", stopStopped: "توقفت — لم تعد تستهلك حصة GPU", stopUnreachable: "تعذر الوصول إلى التشغيلة — قد تظل تستهلك حصة GPU", buildMeaning: "نسخة الواجهة", quotaFromReading: "من قراءة", lastKnownReading: "آخر قراءة معروفة", quotaExhausted: "نفدت الحصة", chatPlaceholder: "اسأل عن تشغيلة أو حساب أو أفضل نتيجة", notePlaceholder: "ملاحظة اختيارية", doctorLabelPlaceholder: "مثل: فحص أسبوعي", failedNoReason: "فاشلة — لا سبب مسجل", scrollHint: "مرر جانبيًا للمزيد", owner: "المالك", latestEvents: "أحدث الأحداث", heldRuns: "محتجزة", boardRuns: "تشغيلات اللوحة", experimentRuns: "تشغيلات التجارب", heldExplanation: "التشغيلات المحتجزة موجودة في التجارب وليست على اللوحة حتى تُحرر", shownOf: "معروض من", runsWithoutSessions: "تشغيلات بلا جلسات", finishedNoStart: "لا يمكن بدء التشغيلة المنتهية أو إضافتها إلى قائمة الانتظار", quotaUsedPct: "الحصة المستخدمة", compareMax: "مقارنة (الحد 4)", noFreshAccount: "لا يوجد حساب مقاس حديثًا", staleAccount: "قراءة قديمة — لا تُحسب متاحة", chartCurrent: "الخطوة الحالية", cleanExit: "انتهت دون خطأ (رمز الخروج 0)", pausedSession: "متوقفة بين الجلسات", sort: "الترتيب", screens: "الشاشات", expires: "تنتهي في", showMore: "عرض المزيد", tapAgain: "اضغط مجددًا للتأكيد", working: "جارٍ التنفيذ", unknownOutcome: "النتيجة غير معروفة \u2014 تحقق من الحالة الحالية قبل إعادة المحاولة", gateRequired: "نتيجة بوابة الاختبار مطلوبة \u2014 افحص الحسابات والبوابة مجددًا", pickStale: "الفحص قديم \u2014 افحص الحسابات والبوابة مجددًا", runningNoStart: "قيد التشغيل بالفعل \u2014 لا يمكن بدؤها أو إضافتها مجددًا", supervisorUnknown: "حالة المشرف غير معروفة", runningMismatch: "عدد التشغيلات الجارية غير متطابق بين التشغيلات والحسابات", lastSuccessfulRead: "آخر قراءة ناجحة", dataMayBeStale: "قد تكون البيانات قديمة", panelAgeUnknown: "عمر قراءة اللوحة غير معروف", versionMismatch: "توجد نسخة واجهة مختلفة منشورة", reload: "إعادة التحميل", duplicateActionDisabled: "الإجراء معطل حتى تُدمج السجلات", requestFailed: "فشل الطلب", backendBusy: "الخادم مشغول \u2014 حاول مجددًا", notOwner: "للمالك فقط", alreadyRunning: "قيد التشغيل بالفعل", quotaExhaustedMsg: "نفدت حصة GPU", accountBusy: "الحساب مشغول", invalidRequest: "طلب غير صالح", rateLimited: "طلبات كثيرة \u2014 انتظر ثم حاول مجددًا", doctorStale: "بيانات الطبيب قديمة", limitUnknown: "الحد غير معروف", heldNoAccount: "لا حساب للتشغيلات المحتجزة بعد"
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط مجددًا للإيقاف", stopping: "جارٍ الإيقاف", stopUnavailable: "الإيقاف غير متاح", reason: "السبب", clearFilters: "مسح المرشحات", filters: "المرشحات", theme: "المظهر", lightTheme: "فاتح", darkTheme: "داكن", switchTheme: "تبديل المظهر", runActivityOld: "آخر نشاط للتشغيلات", dataFresh: "وقت قراءة البيانات", dataStale: "البيانات قديمة", quotaUnknownReason: "لا توجد قراءة من Kaggle بعد", quotaNoRecordReason: "لا يوجد سجل حصة بعد", historical: "سجل قديم", historicalRunning: "ليست قيد التشغيل الآن (سجل قديم)", stepChart: "الخطوات عبر الوقت", checked: "وقت الفحص", current: "الحالي", contactOwner: "اطلب من المالك فحص قراءة حصة Kaggle", quotaAction: "المطلوب", pausedNote: "يمكن استئناف التشغيلة المتوقفة ولا تُستهلك حصة GPU أثناء التوقف — لكن الاستئناف يحتاج إلى حساب متاح وحصة متبقية وبوابة اختبار ناجحة", filterDefs: "بانتظار البدء: في القائمة ولم تبدأ · متوقفة مؤقتًا: بين الجلسات ويمكن استئنافها · متعثرة: بدأت ولا تتقدم", lastSeen: "آخر رصد", endReason: "سبب الانتهاء", durationNotRecorded: "المدة غير مسجلة", historySample: "صفوف عينة — الفجوات بين دورات التدريب متوقعة؛ والصفوف المسجلة معًا لها التوقيت نفسه", stepNotReported: "غير مُبلَّغة", completedAt: "انتهت الجلسة", stepsWord: "خطوة", completionNote: "وقت اكتمال Kaggle؛ آخر نشاط غير مسجل", detailLoading: "جارٍ التحميل\u2026", freshnessAge: "مضت", info: "التفاصيل", resumeRun: "استئناف", open: "فتح", willStart: "المُختارة", selected: "المُختارة", chooseRun: "اختر تشغيلة", chooseToStart: "اختر تشغيلة ثم افحص الحسابات", compareCount: "مقارنة", answersHere: "تظهر الإجابات هنا", logOld: "سجل التجارب قديم", pageNotFound: "الصفحة غير موجودة", refreshing: "جارٍ التحديث", build: "الإصدار", weeklyLimit: "الحد الأسبوعي", panelRead: "قراءة اللوحة", boardChecked: "فحص اللوحة", stateCol: "الحالة", acceptedWord: "وافق المالك", startAnytimeLabel: "البدء في أي وقت", perDay: "/ يوم", bestTop1: "أفضل نتيجة (Top-1)", hoursLeftLabel: "ساعة متبقية", nothingRunning: "لا شيء قيد التشغيل", runningCount: "قيد التشغيل", nothingNeedsYou: "لا شيء يحتاج إلى تدخل", showRuns: "عرض التشغيلات", showingRuns: "عرض التشغيلات · اضغط للإلغاء", close: "إغلاق", progress: "التقدم", you: "أنت", duplicateEmail: "بريد مكرر", kaggleReported: "أبلغ Kaggle", supervisorChecked: "فحص المشرف", frontendReceived: "وصلت البيانات إلى الواجهة", trainingMoved: "آخر تحرك للتدريب", stopRequested: "طُلب الإيقاف", stopStillQuota: "ما تزال تستهلك حصة GPU حتى تتوقف", stopStopped: "توقفت — لم تعد تستهلك حصة GPU", stopUnreachable: "تعذر الوصول إلى التشغيلة — قد تظل تستهلك حصة GPU", buildMeaning: "نسخة الواجهة", quotaFromReading: "من قراءة", lastKnownReading: "آخر قراءة معروفة", quotaExhausted: "نفدت الحصة", chatPlaceholder: "اسأل عن تشغيلة أو حساب أو أفضل نتيجة", notePlaceholder: "ملاحظة اختيارية", doctorLabelPlaceholder: "مثل: فحص أسبوعي", doctorHelp: "رابط للقراءة فقط دون تسجيل دخول؛ شاركه فقط مع من يحق له رؤية حالة التشغيلات", readOnlyHelp: "يجيب فقط؛ لا يبدأ أو يوقف أو يغيّر التشغيلات", failedNoReason: "فاشلة — لا سبب مسجل", scrollHint: "مرر جانبيًا للمزيد", owner: "المالك", latestEvents: "أحدث الأحداث", heldRuns: "محتجزة", boardRuns: "تشغيلات اللوحة", experimentRuns: "تشغيلات التجارب", heldExplanation: "التشغيلات المحتجزة موجودة في التجارب وليست على اللوحة حتى تُحرر", shownOf: "معروض من", runsWithoutSessions: "تشغيلات بلا جلسات", finishedNoStart: "لا يمكن بدء التشغيلة المنتهية أو إضافتها إلى قائمة الانتظار", quotaUsedPct: "الحصة المستخدمة", compareMax: "مقارنة (الحد 4)", noFreshAccount: "لا يوجد حساب مقاس حديثًا", staleAccount: "قراءة قديمة — لا تُحسب متاحة", chartCurrent: "الخطوة الحالية", cleanExit: "انتهت دون خطأ (رمز الخروج 0)", pausedSession: "متوقفة بين الجلسات", sort: "الترتيب", screens: "الشاشات", expires: "تنتهي في", showMore: "عرض المزيد", tapAgain: "اضغط مجددًا للتأكيد", working: "جارٍ التنفيذ", unknownOutcome: "النتيجة غير معروفة \u2014 تحقق من الحالة الحالية قبل إعادة المحاولة", gateRequired: "نتيجة بوابة الاختبار مطلوبة \u2014 افحص الحسابات والبوابة مجددًا", pickStale: "الفحص قديم \u2014 افحص الحسابات والبوابة مجددًا", runningNoStart: "قيد التشغيل بالفعل \u2014 لا يمكن بدؤها أو إضافتها مجددًا", supervisorUnknown: "حالة المشرف غير معروفة", runningMismatch: "عدد التشغيلات الجارية غير متطابق بين التشغيلات والحسابات", lastSuccessfulRead: "آخر قراءة ناجحة", dataMayBeStale: "قد تكون البيانات قديمة", incompleteData: "تعذر التحقق من بعض البيانات", panelAgeUnknown: "عمر قراءة اللوحة غير معروف", versionMismatch: "توجد نسخة واجهة مختلفة منشورة", reload: "إعادة التحميل", duplicateActionDisabled: "الإجراء معطل حتى تُدمج السجلات", requestFailed: "فشل الطلب", backendBusy: "الخادم مشغول \u2014 حاول مجددًا", notOwner: "للمالك فقط", alreadyRunning: "قيد التشغيل بالفعل", quotaExhaustedMsg: "نفدت حصة GPU", accountBusy: "الحساب مشغول", invalidRequest: "طلب غير صالح", rateLimited: "طلبات كثيرة \u2014 انتظر ثم حاول مجددًا", doctorStale: "بيانات الطبيب قديمة", limitUnknown: "الحد غير معروف", heldNoAccount: "لا حساب للتشغيلات المحتجزة بعد"
   }
 };
 const state = {
@@ -341,6 +341,7 @@ function isStartableRun(run) { return !!run && !isFinishedRun(run) && !["running
 function isStoppableRun(run) { return ["running", "starting", "dispatched"].includes(runPhase(run)); }
 function heldSpecs() { const boardIds = new Set(((state.board && state.board.runs) || []).map((r) => r.runId)); return dedupedSpecs().filter((x) => x.held && !boardIds.has(x.runId)); }
 function hoursText(n) { if (!isNum(n)) return t("unknown"); if (state.lang !== "ar") return fmtNum(n, 1) + " h"; if (Math.abs(n - 1) < 0.05) return "ساعة واحدة"; if (Math.abs(n - 2) < 0.05) return "ساعتان"; const whole = Math.abs(n - Math.round(n)) < 0.05; return fmtNum(n, 1) + ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11) ? " ساعات" : " ساعة"); }
+function hoursLeftText(n) { if (!isNum(n)) return t("unknown"); if (state.lang !== "ar") return fmtNum(n, 1) + " hours left"; if (Math.abs(n - 1) < 0.05) return "ساعة واحدة متبقية"; if (Math.abs(n - 2) < 0.05) return "ساعتان متبقيتان"; const whole = Math.abs(n - Math.round(n)) < 0.05; return fmtNum(n, 1) + ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11) ? " ساعات متبقية" : " ساعة متبقية"); }
 function durationText(minutes) { if (!isNum(minutes) || minutes < 0) return t("durationNotRecorded"); if (minutes < 120) { const m = Math.round(minutes); return state.lang === "ar" ? arPlural(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة") : fmtNum(m, 0) + " min"; } return ageText(minutes); }
 function repairTitle(value) {
   return String(value == null ? "" : value)
@@ -456,7 +457,7 @@ function fmtNum(value, digits) {
 function fmtTime(value) {
   if (!value) return t("notRecorded");
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return westernDigits(String(value));
+  if (Number.isNaN(d.getTime())) { const raw = westernDigits(String(value)); if (state.lang !== "ar") return raw; const months = {Jan:"يناير",Feb:"فبراير",Mar:"مارس",Apr:"أبريل",May:"مايو",Jun:"يونيو",Jul:"يوليو",Aug:"أغسطس",Sep:"سبتمبر",Oct:"أكتوبر",Nov:"نوفمبر",Dec:"ديسمبر"}; return raw.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => months[m]).replace(/\bEEST\b/g, "بتوقيت القاهرة (صيفًا)").replace(/\bEET\b/g, "بتوقيت القاهرة (شتاءً)"); }
   const tzPart = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", timeZoneName: "short", hour: "2-digit" }).formatToParts(d).find((part) => part.type === "timeZoneName");
   const tz = tzPart ? tzPart.value : "";
   const body = d.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Africa/Cairo" });
@@ -526,7 +527,7 @@ function sinceAgeText(minutes) {
 function liveAgeMin(iso, fallbackAgeMin, payloadAt) {
   const now = state.nowMs || Date.now();
   const at = iso ? new Date(iso).getTime() : NaN;
-  if (Number.isFinite(at)) return Math.max(0, (now - at) / 60000);
+  if (Number.isFinite(at)) return (now - at) / 60000;
   if (isNum(fallbackAgeMin)) {
     const base = payloadAt ? new Date(payloadAt).getTime() : NaN;
     const extra = Number.isFinite(base) ? Math.max(0, (now - base) / 60000) : 0;
@@ -538,8 +539,8 @@ function whyChip(why, run) {
   let text = reasonText(why, run);
   if (run && text) {
     const stateLabel = phaseText(run);
-    [" \u2014 ", " - "].forEach((sep) => { if (text.startsWith(stateLabel + sep)) text = text.slice(stateLabel.length + sep.length); });
-    if (text === stateLabel) text = "";
+    [" \u2014 ", " - "].forEach((sep) => { if (text.toLowerCase().startsWith((stateLabel + sep).toLowerCase())) text = text.slice(stateLabel.length + sep.length); });
+    if (text.toLowerCase() === stateLabel.toLowerCase()) text = "";
   }
   if (!text) return "";
   return `<span class="reason-text" title="${esc(text)}">${esc(text)}</span>`;
@@ -775,7 +776,6 @@ async function loadBoard(manual) {
       if (res.resume) state.resume = res.resume;
     } else if (res && res.join) {
       await refreshJoin();
-      return;
     } else {
       state.boardError = res && res.error ? backendErrorText(res.error) : t("endpointUnreachable");
     }
@@ -889,6 +889,9 @@ function sessionAccount(run, session) {
   return matches.size === 1 ? Array.from(matches)[0] : "";
 }
 function sourceText(value) {
+  const key = String(value || "").toLowerCase().replace(/[\s_-]+/g, " ").trim();
+  if (key === "supervisor billing" || key === "supervisor billed") return state.lang === "ar" ? "فوترة المشرف" : "supervisor billed";
+  if (key === "kaggle panel" || key === "panel read") return state.lang === "ar" ? "لوحة Kaggle" : "Kaggle panel";
   const raw = String(value == null ? "" : value).trim();
   if (!raw) return t("notReported");
   if (raw.toLowerCase() === "kaggle panel") return t("kagglePanel");
@@ -898,7 +901,7 @@ function sourceText(value) {
 function fmtLocal(iso, local) {
   if (iso) return fmtTime(iso);
   const text = westernDigits(local || fmtTime(iso));
-  return state.lang === "ar" ? text.replace(/\bEEST\b/g, "بتوقيت القاهرة (صيفًا)").replace(/\bEET\b/g, "بتوقيت القاهرة (شتاءً)") : text;
+  return state.lang === "ar" ? fmtTime(text) : text;
 }
 function nightText(night) {
   const n = night || {};
@@ -1065,7 +1068,7 @@ function quotaAgeText(m) {
   const age = isNum(reading.readAgeMin) ? " · " + t("quotaFromReading") + " " + sinceAgeText(reading.readAgeMin) : " · " + (reading.hasPanelReading ? t("panelAgeUnknown") : t("panelRead") + ": " + t("notRecorded"));
   const stalePrefix = reading.stale ? t("lastKnownReading") + ": " : "";
   const exhausted = hoursLeft === 0 ? " · " + t("quotaExhausted") : "";
-  const leftText = hoursLeft == null ? t("unknown") + " (" + t("limitUnknown") + ")" : fmtNum(hoursLeft) + " " + t("hoursLeftLabel");
+  const leftText = hoursLeft == null ? t("unknown") + " (" + t("limitUnknown") + ")" : hoursLeftText(hoursLeft);
   return stalePrefix + leftText + age + exhausted;
 }
 function accountFilterButton(m) {
@@ -1121,7 +1124,7 @@ function freshnessHtml() {
   const oldestAge = ages.length ? Math.max.apply(null, ages) : null;
   const sup = board.supervisor || {};
   const supAge = liveAgeMin(sup.lastTickAt, sup.lastTickAgeMin, board.at);
-  const readAge = state.boardReadAt ? Math.max(0, ((state.nowMs || Date.now()) - state.boardReadAt.getTime()) / 60000) : null;
+  const readAge = state.lastSuccessfulReadAt ? Math.max(0, ((state.nowMs || Date.now()) - state.lastSuccessfulReadAt.getTime()) / 60000) : null;
   const panelAges = quotaMembers().map((m) => m.panel && m.panel.readAt ? liveAgeMin(m.panel.readAt, null, board.at) : null).filter(isNum);
   const kaggleAge = panelAges.length ? Math.max.apply(null, panelAges) : null;
   const quotaRunning = quotaMembers().filter((m) => m.running);
@@ -1142,7 +1145,7 @@ function freshnessHtml() {
     const pct = isNum(m.usedPct) && m.usedPct >= 0 && m.usedPct <= 100 ? m.usedPct
       : isNum(m.level) && m.level >= 0 && m.level <= 1 ? m.level * 100 : null;
     if (!isNum(m.usedH) || pct == null || pct < 90 || left == null) return;
-    html += bannerHtml("bad", (reading.stale ? t("lastKnown") + ": " : "") + t("quotaWarning") + ": " + (m.kaggle || "") + " " + pctText(pct, 1) + " " + t("used") + ", " + fmtNum(left) + " " + t("hoursLeftLabel") + reading.suffix);
+    html += bannerHtml("bad", (reading.stale ? t("lastKnown") + ": " : "") + t("quotaWarning") + ": " + (m.kaggle || "") + " " + pctText(pct, 1) + " " + t("used") + ", " + hoursLeftText(left) + reading.suffix);
   });
   return html;
 }
@@ -1150,8 +1153,10 @@ function staleBannerHtml() {
   if (!state.board) return "";
   const last = state.lastSuccessfulReadAt || state.boardReadAt;
   const ageMin = last ? ((state.nowMs || Date.now()) - last.getTime()) / 60000 : null;
-  if (!state.boardError && !(isNum(ageMin) && ageMin > 5)) return "";
-  const parts = [t("dataMayBeStale")];
+  const inc = state.board.incomplete || {};
+  const incomplete = inc.runs || inc.queue || inc.resume;
+  if (!incomplete && !state.boardError && !(isNum(ageMin) && ageMin > 5)) return "";
+  const parts = [incomplete ? t("incompleteData") : t("dataMayBeStale")];
   if (state.boardError) parts.push(state.boardError);
   if (last) parts.push(t("lastSuccessfulRead") + ": " + fmtTime(last.toISOString()) + (isNum(ageMin) ? " (" + sinceAgeText(ageMin) + ")" : ""));
   return bannerHtml("freshness-old", parts.join(" · "));
@@ -1170,7 +1175,7 @@ function needsYouHtml() {
     const paused = rank(r) === 0;
     return `<div class="card exception-row needs-row" data-run="${esc(r.runId)}" data-open-force="1">
       <span class="grow"><strong><bdi class="run-title">${esc(repairTitle(r.title || r.runId))}</bdi></strong> <span class="muted small">${esc(r.runId)}</span> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span>
-      <span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(r)}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>
+      <span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(r)}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>
       ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}
     </div>`;
   }).join("");
@@ -1232,7 +1237,7 @@ function runRow(run) {
   return `<div class="runrow${run.held ? " held-row" : ""}" data-run="${esc(run.runId)}">
     <button type="button" class="run-main-btn" ${run.held ? "disabled aria-disabled=\"true\"" : `data-action="open-run" data-run="${esc(run.runId)}"`}>
       <span class="title"><bdi class="run-title">${esc(repairTitle(run.title || run.runId))}</bdi></span> <span class="muted small">${esc(run.runId)}</span>
-      <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))}: ${step == null ? unknownHtml("stepNotReported") : esc(step)} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(run)}</span><span>${moved}</span></span>
+      <span class="meta"><span><bdi dir="ltr">${esc(accountLabel(run.memberLabel || run.member))}</bdi></span><span>${esc(t("step"))}: ${step == null ? unknownHtml("stepNotReported") : esc(step)} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(run)}</span><span>${moved}</span></span>
       ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
     </button>
     <span class="run-side"><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
@@ -1310,8 +1315,8 @@ function runDetailHtml(run) {
     <div class="kv">
       <div class="card"><div class="k">${esc(t("step"))}</div><div class="v num">${isNum(run.step) ? fmtNum(run.step, 0) : unknownHtml("stepNotReported")}</div></div>
       <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(runTarget(run)) ? fmtNum(runTarget(run), 0) : dashHtml("planUnknown")}</div></div>
-      <div class="card"><div class="k">${esc(t("bestTop1"))}</div><div class="v">${bestHtml(run)}</div></div>
-      <div class="card account-tile"><div class="k">${esc(t("account"))}</div><div class="v account-name" dir="ltr" title="${esc(accountLabel(run.memberLabel || run.member))}">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
+      <div class="card"><div class="k"><bdi>${esc(t("bestTop1"))}</bdi></div><div class="v">${bestHtml(run)}</div></div>
+      <div class="card account-tile"><div class="k">${esc(t("account"))}</div><div class="v account-name" dir="ltr" title="<bdi dir="ltr">${esc(accountLabel(run.memberLabel || run.member))}</bdi>"><bdi dir="ltr">${esc(accountLabel(run.memberLabel || run.member))}</bdi></div></div>
       <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
     </div>
@@ -1397,7 +1402,7 @@ function startHtml() {
       <input type="radio" name="account" value="${esc(c.kaggle)}" ${state.chosenAccount === c.kaggle ? "checked" : ""} ${eligible ? "" : "disabled"}>
       <strong>${esc(c.label || c.kaggle)}</strong>
       ${recommended && recommended.kaggle === c.kaggle ? `<span class="chip done">${esc(t("recommended"))}</span>` : ""}
-      <span class="meta"><span>${isNum(n.hoursLeft) ? fmtNum(n.hoursLeft) + " " + esc(t("hoursLeftLabel")) + (q ? " \u00b7 " + esc(quotaAgeText(q)) : "") : esc(t("notCounted")) + " \u00b7 " + esc(t("quotaUnknownReason"))}</span>
+      <span class="meta"><span>${isNum(n.hoursLeft) ? esc(hoursLeftText(n.hoursLeft)) + (q ? " \u00b7 " + esc(quotaAgeText(q)) : "") : esc(t("notCounted")) + " \u00b7 " + esc(t("quotaUnknownReason"))}</span>
       <span>${isNum(n.usedH) ? fmtNum(n.usedH) + " " + esc(t("hours")) + " " + esc(t("used")) : esc(t("notCounted"))}</span>
       <span>${esc(n.running ? t("busy") : t("free"))}</span>
       ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
@@ -1410,7 +1415,7 @@ function startHtml() {
   const selectedRun = (state.board.runs || []).find((r) => r.runId === state.startRunId) || dedupedSpecs().find((x) => x.runId === state.startRunId) || null;
   const selectedFinished = selectedRun && !isStartableRun(selectedRun);
   const selectedPreview = state.startRunId && selectedRun
-    ? `<span>${esc(t("selected"))}: <strong><bdi class="run-title">${esc(repairTitle(selectedRun.title || selectedRun.runId))}</bdi></strong> <span class="muted">${esc(state.startRunId)}</span></span><span>${esc(t("state"))}: ${esc(phaseText(selectedRun))}</span><span>${esc(t("step"))}: ${isNum(selectedRun.step) ? esc(fmtNum(selectedRun.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(selectedRun)) ? esc(fmtNum(runTarget(selectedRun), 0)) : dashHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(selectedRun)}</span>${state.chosenAccount ? `<span>${esc(t("account"))}: <bdi dir="ltr">${esc(state.chosenAccount)}</bdi></span>` : ""}`
+    ? `<span>${esc(t("selected"))}: <strong><bdi class="run-title">${esc(repairTitle(selectedRun.title || selectedRun.runId))}</bdi></strong> <span class="muted">${esc(state.startRunId)}</span></span><span>${esc(t("state"))}: ${esc(phaseText(selectedRun))}</span><span>${esc(t("step"))}: ${isNum(selectedRun.step) ? esc(fmtNum(selectedRun.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(selectedRun)) ? esc(fmtNum(runTarget(selectedRun), 0)) : dashHtml("planUnknown")}</span><span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(selectedRun)}</span>${state.chosenAccount ? `<span>${esc(t("account"))}: <bdi dir="ltr">${esc(state.chosenAccount)}</bdi></span>` : ""}`
     : `<span>${esc(t("chooseToStart"))}</span>`;
   return `<h1>${esc(t("start"))}</h1>
   <div class="field"><label for="start-run">${esc(t("pickRun"))}</label>
@@ -1511,7 +1516,7 @@ function resumeHtml() {
       <div class="row"><strong class="grow">${esc(run.title || run.runId)}</strong><span class="muted small">${esc(run.runId)}</span><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
       <div class="meta"><span>${esc(accountLabel(account || run.memberLabel || run.member))}</span>
       <span>${esc(t("step"))}: ${isNum(run.step) ? fmtNum(run.step, 0) : unknownHtml("stepNotReported")} / ${isNum(runTarget(run)) ? fmtNum(runTarget(run), 0) : dashHtml("planUnknown")}</span>
-      <span>${esc(t("bestTop1"))}: ${bestHtml(run)}</span>
+      <span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(run)}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</span>
       ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}${why ? whyChip(why, run) : run.phaseWhy ? whyChip(run.phaseWhy, run) : ""}</div>
       ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
@@ -1577,7 +1582,7 @@ function opsHtml() {
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
   <h2>${esc(t("latestEvents"))}</h2>
   <div class="meta"><span>${fmtNum(state.showMore["ops-events"] ? events.length : Math.min(30, events.length), 0)} ${esc(t("shownOf"))} ${fmtNum(events.length, 0)}</span><span>${fmtNum(runs.filter((r) => !(r.sessions || []).length).length, 0)} ${esc(t("runsWithoutSessions"))}</span></div>
-  ${events.length ? (() => { const cap = cappedList("ops-events", events, 30); return tableWrap(`<table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${cap.shown.map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(sessionStateText({ phase: e.phase }, e))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : unknownHtml("notRecordedTitle")}</td><td dir="ltr">${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}</tbody></table>`) + cap.more; })() : `<div class="card muted">${esc(t("notReported"))}</div>`}
+  ${events.length ? (() => { const cap = cappedList("ops-events", events, 30); return tableWrap(`<table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${cap.shown.map((e) => `<tr><td><bdi class="run-title">${esc(repairTitle(e.title || e.runId))}</bdi></td><td>${esc(e.session || t("unknown"))}</td><td>${esc(sessionStateText({ phase: e.phase }, e))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : unknownHtml("notRecordedTitle")}</td><td dir="ltr">${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}</tbody></table>`) + cap.more; })() : `<div class="card muted">${esc(t("notReported"))}</div>`}
   <h2>${esc(t("doctor"))}</h2>
   ${bannerHtml("bad", state.doctorLinkError)}
   <form id="doctor-link-form" class="card"><div class="field"><label for="d-label">${esc(t("doctorLabel"))}</label><input id="d-label" name="label" maxlength="80" placeholder="${esc(t("doctorLabelPlaceholder"))}" value="${esc(state.doctorLabelDraft || "")}"></div>
@@ -1625,8 +1630,8 @@ function experimentsHtml() {
   const selected = runs.filter((r) => state.compareIds.includes(r.runId));
   const pickerCap = cappedList("exp-picker", runs, 50);
   const picker = pickerCap.shown.map((r) => `<label class="radio-card ${state.compareIds.includes(r.runId) ? "selected" : ""}">
-    <input type="checkbox" data-compare="${esc(r.runId)}" ${state.compareIds.includes(r.runId) ? "checked" : ""} ${!state.compareIds.includes(r.runId) && selected.length >= 4 ? "disabled" : ""}>
-    <strong>${esc(r.title || r.runId)}</strong> <span class="muted small">${esc(r.runId)}</span>
+    <input type="checkbox" data-compare="${esc(r.runId)}" aria-label="${esc(t("compareCount"))}: ${esc(repairTitle(r.title || r.runId))}" ${state.compareIds.includes(r.runId) ? "checked" : ""} ${!state.compareIds.includes(r.runId) && selected.length >= 4 ? "disabled" : ""}>
+    <strong><bdi class="run-title">${esc(repairTitle(r.title || r.runId))}</bdi></strong> <span class="muted small">${esc(r.runId)}</span>
     <span class="meta"><span>${esc(r.held ? statusText("held") : statusText(r.state))}</span></span></label>`).join("");
   let compare = "";
   if (selected.length === 1) compare = bannerHtml("info", t("pickMore"));
@@ -1715,7 +1720,7 @@ function membersHtml() {
         <span>Kaggle: <bdi dir="ltr">${esc(m.kaggle || t("notRecorded"))}</bdi></span>
         <span>${esc(t("mode"))}: ${esc(statusText(m.mode))}</span>
         <span>${esc(t("keySaved"))}: ${esc(m.hasKey == null ? t("notReported") : m.hasKey ? t("yes") : t("no"))}</span>
-        <span>${esc(t("kaggleAcceptedAt"))}: ${m.kaggleAt ? esc(fmtTime(m.kaggleAt)) : accepted ? esc(t("acceptedWord")) : unknownHtml("notRecordedTitle")}</span>
+        <span>${esc(t("kaggleAcceptedAt"))}: ${m.kaggleAt ? esc(fmtTime(m.kaggleAt)) : unknownHtml("notRecordedTitle")}</span><span>${esc(t("acceptedWord"))}: ${m.approvedAt ? esc(fmtTime(m.approvedAt)) : unknownHtml("notRecordedTitle")}</span>
         <span class="chip">${esc(probeSentence(m))}</span>
         ${q ? `<span>${esc(t("reset"))}: ${esc(quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("unknown"))}</span>
         <span>${esc((quotaReading(q).stale ? t("lastKnown") + ": " : "") + (q.running ? t("busy") : t("free")) + quotaReading(q).suffix)}</span>
@@ -1755,7 +1760,7 @@ function doctorHtml() {
       <div class="row"><strong class="grow">${esc(r.title || r.runId)}</strong><span class="chip">${esc(statusText(r.state))}</span></div>
       <div class="meta"><span>${esc(accountLabel(r.account))}</span>
       <span>${esc(t("step"))}: ${isNum(r.step) ? fmtNum(r.step, 0) : unknownHtml("stepNotReported")} / ${isNum(r.totalSteps) ? fmtNum(r.totalSteps, 0) : dashHtml("planUnknown")}</span>
-      <span>${esc(t("bestTop1"))}: ${bestHtml(r)}</span>
+      <span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(r)}</span>
       <span>${esc(t("sessions"))}: ${r.sessions == null ? esc(t("unknown")) : esc(countText(Number(r.sessions), "session", ["جلسة واحدة", "جلستان", "جلسات", "جلسة"]))}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtTime(r.updatedAt))}</span></div>
       ${sparkline(r.points)}
@@ -1980,7 +1985,7 @@ function bind() {
         el.setAttribute("aria-pressed", shown ? "true" : "false");
         el.textContent = shown ? t("hideKey") : t("showKey");
         input.focus();
-      } else if (action === "refresh") { state.refreshing = true; render(); try { await loadBoard(true); await loadMembers(false); } finally { state.refreshing = false; render(); } }
+      } else if (action === "refresh") { state.refreshing = true; render(); try { await Promise.all([loadBoard(true), loadMembers(false)]); } finally { state.refreshing = false; render(); } }
       else if (action === "chip") { state.chip = el.dataset.chip; closeRunDetail(); render(); }
       else if (action === "account-filter") { state.accountFilter = state.accountFilter === el.dataset.account ? "" : el.dataset.account; state.screen = "board"; closeRunDetail(); render(); }
       else if (action === "close-run") { closeRunDetail(); render(); }
@@ -2370,7 +2375,7 @@ setInterval(() => {
   if (!state.user || ((!state.join || state.join.next !== "member") && !state.board)) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement && document.activeElement.tagName)) return;
   if (state.isOwner === true && (state.screen === "members" || state.screen === "board" || state.screen === "ops")) loadMembers(false).then(render);
-}, 30000);
+}, 120000);
 async function checkVersion() {
   try {
     const controller = new AbortController();
