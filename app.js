@@ -1,11 +1,11 @@
-const ENDPOINT = "https://script.google.com/macros/s/AKfycbwIInS8HwdXcNt5bimQ7A9jx9gOXCq-CzxC3hcnbL99PI82WJdcFaZF2izVh4UDcl58/exec";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbwo-bNirbVPcYeiWhUS14znQ9fCimElzAeajUECCn-ALrRovzT8wW_fMtc5c6ndF-dG/exec";
 const LOG_URLS = [
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/log.json",
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json",
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.154";
+const BUILD = "2026-12-27.155";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1286,7 +1286,8 @@ function freshnessHtml() {
   const allMovedAges = runs.map((r) => liveAgeMin(trainIso(r), r.trainProgressAgeMin, board.at)).filter(isNum);
   const oldestAge = ages.length ? Math.max.apply(null, ages) : allMovedAges.length ? Math.min.apply(null, allMovedAges) : null;
   const oldestIso = running.map((r) => trainIso(r)).filter(Boolean).sort()[0] || null;
-  const untracked = Array.isArray(board.untracked) ? board.untracked : [];
+  const untrackedF = untrackedFacts(board);
+  const untracked = untrackedF.rows;
   const pausedCount = runs.filter((r) => chipWord(r) === "paused" || r.phase === "paused").length;
   const sup = board.supervisor || {};
   const supAge = liveAgeMin(sup.lastTickAt, sup.lastTickAgeMin, board.at);
@@ -1298,9 +1299,8 @@ function freshnessHtml() {
   const quotaIds = new Set(quotaRunning.map((m) => m.running && m.running.runId).filter(Boolean));
   const mismatch = running.length !== quotaRunning.length || Array.from(boardIds).some((id) => quotaIds.size && !quotaIds.has(id)) || Array.from(quotaIds).some((id) => !boardIds.has(id));
   const runningCount = running.length;
-  const untrackedCount = isNum(board.untrackedLive) ? board.untrackedLive : untracked.length;
-  const untrackedRunning = untracked.filter((u) => String(u && u.status || "").toLowerCase() === "running").length;
-  const untrackedPresumed = Math.max(0, untrackedCount - untrackedRunning);
+  const untrackedRunning = untrackedF.running;
+  const untrackedPresumed = 0;
   const untrackedHead = [untrackedRunning ? (state.lang === "ar" && untrackedRunning === 1 ? "" : fmtNum(untrackedRunning, 0) + " ") + (untrackedRunning === 1 ? t("untrackedRunning1") : t("untrackedRunningN")) : "", untrackedPresumed ? (state.lang === "ar" && untrackedPresumed === 1 ? "" : fmtNum(untrackedPresumed, 0) + " ") + (untrackedPresumed === 1 ? t("untrackedMayRun1") : t("untrackedMayRunN")) : ""].filter(Boolean).join(" · ");
   const statusWord = runningCount ? t("statusRunning") : (untrackedHead ? t("noTrackedRun") : t("nothingRunning"));
   const statusItems = [];
@@ -1344,8 +1344,22 @@ function needsYouRuns() {
     : ["failed", "stalled", "not_advancing"].includes(chipWord(r)) || ["failed", "stalled", "not_advancing"].includes(r.phase) ? 1 : 2;
   return runs.filter((r) => rank(r) < 2).sort((a, b) => rank(a) - rank(b));
 }
+function untrackedFacts(board) {
+  const u = board ? board.untracked : null;
+  if (u && !Array.isArray(u) && typeof u === "object") {
+    return {
+      running: isNum(u.running) ? u.running : 0,
+      unreadRecent: isNum(u.unreadRecent) ? u.unreadRecent : 0,
+      rows: Array.isArray(u.rows) ? u.rows : []
+    };
+  }
+  const list = Array.isArray(u) ? u : [];
+  const running = list.filter((x) => String((x && x.status) || "").toLowerCase() === "running").length;
+  const total = isNum(board && board.untrackedLive) ? board.untrackedLive : list.length;
+  return { running: running, unreadRecent: Math.max(0, total - running), rows: list };
+}
 function untrackedNeedsRows() {
-  const list = state.board && Array.isArray(state.board.untracked) ? state.board.untracked : [];
+  const list = untrackedFacts(state.board).rows;
   return list.map((u) => { const ref = String(u.ref || u.title || ""); const url = u.url || (ref.indexOf("/") > 0 ? "https://www.kaggle.com/code/" + ref : ""); const age = u.lastRun ? fmtTime(u.lastRun) : isNum(u.lastRunAgeMin) ? sinceAgeText(u.lastRunAgeMin) : t("notRecorded"); const uRun = String(u && u.status || "").toLowerCase() === "running"; return `<div class="card exception-row needs-row untracked-row"><span class="grow"><strong><bdi class="run-title">${esc(ref)}</bdi></strong> <span class="chip ${uRun ? "running" : "paused"}">${esc(uRun ? t("untrackedRunning1") : t("untrackedKernel"))}</span><span class="meta"><span>${wbrText(accountLabel(u.account))}</span><span>${esc(uRun ? t("untrackedRunningNote") : t("untrackedNote"))}</span><span>${esc(t("untrackedLastRunLabel"))}: ${esc(age)}</span></span></span>${url ? `<a class="button-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(t("openOnKaggle"))}</a>` : ""}</div>`; }).join("");
 }
 function needsYouHtml() {
@@ -1796,7 +1810,7 @@ function opsHtml() {
     <td class="source-cell">${esc(sourceText(m.usedFrom))}<div class="small muted">${esc(t("panelRead"))}: ${esc(panelReadText(m))}</div></td></tr>`;
   }).join("");
   const link = state.doctorLink;
-  const untrackedList = Array.isArray(state.board.untracked) ? state.board.untracked : [];
+  const untrackedList = untrackedFacts(state.board).rows;
   const untrackedRows = untrackedNeedsRows();
   const needRows = needs.map((r) => `<div class="card exception-row needs-row" data-run="${esc(r.runId)}" data-open-force="1"><span class="grow"><strong><bdi class="run-title" title="${esc(r.title || r.runId)}">${wbrText(repairTitle(r.title || r.runId))}</bdi></strong> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span><span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(r)) ? esc(fmtNum(runTarget(r), 0)) : dashHtml("planUnknown")}</span><span>${esc(t("lastMoved"))}: ${(() => { const iso = runMovedIso(r); return iso ? esc(fmtLocal(iso, r.lastMovedLocal)) + " (" + esc(sinceAgeText(liveAgeMin(iso, r.heartbeatAgeMin, state.board && state.board.at))) + ")" : unknownHtml("notRecordedTitle"); })()}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>${r.phase === "paused" || chipWord(r) === "paused" ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(r.step) ? " " + esc(fmtNum(r.step, 0)) : ""}</span>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}</div>`).join("");
   return `<h1>${esc(t("ops"))}</h1>
@@ -2085,6 +2099,7 @@ function doctorCardHtml(r, withChart) {
     <div class="meta"><span><bdi dir="ltr">${esc(r.runId || "")}</bdi></span>${r.account ? `<span>${wbrText(accountLabel(r.account))}</span>` : ""}</div>
     <div class="meta">${meta.join("")}</div>
     ${noRecord ? `<div class="meta"><span>${esc(t("doctorNoRunRecord"))}</span></div>` : ""}
+    ${(() => { const uf = untrackedFacts(state.doctorData || state.board); const bits = []; if (uf.running > 0) bits.push(countText(uf.running, "kernel", ["نواة واحدة قيد التشغيل على Kaggle", "نواتان قيد التشغيل على Kaggle", "نوى قيد التشغيل على Kaggle", "نواة قيد التشغيل على Kaggle"])); if (uf.unreadRecent > 0) bits.push(countText(uf.unreadRecent, "kernel", ["نواة لم تُقرأ حالتها حديثًا", "نواتان لم تُقرأ حالتهما حديثًا", "نوى لم تُقرأ حالتها حديثًا", "نواة لم تُقرأ حالتها حديثًا"])); return bits.length ? `<div class="meta"><span>${bits.join(" · ")}</span></div>` : ""; })()}
     ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span><span class="chip ${doctorIsFinished(r) ? "done" : "paused"}">${esc(doctorIsFinished(r) ? t("statusFinished") : t("interimChip"))}</span><span class="chip">${esc(t("noTestChip"))}</span><span class="chip">${esc(t("streamNotRecorded"))}</span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
     ${withChart ? doctorHistoryChart(r) : ""}
   </div>`;
