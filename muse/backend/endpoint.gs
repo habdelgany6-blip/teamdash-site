@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -330,15 +330,16 @@ function propTokenSave(rec) {
 function joinAllowlist() {
   var raw = '';
   try { raw = PropertiesService.getScriptProperties().getProperty('JOIN_ALLOWLIST') || ''; }
-  catch (e) { logSwallowed('join allowlist read', e); return null; }
-  var list = String(raw).split(/[,;\n]/).map(function (x) { return x.trim().toLowerCase(); })
-    .filter(function (x) { return x.indexOf('@') > 0; });
-  return list.length ? list : null;
+  catch (e) { logSwallowed('join allowlist read', e); return []; }
+  if (!String(raw).trim()) return null;
+  var parts = String(raw).split(/[,;\n]/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
+  var list = parts.filter(function (x) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
+  return list.length === parts.length ? list : [];
 }
 function joinAllowed(email) {
   if (isOwnerEmail(email)) return true;
   var list = joinAllowlist();
-  if (!list) return true;
+  if (list === null) return true;
   return list.indexOf(String(email || '').trim().toLowerCase()) >= 0;
 }
 
@@ -520,6 +521,14 @@ function handle(e) {
     var rawBody = (e && e.postData && e.postData.contents) || '{}';
     if (rawBody.length > 65536) return out({ ok: false, error: 'Request too large.' });
     var body = JSON.parse(rawBody);
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        typeof body.action !== 'string' || body.action.length > 40 ||
+        (body.runId !== undefined && typeof body.runId !== 'string') ||
+        (body.email !== undefined && typeof body.email !== 'string') ||
+        (body.label !== undefined && typeof body.label !== 'string') ||
+        (body.idToken !== undefined && typeof body.idToken !== 'string')) {
+      return out({ ok: false, error: 'Invalid request.' });
+    }
     if (body.action === 'version') return out({ ok: true, build: BUILD });
     if (body.action === 'doctor') {
       // Validate first, count failures only (in doctorView): a valid link is
@@ -685,14 +694,14 @@ function doPost(e) {
     action = String(b.action || '');
     var mut = ['dispatch','queueadd','queuecancel','memberapprove','memberreject','doctorlink','doctorrevoke','autoresume','stoprequest','stop','kaggle'];
     if (b.idempotencyKey && mut.indexOf(action) >= 0) {
-      key = 'idem:' + hashKey(action + ':' + String(b.idempotencyKey).slice(0, 128));
+      var whoKey = hashKey(String(b.idToken || b.sup || '')); var bodyCopy = {}; for (var bk in b) if (bk !== 'idempotencyKey' && bk !== 'idToken' && bk !== 'sup') bodyCopy[bk] = b[bk]; key = 'idem:' + hashKey(action + ':' + whoKey + ':' + hashKey(JSON.stringify(bodyCopy)) + ':' + String(b.idempotencyKey).slice(0, 128));
       var hit = CacheService.getScriptCache().get(key);
       if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
     }
   } catch (err) { logSwallowed('idempotency read', err); key = ''; }
   var res = handle(e);
-  if (key) {
-    try { CacheService.getScriptCache().put(key, res.getContent(), 600); }
+  if (key && action !== 'doctorlink') {
+    try { var txt = res.getContent(); var parsed = JSON.parse(txt); if (!parsed.busy) CacheService.getScriptCache().put(key, txt, 600); }
     catch (err2) { logSwallowed('idempotency store', err2); }
   }
   return res;
@@ -820,6 +829,7 @@ function verify(idToken) {
   try { d = JSON.parse(r.getContentText()); } catch (e) { logSwallowed('verify parse', e); return null; }
   var u = d.users && d.users[0];
   if (!u || !u.email) return null;
+  if (u.disabled === true) return null;
   return { email: u.email, verified: u.emailVerified === true };
 }
 
@@ -1381,6 +1391,14 @@ function dispatch(runId, memberEmail, callerEmail, sup, memberKaggle, opts) {
   if (!validRunId(runId)) return { ok: false, error: 'Which run?' };
   var spec = runSpec(runId);
   if (!spec) return { ok: false, error: 'No such run in the store.' };
+  var current = runStateCached(spec, true, runContext());
+  var curPhase = String((current && (current.phase || current.state)) || '');
+  if (['running','starting','dispatched','not_advancing'].indexOf(curPhase) >= 0) {
+    return { ok: false, blocked: 'already-running', error: 'This run may already be running; stop or confirm it ended before starting again.' };
+  }
+  if (['finished','done','complete','completed'].indexOf(curPhase) >= 0 && !opts.resume) {
+    return { ok: false, blocked: 'finished', error: 'This run is finished and cannot be started again.' };
+  }
   if (stopRequested(runId)) {
     if (bySupervisor) return { ok: false, blocked: 'stoprequest',
       error: 'A stop was requested for this run; automatic restart is blocked.' };
@@ -1498,18 +1516,18 @@ function hfModelText(repo, path) {
 }
 
 function listRuns(light, ctx) {
-  var runs = [];
+  var runs = []; runs.incomplete = false;
   var r = hfFetch(HF_API + '/tree/main/runs', {
     headers: { Authorization: 'Bearer ' + hfToken() }, muteHttpExceptions: true
   });
-  if (r.getResponseCode() !== 200) return runs;
+  if (r.getResponseCode() !== 200) { runs.incomplete = true; return runs; }
   var files = [];
-  try { files = JSON.parse(r.getContentText()); } catch (e) { return runs; }
+  try { files = JSON.parse(r.getContentText()); } catch (e) { runs.incomplete = true; return runs; }
   ctx = ctx || runContext();
   for (var i = 0; i < files.length; i++) {
     if (files[i].type !== 'file' || !/\.json$/.test(files[i].path)) continue;
     var spec = hfJson(files[i].path);
-    if (spec && validRunId(spec.runId)) runs.push(runStateCached(spec, light, ctx));
+    if (spec && validRunId(spec.runId) && !runs.some(function (x) { return x.runId === spec.runId; })) runs.push(runStateCached(spec, light, ctx));
   }
   return runs;
 }
@@ -1584,6 +1602,8 @@ function sessionRow(rec, fallback) {
     step: rec.step === undefined ? null : rec.step,
     resumed: rec.resumed === true, at: rec.at || null,
     minutes: minutes, kernelStart: kernelStart, kernelEnd: kernelEnd,
+    why: rec.why || rec.endReason || rec.reason || fallback.why || null,
+    endReason: rec.endReason || rec.why || rec.reason || fallback.why || null,
     exitCode: (rec.exit_code !== undefined) ? rec.exit_code
             : (rec.exitCode !== undefined) ? rec.exitCode
             : (rec.rc !== undefined) ? rec.rc
@@ -1798,8 +1818,11 @@ function bestStepOf(history) {
   var best = null;
   for (var i = 0; i < (history || []).length; i++) {
     var h = history[i];
-    if (h.top1 === undefined || h.top1 === null) continue;
-    if (!best || h.top1 > best.top1) best = h;
+    var tv = Number(h.top1);
+    if (!isFinite(tv) || tv < 0) continue;
+    if (tv > 1) tv = tv / 100;
+    if (tv > 1) continue;
+    if (!best || tv > best.top1) best = { step: h.step, top1: tv, epoch: h.epoch, at: h.at };
   }
   return best ? { step: best.step, top1: best.top1, epoch: best.epoch, at: best.at } : null;
 }
@@ -2177,10 +2200,11 @@ function boardPayload(raw, ctx) {
   payload.smoke = smokeFromRuns(payload.runs);
   // The queue and the auto-resume setting ride along with the same snapshot as
   // every other number, so the board cannot show two versions of the same fact.
+  payload.incomplete = { runs: raw.incomplete === true, queue: false, resume: false };
   try { payload.queue = queueView(raw, ctx, (ctx && ctx.nowMs) || Date.now(), qv); }
-  catch (eQ) { payload.queue = null; }
+  catch (eQ) { payload.queue = null; payload.incomplete.queue = true; }
   try { payload.resume = { settings: autoSettings(), log: autoResumeLog() }; }
-  catch (eR) { payload.resume = null; }
+  catch (eR) { payload.resume = null; payload.incomplete.resume = true; }
   // Belt and braces: no address leaves in a board payload, wherever it hid.
   return scrubDeep(payload, (ctx && ctx.names) || accountNames());
 }
@@ -2311,7 +2335,8 @@ function doctorView(k) {
   // before it, and only failures are counted toward the guessing limit.
   var link = doctorLink(k);
   if (!link) {
-    rateLimit('doctor-fail', 40, 3600);
+    var drl = rateLimit('doctor-fail', 40, 3600);
+    if (!drl.ok) return { ok: false, error: 'Too many attempts. Wait a few minutes and try again.' };
     return { ok: false, error: 'This link is not valid any more.' };
   }
   return { ok: true, build: BUILD, at: new Date().toISOString(),
@@ -2348,7 +2373,8 @@ function buildDoctorRuns() {
       totalSteps: r.totalSteps === undefined ? null : r.totalSteps,
       account: email ? (names[email] || 'team account') : 'unassigned',
       best: r.best === undefined ? null : r.best,
-      sessions: (r.sessions || []).length,
+      sessions: (r.sessionsCount !== undefined && r.sessionsCount !== null) ? r.sessionsCount : (r.sessions || []).length,
+      targetSteps: r.targetSteps === undefined ? null : r.targetSteps,
       updatedAt: r.updatedAt || null,
       points: doctorPoints(r.repo)
     });
@@ -2684,7 +2710,8 @@ function retentionSweep(nowMs) {
     { dir: 'logs/onboard', re: /^logs\/onboard\/(\d{10,})\.json$/ },
     { dir: 'notify/log', re: /^notify\/log\/(\d{10,})\.json$/ },
     { dir: 'health/tick-error', re: /^health\/tick-error\/(\d{10,})\.json$/ },
-    { dir: 'health', re: /^health\/(\d{10,})\.json$/ }
+    { dir: 'health', re: /^health\/(\d{10,})\.json$/ },
+    { dir: 'runs', re: /^runs\/[^/]+\/dispatches\/(\d{10,})\.json$/ }
   ];
   var doomed = [];
   for (var i = 0; i < folders.length && doomed.length < 50; i++) {
@@ -3084,7 +3111,7 @@ function memberApprove(email, target) {
   var rec = propTokenRecFresh(t) || {};
   propTokenSave({ email: t, username: rec.username || '', token: rec.token || '', mode: rec.mode || '',
     savedAt: rec.savedAt || '', pending: rec.pending === true, approved: true,
-    approvedAt: new Date().toISOString(), rejectedAt: '',
+    approvedAt: new Date().toISOString(), approvedBy: owner, rejectedAt: '',
     kaggleOk: rec.kaggleOk === true, kaggleAt: rec.kaggleAt || '', probe: rec.probe || null });
   return { ok: true, email: t, approved: true, pending: rec.pending === true,
            hasKey: !!(rec.username && rec.token), probe: rec.probe || null };
@@ -3179,7 +3206,7 @@ function memberList(email) {
       rejected: r.approved === false && !!r.rejectedAt,
       hasKey: !!(r.username && r.token),
       kaggleOk: r.kaggleOk === true, kaggleAt: r.kaggleAt || '',
-      savedAt: r.savedAt || '', approvedAt: r.approvedAt || '', rejectedAt: r.rejectedAt || '',
+      savedAt: r.savedAt || '', approvedAt: r.approvedAt || '', approvedBy: r.approvedBy || '', rejectedAt: r.rejectedAt || '',
       probe: r.probe || null });
   }
   rows.sort(function (a, b) { return String(a.email) < String(b.email) ? -1 : 1; });
@@ -4733,7 +4760,8 @@ function autoResumePass(raw, ctx, opts) {
   for (var i = 0; i < (raw || []).length; i++) {
     var run = raw[i];
     var phase = String(run.phase || run.state || '');
-    var dead = (phase === 'paused') || (phase === 'failed') || (phase === 'not_advancing');
+    var dead = (phase === 'paused') || (phase === 'failed');
+    if (phase === 'not_advancing') { out2.candidates.push({ runId: run.runId, action: 'none', why: 'not advancing is not proof the kernel died; owner must stop or confirm before restart' }); continue; }
     if (!dead) continue;
     if (!run.planIncomplete) continue;          // nothing left to run: not a resume
     var rec = state.runs[run.runId] || { attempts: 0, day: null, lastAt: null };
