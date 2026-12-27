@@ -150,3 +150,86 @@ ok(ctx.writeQuotaPanel({ members: { muser: { usedH: -1 } } }, "owner@example.com
 ok(ctx.capabilitiesView().cooperativeStop === true && ctx.capabilitiesView().kaggleKernelKill === false, "stop capability honest: cooperative, no kernel kill");
 
 console.log(n + " tests passed (78)");
+
+// --- partial-items round: 9-26, 68, 70, 71, 74, 76, 78, 79 ---
+ok(ctx.lastMovedAt("2026-12-26T10:00:00Z", "2026-12-26T11:00:00Z") === "2026-12-26T11:00:00.000Z" &&
+   ctx.lastMovedAt("2999-01-01T00:00:00Z", "2026-12-26T11:00:00Z") === "2026-12-26T11:00:00.000Z" &&
+   ctx.lastMovedAt(null, "junk") === null, "79 one last-moved rule, future witness ignored");
+const contra1 = ctx.sessionRow({ session: "s", state: "failed", exit_code: 0, at: "2026-12-26T10:00:00Z" }, {});
+ok(contra1.state === "finished" && contra1.endReasonConflict === true &&
+   contra1.why.includes("cleanly") && contra1.endReasonSource === "derived-exit",
+   "17/18 session exit 0 outranks failed word, reason derived");
+const contra2 = ctx.sessionRow({ session: "s", state: "finished", exit_code: 137 }, {});
+ok(contra2.state === "failed" && contra2.why.includes("137"), "18 session non-zero exit outranks finished word");
+const dur = ctx.sessionRow({ session: "s", kernel_start: "2026-12-26T10:00:00Z",
+  kernel_end: "2026-12-26T11:30:00Z" }, {});
+ok(dur.minutes === 90 && dur.minutesSource === "kernel-span", "11 duration from kernel span, labelled");
+ok(ctx.sessionRow({ session: "s", minutes: 99999 }, {}).minutes === null, "11 implausible recorded minutes unknown");
+ok(ctx.phaseOf({ recordState: "finished", exitCode: 2, heartbeatAt: "2026-12-26T10:00:00Z",
+  nowMs: Date.parse("2026-12-26T11:00:00Z") }).phase === "failed", "18 phase exit code wins");
+ok(ctx.fmtAge(30) === "30 min" && ctx.fmtAge(90) === "1.5 h" && ctx.fmtAge(96 * 60) === "4 d",
+   "19/20 backend age units match frontend thresholds");
+// 74 per-action schema
+ok(ctx.validateBody({ action: "runs", idToken: "x" }) === true, "74 schema accepts runs");
+ok(ctx.validateBody({ action: "runs", evil: 1 }) === false, "74 schema rejects unknown field");
+ok(ctx.validateBody({ action: "nope" }) === false, "74 schema rejects unknown action");
+ok(ctx.validateBody({ action: "pick", runId: "../etc" }) === false, "74 schema rejects bad runId");
+ok(ctx.validateBody({ action: "queueadd", runId: "flow-001", want: "auto", priority: "urgent" }) === false,
+   "74 schema rejects bad priority enum");
+ok(ctx.validateBody({ action: "queueadd", runId: "flow-001", want: "auto", priority: "normal",
+  deadline: null, note: "n", startAnytime: false }) === true, "74 schema accepts real queueadd shape");
+ok(ctx.validateBody({ action: "chat", q: "hi", history: [{ q: "a", a: "b" }] }) === true &&
+   ctx.validateBody({ action: "chat", q: "hi", history: [{ q: 1 }] }) === false,
+   "74 schema chat history typed");
+ok(ctx.validateBody({ action: "autoresume", set: { mode: "auto", maxPerDay: 2 } }) === true &&
+   ctx.validateBody({ action: "autoresume", set: { mode: "wild" } }) === false,
+   "74 schema autoresume set typed");
+ok(ctx.validateBody({ action: "quotapanel", members: { muser: { usedH: 1, readAt: "2026-12-27T00:00:00Z" } } }) === true &&
+   ctx.validateBody({ action: "quotapanel", members: { muser: { usedH: "1" } } }) === false,
+   "74 schema quota members typed");
+ok(ctx.validateBody({ action: "dispatch", runId: "flow-001", gateBypass: "yes" }) === false,
+   "74 schema booleans are booleans");
+// 71 capabilities trimmed; poll cached (second call: no new fetches)
+ok(!("stoprequest" in ctx.capabilitiesView()) && ctx.capabilitiesView().stop === true,
+   "71 capabilities trimmed to used fields");
+let pollFetches = 0;
+ctx.hfJson = path => { pollFetches++; return path === "notify/runs.json"
+  ? { "flow-001": { member: "m@example.com", phase: "running", step: 43,
+      recordAt: "2026-12-26T12:00:00Z" } } : null; };
+ctx.hfModelJson = () => { pollFetches++; return { at: "2026-12-26T11:00:00Z", step: 40, member: "m@example.com" }; };
+cache.delete("poll:flow-001");
+const poll2 = ctx.pollRun("flow-001");
+const afterFirst = pollFetches;
+const poll3 = ctx.pollRun("flow-001");
+ok(poll2.lastMovedAt === "2026-12-26T12:00:00.000Z" && poll3.step === poll2.step &&
+   pollFetches === afterFirst, "71/79 poll unified last-moved + 30s cache, zero refetch");
+// 68 pick cached
+let pickSpecs = 0;
+ctx.runSpec = id => { pickSpecs++; return id === "flow-001" ? { runId: id, targetSteps: 100 } : null; };
+ctx.smokeGate = () => ({ state: "pass", why: "ok" });
+ctx.accountFacts = () => [{ email: "m@example.com", kaggle: "muser", usedH: 1, usedFrom: "kaggle panel",
+  hoursLeft: 29, measured: true, billedH: null, panelReadAt: null, running: null, level: 0, rate: null }];
+cache.delete("pick:flow-001");
+const pickA = ctx.pickView("flow-001"); const pickSpecsAfter = pickSpecs;
+const pickB = ctx.pickView("flow-001");
+ok(pickA.ok && pickB.ok && pickSpecs === pickSpecsAfter, "68 pick cached 30s, zero refetch");
+// 9/16/25 quota: username-matched run, session count unknown when light, panel inconsistency
+ctx.memberTokens = () => [{ email: "m@example.com", username: "muser" }];
+ctx.hfJson = path => path === "notify/kaggle-quota.json"
+  ? { at: new Date().toISOString(), members: { muser: { usedH: 10, leftH: 5, totalH: 30,
+      readAt: new Date().toISOString() } } } : {};
+const qv2 = ctx.quotaView([{ runId: "r1", member: "muser", phase: "paused",
+  sessionsIncomplete: true, sessions: [{ session: "s1", minutes: 30, at: "2026-12-26T10:00:00Z" }] }],
+  { nowMs: Date.now() });
+ok(qv2.members[0].sessions.length === 1 && qv2.members[0].sessionCount === null &&
+   qv2.members[0].sessionsIncomplete === true, "16/25 quota sessions by username, count unknown when light");
+ok(qv2.members[0].panel.inconsistent === true, "13 panel used+left inconsistency flagged");
+// 76 queue log pruned by age on write
+let queueLogWritten = null;
+ctx.hfJson = path => path === "queue/log.json"
+  ? { entries: [{ at: "2020-01-01T00:00:00Z", kind: "add", runId: "old" }] } : null;
+ctx.hfCommitChecked = (p, text) => { queueLogWritten = JSON.parse(text); return 200; };
+ctx.queueLogAdd({ at: new Date().toISOString(), kind: "add", runId: "new" });
+ok(queueLogWritten.entries.length === 1 && queueLogWritten.entries[0].runId === "new",
+   "76 queue log age-pruned on write");
+console.log(n + " tests passed (partial-round)");

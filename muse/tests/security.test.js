@@ -66,3 +66,13 @@ ok(ep.includes("function writeQuotaPanel") && ep.includes("action === 'quotapane
 ok(ep.includes("kaggleKernelKill: false"), "78 no false Kaggle kill claim");
 
 console.log(n + " tests passed (78)");
+
+// --- partial-items round ---
+ok(ep.includes("function validateBody") && ep.includes("BODY_SCHEMA"), "74 per-action JSON schema");
+ok(ep.includes("function lastMovedAt"), "79 unified last-moved rule");
+ok(ep.includes("incomplete: { runs:") || ep.includes("var incomplete = { runs:"), "9 board incomplete all sources");
+ok(ep.includes("'poll:' + runId") && ep.includes("'pick:' + runId") && ep.includes("'queue-deep'"),
+   "68/71 poll/pick/queue caches");
+ok(!ep.includes("stopTwoStep"), "71 capabilities trimmed");
+ok(ep.includes("recentLog"), "76 queue log read back, not write-only");
+console.log(n + " tests passed (partial-round)");
