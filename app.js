@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.108";
+const BUILD = "2026-12-27.109";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1688,7 +1688,7 @@ function resumeHtml() {
   if (!resume) return `<h1>${esc(t("resume"))}</h1>${bannerHtml("info", t("loading"))}${bannerHtml("bad", state.resumeError)}`;
   const s = Object.assign({}, resume.settings || {}, state.resumeDraft || {});
   const modes = [["off", t("modeOff")], ["suggest", t("modeSuggest")], ["auto", t("modeAuto")]];
-  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${wbrText(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(reasonText(row.lastWhy || ""))}</td></tr>`).join("");
+  const log = (resume.log || []).map((row) => `<tr><td>${esc(row.runId || t("unknown"))}</td><td class="num">${row.attempts == null ? esc(t("unknown")) : esc(row.attempts)}</td><td>${esc(row.day || t("unknown"))}</td><td>${esc(fmtLocal(row.lastAt, row.lastAtLocal))}</td><td>${wbrText(accountLabel(row.lastMember))}</td><td>${esc(statusText(row.lastMode))}</td><td>${esc(reasonText(state.lang === "ar" && row.lastWhyAr != null ? row.lastWhyAr : row.lastWhy || ""))}</td></tr>`).join("");
   const candidates = resumeCandidates();
   const candidateHtml = candidates.length ? candidates.map(({ run, action, account, why }) => {
     const pct = progressPct(run);
