@@ -305,10 +305,10 @@ ok(propKeys.length === 2 && propKeys.every(k => k.startsWith("MT1:")) &&
    ctx.tokenPropKey("a@example.com") !== ctx.tokenPropKey("b@example.com"),
    "tokens stored per-member MT1 properties, no MEMBER_TOKENS blob");
 // --- memberView patch (+memberview1): aliases, own quota only, specs cut ---
-ok(/\+backendfixes7 \+memberview2$/.test(ctx.BUILD), "BUILD ends +backendfixes7 +memberview2");
-ok(src.includes("return out(memberView(pollRun(body.runId), who.email));"),
+ok(/\+memberview\d+ \+memberinvite1$/.test(ctx.BUILD), "BUILD ends +memberinvite1");
+ok(src.includes("return out(memberView(pollRun(body.runId, who.email), who.email));"),
    "patch 3.1 poll action wraps memberView");
-ok(src.includes("return out(memberView({ ok: true, build: BUILD, run: publicRun(runState(oneForMember, false, null)) }, who.email));"),
+ok(src.includes("runReadDenied(oneForMember, oneState, null, null, who.email)") && src.includes("return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState) }, who.email));"),
    "patch 3.3 run action wraps memberView");
 ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
 const mvPayload = () => JSON.parse(JSON.stringify({
@@ -359,4 +359,66 @@ ok(!JSON.stringify(mvPoll).includes("otherkaggle") &&
    mvPoll.session.memberLabel === "Account A" &&
    mvPollIn.checkpoint.member === "other@example.com",
    "memberView poll: checkpoint/kaggle aliased, source payload unmutated");
-console.log(n + " tests passed (81 member-leak +memberview2)");
+
+// --- member invite ---
+ok(ctx.capabilitiesView().memberInvite === true && ctx.validateBody({ action: "memberinvite", email: "new@example.com" }) === true &&
+   ctx.validateBody({ action: "memberinvite", email: "bad" }) === false, "memberinvite schema + capability");
+const inviteProps = {};
+ctx.PropertiesService = { getScriptProperties: () => ({
+  getProperty: k => k === "OWNER_EMAIL" ? "owner@example.com" : (inviteProps[k] || null),
+  setProperty: (k, v) => { inviteProps[k] = String(v); }
+})};
+ok(ctx.memberInvite("member@example.com", "new@example.com").ok === false && !inviteProps.JOIN_ALLOWLIST,
+   "memberinvite owner-only");
+const invited = ctx.memberInvite("owner@example.com", " New@Example.com ");
+ok(invited.ok && invited.approvalRequired === true && ctx.joinAllowed("new@example.com") === true &&
+   ctx.joinAllowed("habdelgany0@gmail.com") === true,
+   "memberinvite adds allowlist, preserves default, approval still required");
+const invitedAgain = ctx.memberInvite("owner@example.com", "new@example.com");
+ok(invitedAgain.ok && invitedAgain.alreadyAllowed === true &&
+   inviteProps.JOIN_ALLOWLIST.split(",").filter(x => x === "new@example.com").length === 1,
+   "memberinvite idempotent");
+// --- memberview3: run/poll refused for another account, owner exempt ---
+ok(/\+memberview3 \+memberinvite1$/.test(ctx.BUILD), "BUILD carries +memberview3");
+ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
+ok(ctx.runReadDenied({ runId: "theirs-1" }, { member: "other@example.com" }, null, null, "member@example.com") === true &&
+   ctx.runReadDenied({ runId: "mine-1" }, { member: "member@example.com" }, null, null, "member@example.com") === false &&
+   ctx.runReadDenied({ runId: "theirs-1" }, { member: "otherkaggle" }, null, null, "member@example.com") === true &&
+   ctx.runReadDenied({ runId: "theirs-1" }, { member: "other@example.com" }, null, null, "owner@example.com") === false &&
+   ctx.runReadDenied({ runId: "free-1" }, { member: null }, null, null, "member@example.com") === true,
+   "runReadDenied: other/unassigned refused, own and owner allowed");
+let pollTokenCalls = 0;
+ctx.runSpec = id => ({ runId: id, runRepo: "repo/" + id });
+ctx.hfJson = path => path === "notify/runs.json"
+  ? { "theirs-1": { member: "other@example.com", phase: "running", step: 7 },
+      "mine-1": { member: "member@example.com", phase: "running", step: 9 } } : null;
+ctx.hfModelJson = repo => repo.includes("theirs")
+  ? { member: "other@example.com", step: 7, session: "s9" }
+  : { member: "member@example.com", step: 9, session: "s1" };
+ctx.memberToken = () => { pollTokenCalls++; return null; };
+cache.delete("poll:theirs-1"); cache.delete("poll:mine-1");
+const pollDenied = ctx.pollRun("theirs-1", "member@example.com");
+ok(pollDenied.ok === false && pollTokenCalls === 0 &&
+   !JSON.stringify(pollDenied).includes("otherkaggle") &&
+   !JSON.stringify(pollDenied).includes("other@example.com"),
+   "poll: another account's run refused before cache/Kaggle, nothing named");
+const pollOwn = ctx.pollRun("mine-1", "member@example.com");
+ok(pollOwn.ok === true && pollOwn.session.memberLabel === "memberkaggle",
+   "poll: own run allowed with own label");
+cache.delete("poll:theirs-1");
+const pollOwner = ctx.pollRun("theirs-1", "owner@example.com");
+ok(pollOwner.ok === true && pollOwner.session.memberLabel === "otherkaggle",
+   "poll: owner exempt, sees the account");
+// own run, sessions that ran on another account: labels aliased, own kept
+const mvOwnSessions = ctx.memberView({ ok: true, run: {
+  runId: "mine-1", member: "member@example.com", memberLabel: "memberkaggle",
+  sessions: [{ member: "other@example.com", memberLabel: "otherkaggle" },
+             { member: "member@example.com", memberLabel: "memberkaggle" },
+             { memberLabel: "otherkaggle" }] } }, "member@example.com");
+ok(!JSON.stringify(mvOwnSessions).includes("otherkaggle") &&
+   !JSON.stringify(mvOwnSessions).includes("other@example.com") &&
+   mvOwnSessions.run.sessions[0].memberLabel === "Account A" &&
+   mvOwnSessions.run.sessions[1].memberLabel === "memberkaggle" &&
+   mvOwnSessions.run.sessions[2].memberLabel === "Account A",
+   "memberView own run: other-account session labels aliased, own kept");
+console.log(n + " tests passed (82 owner-test +memberinvite1 +memberview3)");

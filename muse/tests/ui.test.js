@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,authErrorText,experimentsHtml,queueHtml,unknownHtml,route,BUILD,infoDetails,needsYouHtml,accountStripCard,quotaAgeText,stopResultText,buildFooter,hoursText,hoursLeftText,durationText,accountAvailability,isFinishedRun,isStartableRun,isStoppableRun,heldSpecs,baseFilteredRuns,closeRunDetail,queueHtml,resumeHtml,staleBannerHtml,hoursUnit,hoursLeftUnit,doctorHtml,countText,durationText,runMovedIso,progressPct,dedupeRuns,quotaReading};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,resolvedTheme,inviteMember,authErrorText,experimentsHtml,queueHtml,unknownHtml,route,BUILD,infoDetails,needsYouHtml,accountStripCard,quotaAgeText,stopResultText,buildFooter,hoursText,hoursLeftText,durationText,accountAvailability,isFinishedRun,isStartableRun,isStoppableRun,heldSpecs,baseFilteredRuns,closeRunDetail,queueHtml,resumeHtml,staleBannerHtml,hoursUnit,hoursLeftUnit,doctorHtml,countText,durationText,runMovedIso,progressPct,dedupeRuns,quotaReading};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -264,7 +264,7 @@ console.log(n + " tests passed");
   ok(x2.sessionStateText({ phase: "paused" }, { state: "running" }).includes("سجل قديم"), "M4 stopped run running session labelled historical");
   ok(!x2.sessionStateText({ phase: "running" }, { state: "running" }).includes("سجل قديم"), "M4 live run session not historical");
   ok(x2.fmtNum(23251, 0) === "23,251" && !/[٠-٩]/.test(x2.fmtTime(nowIso)), "M5 arabic numerals consistent western digits");
-  ok(x2.fmtTime(nowIso).includes("بتوقيت القاهرة") && !x2.fmtTime(nowIso).includes("EET"), "M7 arabic timezone, no latin EET");
+  ok(x2.fmtTime(nowIso).includes("بتوقيت\u00a0القاهرة") && !x2.fmtTime(nowIso).includes("EET"), "M7 arabic timezone, no latin EET");
   x2.state.board.runs = [
     { runId: "low", title: "Low", phase: "done", best: "41.2%", bestNum: 41.2, updatedAt: "2026-12-26T00:00:00Z" },
     { runId: "none", title: "None", phase: "done", best: null, bestNum: null, updatedAt: "2026-12-26T01:00:00Z" },
@@ -310,7 +310,7 @@ console.log(n + " tests passed");
   ok(x2.statusText("bearer") === "بالمفتاح", "O7 bearer arabic");
   ok(x2.statusText("held") === "خارج اللوحة" && x2.statusText("held") !== x2.statusText("paused"), "O8 held arabic");
   const ver = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-  ok(ver.build === "2026-12-27.81" && app.includes(ver.build), "O9 version.json no stale hash");
+  ok(ver.build === "2026-12-27.82" && app.includes(ver.build), "O9 version.json no stale hash");
   const arReason = x2.reasonText("[exit 0]; nothing is running");
   ok(!arReason.includes("[") && !arReason.includes(";") && arReason.includes("؛"), "O10 arabic reason punctuation");
   ok(x2.t("runSmoke").includes("100"), "O11 smoke title untranslated");
@@ -388,7 +388,7 @@ console.log(n + " tests passed");
   ok(app.includes('localStorage.setItem("teamdash-open-run"') && app.includes("state.routeError") && app.includes("pageNotFound"), "73-63/68 hash error + open run persist");
   ok(app.includes("state.refreshing = true") && app.includes("refresh-spinner"), "73-67 refresh indicator");
   ok(app.includes("loadLog(true)") && !app.includes("state.log = null; state.logError"), "73-65 experiments offline keeps data");
-  ok(x2.BUILD === "2026-12-27.81", "73-69 build shown");
+  ok(x2.BUILD === "2026-12-27.82", "73-69 build shown");
 
   // honest quota / needs-you / start / controls round
   x2.state.lang = "ar"; x2.state.isOwner = true; x2.state.nowMs = new Date("2026-12-27T12:00:00Z").getTime();
@@ -456,7 +456,7 @@ console.log(n + " tests passed");
   ok(detail2.includes('data-action="close-run"') && detail2.includes("إغلاق"), "detail close button");
   ok(detail2.includes("info-expander") && detail2.includes("صفوف من عينة"), "history sample caption restored visible");
   ok(detail2.includes("أبلغ Kaggle عن انتهاء النواة بخطأ"), "failed session reason shown");
-  ok(x2.fmtTime("2026-12-27T12:00:00Z").includes("بتوقيت القاهرة") && !x2.fmtTime("2026-12-27T12:00:00Z").includes("EET"), "arabic timezone words");
+  ok(x2.fmtTime("2026-12-27T12:00:00Z").includes("بتوقيت\u00a0القاهرة") && !x2.fmtTime("2026-12-27T12:00:00Z").includes("EET"), "arabic timezone words");
   ok(x2.buildFooter().includes('dir="ltr"') && x2.buildFooter().includes("نسخة الواجهة"), "version LTR + build meaning visible");
   ok(detail2.includes('<bdi class="run-title">Two-stream RAFT</bdi>'), "run titles not translated, bidi isolated");
   // stop result states, no developer text
@@ -545,7 +545,7 @@ console.log(n + " tests passed");
   x2.state.nowMs = Date.now();
   ok(x2.state.boardReadAt.toISOString() === "2026-12-27T02:21:00.000Z" && x2.state.lastSuccessfulReadAt.getTime() >= before76, "76 payload time kept, successful read = receipt time");
   ok(x2.staleBannerHtml() === "", "76 stale banner clears after successful refresh");
-  ok(x2.BUILD === "2026-12-27.81" && app.includes("incompleteData") && app.includes("hoursLeftText"), "77 build + incomplete + quota grammar");
+  ok(x2.BUILD === "2026-12-27.82" && app.includes("incompleteData") && app.includes("hoursLeftText"), "77 build + incomplete + quota grammar");
   x2.state.lang = "ar";
   ok(x2.hoursLeftText(1).includes("ساعة واحدة") && x2.hoursLeftText(3).includes("ساعات متبقية"), "77 arabic hours-left agreement");
   ok(css.includes("mask-image:none") && css.includes(".tablewrap table{min-width:460px}"), "77 nav/table mask removed");
@@ -684,5 +684,32 @@ console.log(n + " tests passed");
   x2.state.lang="ar"; ok(x2.reasonText("no checkpoint; waiting for owner approval").includes("نقطة حفظ") && x2.reasonText("some totally unknown supervisor phrase").startsWith("السبب كما سُجل:"), "52 arabic reason mappings + residual labelled");
   ok(app.includes("inFlightReads") && app.includes("READ_ACTIONS") && app.includes("}, 90000);") && app.includes("}, 180000);"), "70/78 read dedupe + cache-aligned polling");
   ok(css.includes("grid-auto-columns:minmax(0,1fr)") && css.includes("@media(max-width:360px)") && css.includes("--chip-run") && css.includes("var(--on-accent)"), "27/31/32/37/42 narrow grid + theme variables");
+
+  // --- owner-test .82 ---
+  x2.state.lang = "en"; x2.state.isOwner = true; x2.state.nowMs = new Date("2026-12-27T12:00:00Z").getTime();
+  x2.state.board = { at: "2026-12-27T12:00:00Z", runs: [{ runId: "flow-001", title: "Flow", phase: "paused", chip: "paused", step: 1, targetSteps: 10 }], specs: [{ runId: "flow-001", title: "Flow" }], quota: { limitH: 30, members: [{ kaggle: "staleuser", usedH: 1, hoursLeft: 29, panel: { readAt: "2026-12-25T12:00:00Z" }, running: false }] }, capabilities: { memberInvite: true }, fetches: 1 };
+  x2.state.startRunId = "flow-001"; x2.state.chosenAccount = "";
+  x2.state.pick = { runId: "flow-001", at: "2026-12-27T12:00:00Z", gate: { state: "pass" }, pick: { at: "2026-12-27T12:00:00Z", needH: 1, recommended: null, candidates: [{ kaggle: "staleuser", label: "staleuser", eligible: true, numbers: { hoursLeft: 29, usedH: 1, running: false } }] } };
+  const start82 = x2.startHtml();
+  ok(start82.includes("Last known: Available") && start82.includes("Stale reading"), "82 Start stale account is last-known, not Available");
+  x2.state.openRunId = "tokenproof-001"; const detail82 = x2.runDetailHtml({ runId: "tokenproof-001", title: "Token-free kernel proof", phase: "done", chip: "done", step: 10, targetSteps: 10, sessions: [{ session: "s1", state: "failed", step: 10, at: "2026-12-27T10:00:00Z", why: "the session ended cleanly (exit 0)" }] });
+  ok(detail82.includes("records disagree") && detail82.includes("recorded as failed") && !detail82.includes("<td>Finished</td>"), "82 tokenproof failed/clean-exit contradiction shown, not rewritten");
+  x2.state.theme = "dark"; x2.toggleTheme(); const afterLight = x2.state.theme; x2.toggleTheme();
+  ok(afterLight === "light" && x2.state.theme === "auto" && x2.themeButton().includes("Auto (system)"), "82 theme Auto returns in cycle");
+  x2.toggleTheme(); ok(x2.state.theme === "dark", "82 theme cycle returns to dark");
+  x2.state.log = { generatedAt: "2026-12-27T12:00:00Z", fields: [{ key: "best_top1", label: "Best val top-1", group: "Result" }, { key: "seed", label: "Seed", group: "Setup" }], runs: [
+    { runId: "a-001", title: "Alpha", state: "finished", values: { best_top1: { v: 0.9, src: "a" }, seed: { v: 1, src: "a" } } },
+    { runId: "b-001", title: "Beta", state: "failed", values: { best_top1: { v: 0.8, src: "b" }, seed: { v: 2, src: "b" } } }] };
+  x2.state.compareIds = ["a-001", "b-001"]; x2.state.expSearch = "alpha"; x2.state.expState = "finished";
+  const exp82 = x2.experimentsHtml();
+  ok(exp82.includes('id="exp-search"') && exp82.includes('id="exp-state"') && exp82.includes("1 / 2") && (exp82.match(/Best result \(Top-1\)/g) || []).length === 1 && !exp82.includes("Best val top-1"), "82 Experiments search/filter + duplicate Best removed");
+  x2.state.expSearch = ""; x2.state.expState = "all"; x2.state.compareIds = [];
+  x2.state.members = []; x2.state.membersReadAt = "2026-12-27T12:00:00Z"; x2.state.inviteEmail = "";
+  ok(x2.membersHtml().includes('id="invite-form"') && x2.membersHtml().includes("does not approve"), "82 Members invite UI shown with approval caveat");
+  x2.state.board.fetches = 1; ok(x2.opsHtml().includes("1 fetch") && !x2.opsHtml().includes("1 fetches"), "82 one fetch grammar");
+  x2.state.lang = "ar";
+  const arDate82 = x2.fmtTime("2026-12-27T12:00:00Z");
+  ok(arDate82.includes("\u00a0") && arDate82.includes("بتوقيت\u00a0القاهرة") && css.includes('html[lang="ar"] .meta>span'), "82 Arabic date non-breaking wrap");
+  x2.state.lang = "en";
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
