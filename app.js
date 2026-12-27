@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.119";
+const BUILD = "2026-12-27.120";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1179,7 +1179,7 @@ function accountAvailability(m, plain) {
   if (!m || !reading.hasReading) return { text: t("noQuotaFigure"), cls: "paused", fresh: false };
   const suffix = plain ? "" : reading.suffix;
   if (quotaExhausted(m) && !m.running) return { text: (reading.stale ? t("lastKnown") + ": " : "") + t("quotaExhausted") + suffix, cls: "failed", fresh: false, exhausted: true };
-  if (reading.stale) { const left = quotaHoursLeft(m); const at = (m && m.figureAtLocal) ? westernDigits(String(m.figureAtLocal)) : reading.readAt ? fmtTime(reading.readAt) : t("notRecorded"); const head = (m.running ? t("busy") : isNum(left) ? fmtNum(left, 1) + " " + t("hoursLeftLabel") : t("unknown")) + " " + t("atReading") + " " + at; return { text: head + " · " + t("usageSinceUnknown"), cls: m.running ? "running" : "paused", fresh: false }; }
+  if (reading.stale) { const left = quotaHoursLeft(m); const at = (m && m.figureAt) ? fmtTime(m.figureAt) : (m && m.figureAtLocal) ? westernDigits(String(m.figureAtLocal)) : reading.readAt ? fmtTime(reading.readAt) : t("notRecorded"); const head = (m.running ? t("busy") : isNum(left) ? fmtNum(left, 1) + " " + t("hoursLeftLabel") : t("unknown")) + " " + t("atReading") + " " + at; return { text: head + " · " + t("usageSinceUnknown"), cls: m.running ? "running" : "paused", fresh: false }; }
   if (m.running) return { text: t("busy") + suffix, cls: "running", fresh: true };
   return { text: t("free"), cls: "done", fresh: true };
 }
