@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.145";
+const BUILD = "2026-12-27.146";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1989,7 +1989,7 @@ function membersHtml() {
   const readAt = state.membersReadAt;
   const canInvite = !state.board || !state.board.capabilities || state.board.capabilities.memberInvite !== false;
   return `<h1>${esc(t("members"))}</h1>
-  ${canInvite ? `<form id="invite-form" class="card invite-card"><h2>${esc(t("inviteMember"))}</h2><div class="field"><label for="invite-email">${esc(t("inviteEmail"))}</label><input id="invite-email" type="email" dir="ltr" autocomplete="email" value="${esc(state.inviteEmail)}" placeholder="name@example.com"></div><div class="meta"><span>${esc(t("inviteHelp"))}</span></div>${bannerHtml("ok", state.inviteMsg)}${bannerHtml("bad", state.inviteError)}<button type="submit" class="primary" ${state.inviteBusy || !String(state.inviteEmail || "").trim() ? "disabled" : ""}>${esc(state.inviteBusy ? t("inviting") : t("invite"))}</button></form>` : ""}
+  ${canInvite ? `<form id="invite-form" class="card invite-card"><h2>${esc(t("inviteMember"))}</h2><div class="field"><label for="invite-email">${esc(t("inviteEmail"))}</label><input id="invite-email" type="email" dir="ltr" autocomplete="email" value="${esc(state.inviteEmail)}" placeholder="name@example.com"></div>${bannerHtml("ok", state.inviteMsg)}${bannerHtml("bad", state.inviteError)}<button type="submit" class="primary" ${state.inviteBusy || !String(state.inviteEmail || "").trim() ? "disabled" : ""}>${esc(state.inviteBusy ? t("inviting") : t("invite"))}</button></form>` : ""}
   <div class="meta"><span>${esc(t("readAt"))}: ${esc(fmtTime(readAt))}</span></div>
   ${bannerHtml("bad", state.membersError)}
   ${state.members.length ? rows : `<div class="card">${esc(t("membersEmpty"))}</div>`}`;
