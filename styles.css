@@ -670,3 +670,9 @@ html[data-theme="light"] .chip.done,html[data-theme="light"] .chip.ok{background
 /* status line: one word, then each item on its own line */
 .status-line .status-item { display: block; margin-top: 4px; color: var(--muted, #6b7f72); font-size: 13px; }
 .auth-about { margin: 6px 0 14px; max-width: 46ch; }
+
+/* .158: chat answers render their own markers, a kernel reference breaks at its separators, and the experiments list marks the runs the board does not track */
+.msg code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:rgba(127,127,127,.18);border:1px solid var(--line);border-radius:6px;padding:1px 5px;unicode-bidi:isolate;overflow-wrap:anywhere;word-break:normal}
+.msg strong{font-weight:700}
+.kernel-ref{overflow-wrap:normal;word-break:normal}
+.off-board-chip{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--text)}
