@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.141";
+const BUILD = "2026-12-27.142";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1626,13 +1626,13 @@ function startHtml() {
   return `<h1>${esc(t("start"))}</h1>
   <div class="field"><label for="start-run">${esc(t("pickRun"))}</label>
   <select id="start-run">${specOptions(state.startRunId, true)}</select></div>
-  <div class="meta"><span>${esc(t("startFilterNote"))} (${fmtNum(dedupedSpecs().filter((x) => { const r = (state.board.runs || []).find((y) => y.runId === x.runId); return !x.held && isStartableRun(r || x); }).length, 0)} / ${fmtNum(dedupedSpecs().length, 0)})</span></div>
+  <div class="meta"><span>${fmtNum(dedupedSpecs().filter((x) => { const r = (state.board.runs || []).find((y) => y.runId === x.runId); return !x.held && isStartableRun(r || x); }).length, 0)} / ${fmtNum(dedupedSpecs().length, 0)}</span></div>
   <div class="meta start-preview">${selectedPreview}</div>
   ${selectedFinished ? bannerHtml("bad", isFinishedRun(selectedRun) ? t("finishedNoStart") : t("runningNoStart")) : ""}
   <button type="button" class="primary" data-action="load-pick" ${state.pickLoading || !state.startRunId || selectedFinished ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
   ${bannerHtml("bad", state.pickError)}
-  ${!pick ? `<div class="meta"><span>${esc(t("gateHelp"))}</span></div>` : ""}
-  ${pick ? `${pickStale ? bannerHtml("bad", t("pickStale")) : ""}${!gate ? bannerHtml("bad", t("gateRequired")) : ""}<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2><div class="meta"><span>${esc(t("gateHelp"))}</span></div>
+  ${!pick ? "" : ""}
+  ${pick ? `${pickStale ? bannerHtml("bad", t("pickStale")) : ""}${!gate ? bannerHtml("bad", t("gateRequired")) : ""}<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2>
   ${gate && gate.why ? `<div class="meta">${whyChip(gate.why)}</div>` : ""}
   <div class="meta"><span>${esc(t("needHours"))}: ${pick.pick && isNum(pick.pick.needH) ? fmtNum(pick.pick.needH) + " " + esc(hoursUnit(pick.pick.needH)) : esc(t("unknown"))}</span>
   <span>${esc(t("checkedAt"))}: ${esc(fmtTime(pick.pick && pick.pick.at))}</span></div>
@@ -1697,7 +1697,7 @@ function queueHtml() {
   ${queueEntriesHtml(queue)}
   ${state.isOwner ? `<h2>${esc(t("queueReviewHeading"))}</h2>${queueFinished ? bannerHtml("bad", isFinishedRun(queueRun) ? t("finishedNoStart") : t("runningNoStart")) : ""}
   <form id="queue-form">
-    <div class="field"><label for="q-run">${esc(t("pickRun"))}</label><select id="q-run" name="runId">${specOptions(f.runId)}</select></div><div class="meta"><span>${esc(t("startFilterNote"))}</span></div>
+    <div class="field"><label for="q-run">${esc(t("pickRun"))}</label><select id="q-run" name="runId">${specOptions(f.runId)}</select></div>
     <div class="field"><label for="q-want">${esc(t("wantAccount"))}</label><select id="q-want" name="want"><option value="auto" ${f.want === "auto" ? "selected" : ""}>${esc(t("auto"))}</option>${accounts}</select></div>
     <div class="field"><label for="q-priority">${esc(t("priority"))}</label><select id="q-priority" name="priority">
       <option value="low" ${f.priority === "low" ? "selected" : ""}>${esc(t("low"))}</option>
@@ -1796,7 +1796,7 @@ function opsHtml() {
   ${events.length ? (() => { const cap = cappedList("ops-events", events, 30); return tableWrap(`<table class="ops-events"><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th><th>${esc(t("endReason"))}</th></tr></thead><tbody>${cap.shown.map((e) => `<tr><td><bdi class="run-title" title="${esc(e.title || e.runId)}">${wbrText(repairTitle(e.title || e.runId))}</bdi></td><td>${esc(e.session || t("unknown"))}</td><td>${esc(sessionStateText({ phase: e.phase }, e))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : unknownHtml("notRecordedTitle")}</td><td dir="ltr">${wbrText(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td><td>${esc(["failed","died","error"].includes(String(e.state || "").toLowerCase()) && /cleanly|exit\s*0/i.test(String(e.why || "")) ? t("failedCleanExit") : reasonText(e.why || "", { phase: e.phase }) || t("notRecorded"))}</td></tr>`).join("")}</tbody></table>`) + cap.more; })() : `<div class="card muted">${esc(t("notReported"))}</div>`}
   <div class="row"><h2>${esc(t("doctor"))} ${infoDetails(`<div class="meta"><span>${esc(t("doctorHelp"))}</span></div>`)}</div>
   ${bannerHtml("bad", state.doctorLinkError)}
-  <form id="doctor-link-form" class="card"><div class="field"><label for="d-label">${esc(t("doctorLabel"))}</label><input id="d-label" name="label" maxlength="80" placeholder="${esc(t("doctorLabelPlaceholder"))}" value="${esc(state.doctorLabelDraft || "")}"><div class="meta"><span>${esc(t("doctorLabelHelp"))}</span></div></div>
+  <form id="doctor-link-form" class="card"><div class="field"><label for="d-label">${esc(t("doctorLabel"))}</label><input id="d-label" name="label" maxlength="80" placeholder="${esc(t("doctorLabelPlaceholder"))}" value="${esc(state.doctorLabelDraft || "")}"></div>
   <button type="submit" class="primary" ${state.doctorLinkBusy ? "disabled aria-busy=\"true\"" : ""}>${esc(state.doctorLinkBusy ? t("working") : t("newDoctorLink"))}</button></form>
   ${link ? `<div class="card" style="margin-top:12px"><div class="meta"><span>${esc(t("label"))}: ${esc(link.label || t("unknown"))}</span><span>${esc(t("expires"))}: ${esc(fmtTime(link.exp || link.expiresAt))}</span></div>
   <div class="field"><label for="doctor-url">${esc(t("doctor"))}</label><input id="doctor-url" readonly value="${esc(link.url || "")}"></div>
@@ -1905,7 +1905,7 @@ function experimentsHtml() {
 function chatHtml() {
   const examples = [t("example1"), t("example2"), t("example3")];
   return `<h1>${esc(t("chat"))}</h1>
-  <span class="chip">${esc(t("chatAssistant"))} · ${esc(t("readOnlyChat"))}</span><div class="meta"><span>${esc(t("readOnlyHelp"))}</span></div>
+  <span class="chip">${esc(t("chatAssistant"))} · ${esc(t("readOnlyChat"))}</span>
   <div class="toolbar">${examples.map((q) => `<button type="button" class="small" data-action="chat-example" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div class="chatlog" aria-live="polite">${state.chat.length ? "" : `<div class="card muted chat-empty">${esc(t("answersHere"))}</div>`}${state.chat.map((turn) => `<div class="msg q">${esc(turn.q)}</div><div class="msg a">${esc(turn.a)}${turn.grounded ? `<div class="meta"><span>${esc(turn.grounded.runs == null ? t("unknown") : countText(Number(turn.grounded.runs), "run", ["تشغيلة واحدة", "تشغيلتان", "تشغيلات", "تشغيلة"]))}</span><span>${esc(turn.grounded.specs == null ? t("unknown") : countText(Number(turn.grounded.specs), "spec", ["مواصفة واحدة", "مواصفتان", "مواصفات", "مواصفة"]))}</span><span>${esc(fmtTime(turn.grounded.at))}</span></div>` : ""}</div>`).join("")}</div>
   ${state.chatBusy ? bannerHtml("info", t("thinking")) : ""}
