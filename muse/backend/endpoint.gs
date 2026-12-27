@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview1';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview2';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -517,6 +517,33 @@ function memberView(payload, email) {
     }
     return s;
   }
+  function clone(v) {
+    if (Array.isArray(v)) return v.map(clone);
+    if (v && typeof v === 'object') {
+      var c = {};
+      for (var ck in v) if (v.hasOwnProperty(ck)) c[ck] = clone(v[ck]);
+      return c;
+    }
+    return v;
+  }
+  function scrub(v) {
+    if (typeof v === 'string') {
+      var s = text(v);
+      for (var em in names) {
+        if (!names.hasOwnProperty(em) || !em) continue;
+        var repl = em === me ? String(names[me] || '') : (alias[String(names[em] || '').toLowerCase()] || '[account hidden]');
+        s = s.replace(new RegExp(em.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), repl);
+      }
+      return s;
+    }
+    if (Array.isArray(v)) return v.map(scrub);
+    if (v && typeof v === 'object') {
+      var o = {};
+      for (var sk in v) if (v.hasOwnProperty(sk)) o[scrub(sk)] = scrub(v[sk]);
+      return o;
+    }
+    return v;
+  }
   function rows(list) {
     if (!(Array.isArray(list))) return list;
     for (var r = 0; r < list.length; r++) {
@@ -539,8 +566,7 @@ function memberView(payload, email) {
     }
     return list;
   }
-  var out2 = {};
-  for (var p in payload) { if (payload.hasOwnProperty(p)) out2[p] = payload[p]; }
+  var out2 = clone(payload);
   if (Array.isArray(out2.runs)) out2.runs = rows(out2.runs.slice(0));
   if (out2.run && typeof out2.run === 'object') rows([out2.run]);
   if (out2.quota && typeof out2.quota === 'object' && Array.isArray(out2.quota.members)) {
@@ -614,7 +640,9 @@ function memberView(payload, email) {
     out2.session.member = lab(out2.session.member || out2.session.memberLabel);
     out2.session.memberLabel = out2.session.member;
   }
-  return out2;
+  // run/poll carry nested checkpoint, kaggle and history fields that the
+  // structured cuts above do not name; alias every remaining mention.
+  return scrub(out2);
 }
 
 /** A small fixed-window counter in the script cache. The window start is
