@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview1';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -464,6 +464,159 @@ function scrubDeep(obj, names) {
   return walk(obj);
 }
 
+/* ---------------------------------------------------------------------------
+ * A member's view of a payload (27 Dec).
+ *
+ * The board is one payload for the owner and for a member, and it carries
+ * every account's Kaggle name, quota numbers, Kaggle panel text and kernel
+ * list, plus every spec's internals. A member must receive their own data and
+ * the runs' state, nothing that names another account.
+ *
+ * Rules, applied in this order:
+ *   - the owner is not filtered: isOwnerEmail() returns the payload untouched;
+ *   - another account's Kaggle name becomes a stable alias ("Account A",
+ *     "Account B") so two runs on two accounts stay distinguishable without
+ *     naming either; the member's own name is kept as it is;
+ *   - quota.members keeps only the member's own entry, which drops every other
+ *     account's hours, panel reading and kernel list with it;
+ *   - a spec is reduced to the two fields a board row needs;
+ *   - resume.settings loses updatedBy, and the log's lastMember is aliased;
+ *   - queue wants, dispatch accounts, free accounts and pick candidates are
+ *     aliased the same way;
+ *   - free text (phase reasons, notes, blockers) is walked last, because those
+ *     sentences quote account names.
+ * ------------------------------------------------------------------------- */
+function memberView(payload, email) {
+  if (!payload || typeof payload !== 'object') return payload;
+  if (isOwnerEmail(email)) return payload;
+  var me = String(email || '').toLowerCase();
+  var names = accountNames();
+  var mine = String(names[me] || '').toLowerCase();
+  var others = [], alias = {};
+  for (var k in names) {
+    if (!names.hasOwnProperty(k)) continue;
+    var u = String(names[k] || '').toLowerCase();
+    if (u && u !== mine && others.indexOf(u) < 0) others.push(u);
+  }
+  others.sort();
+  for (var i = 0; i < others.length; i++) {
+    alias[others[i]] = 'Account ' + String.fromCharCode(65 + (i % 26));
+  }
+  function lab(v) {
+    var s = String(v || '').toLowerCase();
+    if (!s) return '';
+    if (s === mine) return String(names[me] || '');
+    return alias[s] || 'team account';
+  }
+  function text(v) {
+    var s = String(v === undefined || v === null ? '' : v);
+    if (!s) return s;
+    for (var j = 0; j < others.length; j++) {
+      if (s.toLowerCase().indexOf(others[j]) < 0) continue;
+      s = s.replace(new RegExp(others[j].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), alias[others[j]]);
+    }
+    return s;
+  }
+  function rows(list) {
+    if (!(Array.isArray(list))) return list;
+    for (var r = 0; r < list.length; r++) {
+      var row = list[r];
+      if (!row || typeof row !== 'object') continue;
+      row.memberId = lab(row.memberId || row.memberLabel || row.member);
+      row.memberLabel = row.memberId || 'team account';
+      row.member = row.memberLabel;
+      if (row.repo !== undefined) delete row.repo;
+      if (row.phaseWhy) row.phaseWhy = text(row.phaseWhy);
+      if (Array.isArray(row.sessions)) {
+        for (var s2 = 0; s2 < row.sessions.length; s2++) {
+          var one = row.sessions[s2];
+          if (!one || typeof one !== 'object') continue;
+          one.member = lab(one.member || one.memberLabel);
+          one.memberLabel = one.member;
+          if (one.why) one.why = text(one.why);
+        }
+      }
+    }
+    return list;
+  }
+  var out2 = {};
+  for (var p in payload) { if (payload.hasOwnProperty(p)) out2[p] = payload[p]; }
+  if (Array.isArray(out2.runs)) out2.runs = rows(out2.runs.slice(0));
+  if (out2.run && typeof out2.run === 'object') rows([out2.run]);
+  if (out2.quota && typeof out2.quota === 'object' && Array.isArray(out2.quota.members)) {
+    var keep = [];
+    for (var q = 0; q < out2.quota.members.length; q++) {
+      var m = out2.quota.members[q];
+      if (!m) continue;
+      if (mine && String(m.kaggle || '').toLowerCase() === mine) {
+        if (m.handNote) m.handNote = text(m.handNote);
+        keep.push(m);
+      }
+    }
+    out2.quota.members = keep;
+  }
+  if (Array.isArray(out2.specs)) {
+    var sp = [];
+    for (var t = 0; t < out2.specs.length; t++) {
+      var s3 = out2.specs[t] || {};
+      sp.push({ runId: s3.runId || null,
+                targetSteps: (s3.targetSteps === undefined ? null : s3.targetSteps) });
+    }
+    out2.specs = sp;
+  }
+  if (out2.resume && typeof out2.resume === 'object') {
+    var rs = out2.resume.settings ? out2.resume.settings : null;
+    if (rs && rs.updatedBy !== undefined) delete rs.updatedBy;
+    if (Array.isArray(out2.resume.log)) {
+      for (var g = 0; g < out2.resume.log.length; g++) {
+        var lr = out2.resume.log[g];
+        if (!lr || typeof lr !== 'object') continue;
+        if (lr.lastMember) lr.lastMember = lab(lr.lastMember);
+        if (lr.lastWhy) lr.lastWhy = text(lr.lastWhy);
+      }
+    }
+  }
+  if (out2.queue && typeof out2.queue === 'object') {
+    if (Array.isArray(out2.queue.freeAccounts)) {
+      var fa = [];
+      for (var f = 0; f < out2.queue.freeAccounts.length; f++) fa.push(lab(out2.queue.freeAccounts[f]));
+      out2.queue.freeAccounts = fa;
+    }
+    if (Array.isArray(out2.queue.entries)) {
+      for (var e = 0; e < out2.queue.entries.length; e++) {
+        var en = out2.queue.entries[e];
+        if (!en || typeof en !== 'object') continue;
+        if (en.want) en.want = lab(en.want);
+        if (en.dispatch && en.dispatch.account) en.dispatch.account = lab(en.dispatch.account);
+        if (en.waitingWhy) en.waitingWhy = text(en.waitingWhy);
+      }
+    }
+  }
+  if (out2.pick && typeof out2.pick === 'object') {
+    var cands = Array.isArray(out2.pick.candidates) ? out2.pick.candidates : [];
+    for (var c = 0; c < cands.length; c++) {
+      var cd = cands[c];
+      if (!cd || typeof cd !== 'object') continue;
+      var lbl = lab(cd.kaggle);
+      cd.kaggle = lbl;
+      cd.label = lbl;
+      if (Array.isArray(cd.why)) for (var w = 0; w < cd.why.length; w++) cd.why[w] = text(cd.why[w]);
+      if (Array.isArray(cd.blockers)) for (var b2 = 0; b2 < cd.blockers.length; b2++) cd.blockers[b2] = text(cd.blockers[b2]);
+    }
+    var rc = out2.pick.recommended;
+    if (rc && typeof rc === 'object') {
+      var rl = lab(rc.kaggle);
+      rc.kaggle = rl;
+      rc.label = rl;
+    }
+  }
+  if (out2.session && typeof out2.session === 'object') {
+    out2.session.member = lab(out2.session.member || out2.session.memberLabel);
+    out2.session.memberLabel = out2.session.member;
+  }
+  return out2;
+}
+
 /** A small fixed-window counter in the script cache. The window start is
  *  stored with the count, so repeated attempts do not slide the window
  *  forward: the limit resets when the window that started it ends. */
@@ -727,7 +880,7 @@ function handle(e) {
     if (body.action === 'poll') {
       var rrPoll = readRate(who.email); if (!rrPoll.ok) return out({ ok: false, error: rrPoll.error });
       if (!chatAllowed(who.email)) return out(joinFirst());
-      return out(pollRun(body.runId));
+      return out(memberView(pollRun(body.runId), who.email));
     }
     if (body.action === 'runs') {
       var rrRuns = readRate(who.email); if (!rrRuns.ok) return out({ ok: false, error: rrRuns.error });
@@ -736,7 +889,7 @@ function handle(e) {
       if (!chatAllowed(who.email)) return out(joinFirst());
       var pageBoard = filterBoardForMember(boardView(), who.email);
       pageBoard.notify = { ok: true, skipped: 'board read is read-only' };
-      return out(pageBoard);
+      return out(memberView(pageBoard, who.email));
     }
     if (body.action === 'run') {
       // One run in full for a signed-in member: the ledger series, the history
@@ -747,7 +900,7 @@ function handle(e) {
       if (!chatAllowed(who.email)) return out(joinFirst());
       var oneForMember = runSpec(body.runId);
       if (!oneForMember) return out({ ok: false, error: 'No such run.' });
-      return out({ ok: true, build: BUILD, run: publicRun(runState(oneForMember, false, null)) });
+      return out(memberView({ ok: true, build: BUILD, run: publicRun(runState(oneForMember, false, null)) }, who.email));
     }
     if (body.action === 'supervise') {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
@@ -786,13 +939,13 @@ function handle(e) {
       var rrGate = readRate(who.email); if (!rrGate.ok) return out({ ok: false, error: rrGate.error });
       // Owner-only: pick/queue/gate name every account and its quota.
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
-      return out(gateView(body.runId));
+      return out(memberView(gateView(body.runId), who.email));
     }
     if (body.action === 'pick') {
       var rrPick = readRate(who.email); if (!rrPick.ok) return out({ ok: false, error: rrPick.error });
       // Owner-only: pick/queue/gate name every account and its quota.
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
-      return out(pickView(body.runId));
+      return out(memberView(pickView(body.runId), who.email));
     }
     if (body.action === 'queue') {
       var rrQueue = readRate(who.email); if (!rrQueue.ok) return out({ ok: false, error: rrQueue.error });
@@ -800,14 +953,14 @@ function handle(e) {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
       var qCache = CacheService.getScriptCache();
       var qHit = qCache.get('queue-deep');
-      if (qHit) { try { return out(JSON.parse(qHit)); } catch (eQc) { logSwallowed('queue cache parse', eQc); } }
+      if (qHit) { try { return out(memberView(JSON.parse(qHit), who.email)); } catch (eQc) { logSwallowed('queue cache parse', eQc); } }
       var qRaw = listRuns(true, runContext());
       var qView = queueView(qRaw, null, Date.now(), null, { deep: true });
       try {
         var qText = JSON.stringify(qView);
         if (qText.length < 95000) qCache.put('queue-deep', qText, 60);
       } catch (eQp) { logSwallowed('queue cache put', eQp); }
-      return out(qView);
+      return out(memberView(qView, who.email));
     }
     if (body.action === 'queueadd') {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
