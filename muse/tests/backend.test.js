@@ -305,7 +305,7 @@ ok(propKeys.length === 2 && propKeys.every(k => k.startsWith("MT1:")) &&
    ctx.tokenPropKey("a@example.com") !== ctx.tokenPropKey("b@example.com"),
    "tokens stored per-member MT1 properties, no MEMBER_TOKENS blob");
 // --- memberView patch (+memberview1): aliases, own quota only, specs cut ---
-ok(/\+memberview\d+ \+memberinvite1 \+fix51$/.test(ctx.BUILD), "BUILD ends +fix51");
+ok(/\+memberview\d+ \+memberinvite1 \+fix51 \+probeapproval1$/.test(ctx.BUILD), "BUILD ends +probeapproval1");
 ok(src.includes("return out(memberView(pollRun(body.runId, who.email), who.email));"),
    "patch 3.1 poll action wraps memberView");
 ok(src.includes("runReadDenied(oneForMember, oneState, null, null, who.email)") && src.includes("return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState, who.email) }, who.email));"),
@@ -379,7 +379,7 @@ ok(invitedAgain.ok && invitedAgain.alreadyAllowed === true &&
    inviteProps.JOIN_ALLOWLIST.split(",").filter(x => x === "new@example.com").length === 1,
    "memberinvite idempotent");
 // --- memberview3: run/poll refused for another account, owner exempt ---
-ok(/\+memberview3 \+memberinvite1 \+fix51$/.test(ctx.BUILD), "BUILD carries +memberview3 +fix51");
+ok(/\+memberview3 \+memberinvite1 \+fix51 \+probeapproval1$/.test(ctx.BUILD), "BUILD carries +memberview3 +fix51 +probeapproval1");
 ctx.accountNames = () => ({ "member@example.com": "memberkaggle", "other@example.com": "otherkaggle" });
 ok(ctx.runReadDenied({ runId: "theirs-1" }, { member: "other@example.com" }, null, null, "member@example.com") === true &&
    ctx.runReadDenied({ runId: "mine-1" }, { member: "member@example.com" }, null, null, "member@example.com") === false &&
@@ -425,7 +425,7 @@ ok(!JSON.stringify(mvOwnSessions).includes("otherkaggle") &&
 ok(!src.includes("writeQuotaPanel(body, null, true)"), "item5 supervisor quotapanel path removed");
 ok(src.includes("if (!isOwnerEmail(email)) return ownerOnlyAction();") && src.includes("submittedBy: 'owner'"), "item5/7 quotapanel owner-only, submitter is owner label not email");
 ok(src.includes("waitingApproval: true") && src.includes("probe: { state: 'waiting-approval' }"), "item1 unapproved save returns waiting-approval");
-ok(src.indexOf("if (!saved.approved)") < src.indexOf("var probe = probePush(saved);"), "item1 probe push only after approval gate in saveKaggle");
+ok(src.indexOf("if (!saved.approved)") < src.indexOf("var probe = probePush(freshApproved);"), "item1 probe push only after approval gate + fresh recheck in saveKaggle");
 ok(src.includes("if (approvedRec.username && approvedRec.token"), "item1 memberApprove probes once after approval");
 ok(src.includes("waiting-approval") && src.includes("probeState"), "item1 probeState restart refused before approval");
 ok(ctx.publicRun({ runId: "x-1", member: "other@example.com", sessions: [{ member: "other@example.com" }] }, "member@example.com").memberLabel === "Account A", "item4 publicRun aliases at construction for member");
@@ -439,4 +439,67 @@ const untracked = ctx.untrackedKernels([{ runId: "flow-001" }], { members: [{ ka
 ok(untracked.length === 1 && untracked[0].ref.includes("snips-005"), "item6 untracked recent unknown kernel only");
 ok(src.includes("cache.put('board-view', payloadText, 180)") && src.includes("qBoard.queue"), "item50 board cache 180s, queue from board payload");
 ok(src.includes("sessionBilledKey") && src.includes("!finiteNum(rec0.billedToMs)"), "item9 unseen session billed by reported length once");
-console.log(n + " tests passed (83 fix51 backend)");
+
+// --- item1 recheck: probe only after explicit approval (behavioral) ---
+let probePushes = 0;
+const probeProps = { OWNER_EMAIL: "owner@example.com",
+  JOIN_ALLOWLIST: "new@example.com,legacy@example.com,legacy2@example.com,approved@example.com,rejected@example.com" };
+ctx.PropertiesService = { getScriptProperties: () => ({
+  getProperty: k => (k in probeProps ? probeProps[k] : null),
+  setProperty: (k, v) => { probeProps[k] = String(v); },
+  getProperties: () => Object.assign({}, probeProps)
+})};
+ctx.UrlFetchApp = { fetch: url => {
+  if (String(url).includes("/kernels/push")) probePushes++;
+  return { getResponseCode: () => 200, getContentText: () => "[]" };
+}};
+ctx.hfJson = () => null;
+ctx.propTokenRec = e => ctx.propTokenRecFresh(e); // undo earlier memberView stub
+ctx.freshPropTokens();
+const commitsBeforeProbe = commits.length;
+const saveNew = ctx.saveKaggle("new@example.com", "newkaggle", "key-new", "New");
+ok(saveNew.ok && saveNew.waitingApproval === true && probePushes === 0 &&
+   commits.length === commitsBeforeProbe &&
+   ctx.propTokenRecFresh("new@example.com").approved === false,
+   "item1 new save: waiting-approval, no probe push, no store write");
+const probeNew = ctx.probeState("new@example.com", true);
+ok(probeNew.ok === false && probeNew.probe.state === "waiting-approval" && probePushes === 0,
+   "item1 probe restart before approval: refused, no push");
+// Legacy record with no approved field (saved before approval existed):
+// grandfathering it was the remaining hole.
+ctx.propTokenSave({ email: "legacy@example.com", username: "legacykaggle", token: "key-legacy", pending: true });
+ctx.freshPropTokens();
+const saveLegacy = ctx.saveKaggle("legacy@example.com", "legacykaggle", "key-legacy2", "Legacy");
+ok(saveLegacy.waitingApproval === true && probePushes === 0 &&
+   ctx.propTokenRecFresh("legacy@example.com").approved === false,
+   "item1 legacy no-approved-field re-save: waiting, approval not manufactured");
+const probeLegacy = ctx.probeState("legacy@example.com", true);
+const joinLegacy = ctx.joinStatus("legacy@example.com");
+ok(probeLegacy.probe.state === "waiting-approval" && probePushes === 0 &&
+   joinLegacy.next === "waiting-approval" && joinLegacy.approved === false,
+   "item1 legacy probe/joinstatus: waiting-approval, no push");
+ctx.propTokenSave({ email: "legacy2@example.com", username: "legacy2kaggle", token: "key-l2", pending: true });
+ctx.freshPropTokens();
+ok(ctx.recordProbe(ctx.propTokenRecFresh("legacy2@example.com"), { state: "ok" }) === false &&
+   ctx.propTokenRecFresh("legacy2@example.com").approved !== true,
+   "item1 recordProbe cannot manufacture approval for legacy record");
+// Owner approval is the one place the probe starts.
+const approveLegacy = ctx.memberApprove("owner@example.com", "legacy@example.com");
+ok(approveLegacy.ok && approveLegacy.probe.state === "running" && probePushes === 1,
+   "item1 memberApprove: probe pushed once after approval");
+// Already-approved member rotating a key probes again; owner needs no approval.
+const saveApproved = ctx.saveKaggle("legacy@example.com", "legacykaggle", "key-legacy3", "Legacy");
+ok(saveApproved.ok && saveApproved.probe.state === "running" && probePushes === 2,
+   "item1 approved re-save (rotation): probe pushed");
+const saveOwner = ctx.saveKaggle("owner@example.com", "ownerkaggle", "key-owner", "Owner");
+ok(saveOwner.ok && saveOwner.probe.state === "running" && probePushes === 3,
+   "item1 owner save: implicit approval, probe pushed");
+// Approved-but-rejected record never probes.
+ctx.propTokenSave({ email: "rejected@example.com", username: "rejectedkaggle", token: "key-r",
+  pending: true, approved: true, rejectedAt: new Date().toISOString() });
+ctx.freshPropTokens();
+const saveRejected = ctx.saveKaggle("rejected@example.com", "rejectedkaggle", "key-r2", "Rejected");
+const probeRejected = ctx.probeState("rejected@example.com", true);
+ok(saveRejected.waitingApproval === true && probeRejected.ok === false && probePushes === 3,
+   "item1 rejected record: no probe on save or restart");
+console.log(n + " tests passed (fix51 backend + probeapproval1)");
