@@ -161,3 +161,18 @@ it is cached 60 s and uses the unified last-moved rule. Capabilities expose
 only fields the page uses (`stop`, `cooperativeStop`, `kaggleKernelKill`).
 Cache windows: queue 60 s, run 120 s, specs/config 600 s, doctor runs 90 s.
 Live timing and fetch-count verification still require the deployed build.
+
+## fix51 (.83, +fix51)
+- Probe runs only after owner approval (`memberApprove`), never on save;
+  unapproved save returns waiting-approval. `probeState` restart also gated.
+- Supervisor key can no longer write the quota panel; owner only. Panel
+  records `submittedBy: "owner"` (label, never an email in payloads).
+- Unknown/stale quota blocks any non-smoke/probe/CPU run, short ones included.
+- Unseen sessions bill by reported session length once (only when no tick
+  billing exists for that session).
+- Untracked kernels: `kernels/list` every 10 min, recent kernels status-
+  checked (max 5/account), board payload carries `untracked[]`, member-
+  filtered to own account.
+- Board cache 180 s; queue served from board payload when nothing waiting.
+- Item 49 unchanged: per-member plaintext properties remain; real isolation
+  (Secret Manager / billed GCP) is an owner decision, not done here.

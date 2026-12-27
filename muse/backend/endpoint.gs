@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview3 +memberinvite1';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes7 +memberview3 +memberinvite1 +fix51';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -215,11 +215,37 @@ function phaseOf(w) {
 }
 
 /** A run as a page may see it: a name and a key, never a member's address. */
-function publicRun(r) {
+/** Alias another account at the point a payload is built (item 4): a member
+ *  never receives another account's Kaggle name, even if a later filter is
+ *  forgotten. No requester / owner keeps the real name (board snapshot). */
+function accountAliasFor(value, requesterEmail) {
+  var raw = String(value || '');
+  if (!raw || raw === 'unassigned') return raw || 'unassigned';
+  if (!requesterEmail || isOwnerEmail(requesterEmail)) {
+    var nm0 = accountNames();
+    return nm0[raw.toLowerCase()] || raw;
+  }
+  var me = String(requesterEmail).toLowerCase();
+  var names = accountNames();
+  var mine = String(names[me] || '').toLowerCase();
+  var v = raw.toLowerCase();
+  if (v === me || (mine && v === mine)) return String(names[me] || raw);
+  var others = [];
+  for (var k in names) {
+    if (!names.hasOwnProperty(k)) continue;
+    var u = String(names[k] || '').toLowerCase();
+    if (u && u !== mine && others.indexOf(u) < 0) others.push(u);
+  }
+  others.sort();
+  var target = names[v] ? String(names[v]).toLowerCase() : v;
+  var idx = others.indexOf(target);
+  return idx >= 0 ? 'Account ' + String.fromCharCode(65 + (idx % 26)) : 'team account';
+}
+function publicRun(r, requesterEmail) {
   var o = {};
   for (var k in r) { if (r.hasOwnProperty(k)) o[k] = r[k]; }
-  o.memberId = r.memberId || '';
-  o.memberLabel = r.memberLabel || 'unassigned';
+  o.memberId = accountAliasFor(r.memberId || r.memberLabel || r.member || '', requesterEmail);
+  o.memberLabel = o.memberId || 'unassigned';
   o.member = o.memberLabel;
   o.phase = r.phase || r.state || 'waiting';
   o.phaseLabel = PHASE_LABEL[o.phase] || o.phase;
@@ -236,9 +262,9 @@ function publicRun(r) {
       var s = r.sessions[i], c = {};
       for (var j in s) { if (s.hasOwnProperty(j)) c[j] = s[j]; }
       // A session row that carries no account of its own inherits the run's.
-      c.memberLabel = s.memberLabel || names[String(s.member || '').toLowerCase()] ||
+      c.memberLabel = accountAliasFor(s.memberLabel || names[String(s.member || '').toLowerCase()] ||
         ((!s.member || String(s.member).toLowerCase() === String(r.member || '').toLowerCase())
-          ? o.memberLabel : 'unassigned');
+          ? o.memberLabel : 'unassigned'), requesterEmail);
       c.member = c.memberLabel;
       o.sessions.push(c);
     }
@@ -920,7 +946,6 @@ function handle(e) {
        * dispatch/tickinstall/tokensmigrate only. No chat and no stop: chat
        * needs a signed-in member, stop needs the signed-in owner. */
       if (body.action === 'tokensmigrate') return out(withLock(function () { return migrateTokens(); }));
-      if (body.action === 'quotapanel') return out(withLock(function () { return writeQuotaPanel(body, null, true); }));
     }
     var who = verify(body.idToken);
     if (!who) return out({ ok: false, error: 'Sign-in could not be verified.' });
@@ -969,7 +994,7 @@ function handle(e) {
       if (runReadDenied(oneForMember, oneState, null, null, who.email)) {
         return out({ ok: false, error: 'No such run.' });
       }
-      return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState) }, who.email));
+      return out(memberView({ ok: true, build: BUILD, run: publicRun(oneState, who.email) }, who.email));
     }
     if (body.action === 'supervise') {
       if (!isOwnerEmail(who.email)) return out(ownerOnlyAction());
@@ -1024,8 +1049,12 @@ function handle(e) {
       var qCache = CacheService.getScriptCache();
       var qHit = qCache.get('queue-deep');
       if (qHit) { try { return out(memberView(JSON.parse(qHit), who.email)); } catch (eQc) { logSwallowed('queue cache parse', eQc); } }
-      var qRaw = listRuns(true, runContext());
-      var qView = queueView(qRaw, null, Date.now(), null, { deep: true });
+      // Build from the board payload when nothing is waiting (item 50):
+      // the deep per-entry check only matters for waiting entries.
+      var qBoard = boardView();
+      var qView = (qBoard && qBoard.queue && !(qBoard.queue.waiting > 0))
+        ? qBoard.queue
+        : queueView(listRuns(true, runContext()), null, Date.now(), null, { deep: true });
       try {
         var qText = JSON.stringify(qView);
         if (qText.length < 95000) qCache.put('queue-deep', qText, 60);
@@ -1320,8 +1349,6 @@ function saveKaggle(email, username, token, displayName) {
         } catch (eId) { logSwallowed('kaggle identity list', eId); }
         if (owners.length && owners.indexOf(username.toLowerCase()) < 0) {
           diag.identity = 'mismatch';
-          try { hfCommit('logs/onboard/' + Date.now() + '.json', JSON.stringify(diag), 'onboard identity mismatch'); }
-          catch (eLog) { logSwallowed('onboard log', eLog); }
           return { ok: false, error: 'That key belongs to a different Kaggle account than the ' +
             'username given. Use the username from that account\'s profile URL.' };
         }
@@ -1372,10 +1399,12 @@ function saveKaggle(email, username, token, displayName) {
       });
       if (!saveRes || !saveRes.ok) return saveRes || { ok: false, error: GENERIC_ERROR };
       var saved = saveRes.saved;
-      try {
-        var diagCode = hfCommit('logs/onboard/' + Date.now() + '.json', JSON.stringify(diag), 'onboard ok');
-        if (diagCode >= 300) logSwallowed('onboard log', new Error('HTTP ' + diagCode));
-      } catch (eDiag) { logSwallowed('onboard log', eDiag); }
+      if (!saved.approved) {
+        // Approval gates the probe push and every store write (item 1): a
+        // pending record alone opens nothing and spends nothing.
+        return { ok: true, username: username, mode: mode, pending: true,
+                 waitingApproval: true, probe: { state: 'waiting-approval' } };
+      }
       var probe = probePush(saved);
       var probeRecorded = true;
       try {
@@ -1390,10 +1419,6 @@ function saveKaggle(email, username, token, displayName) {
   }
 
   diag.ok = false;
-  try {
-    var rejCode = hfCommit('logs/onboard/' + Date.now() + '.json', JSON.stringify(diag), 'onboard rejected');
-    if (rejCode >= 300) logSwallowed('onboard log', new Error('HTTP ' + rejCode));
-  } catch (eRej) { logSwallowed('onboard log', eRej); }
 
   if (last === 401 || last === 403) {
     var why = 'Kaggle rejected this credential (HTTP ' + last + ').';
@@ -2405,7 +2430,7 @@ function lowerMap(obj) {
  * it never fabricates a reading from billing. Input:
  * {members:{kaggleUsername:{usedH,leftH,totalH,readAt}}}. */
 function writeQuotaPanel(body, email, bySupervisor) {
-  if (!bySupervisor && !isOwnerEmail(email)) return ownerOnlyAction();
+  if (!isOwnerEmail(email)) return ownerOnlyAction(); // supervisor key cannot rewrite quota (item 5)
   var input = body && body.members;
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, error: 'Quota readings are required.' };
@@ -2436,12 +2461,13 @@ function writeQuotaPanel(body, email, bySupervisor) {
     }
     members[user.toLowerCase()] = {
       usedH: usedH, leftH: leftH, totalH: totalH,
-      readAt: new Date(readMs).toISOString(), source: 'kaggle panel'
+      readAt: new Date(readMs).toISOString(), source: 'kaggle panel',
+      submittedBy: 'owner', submittedAt: now
     };
     count++;
   }
   if (!count) return { ok: false, error: 'Quota readings are required.' };
-  var payload = { at: now, source: 'kaggle panel', members: members };
+  var payload = { at: now, source: 'kaggle panel', submittedBy: 'owner', members: members };
   hfCommitChecked('notify/kaggle-quota.json', JSON.stringify(payload), 'quota: panel reading');
   try { CacheService.getScriptCache().remove('board-view'); } catch (e) { logSwallowed('board cache drop', e); }
   return { ok: true, at: now, updated: count, source: 'kaggle panel' };
@@ -2463,7 +2489,7 @@ function quotaView(runs, ctx) {
     window: win, allowanceNote: GPU_WEEK_NOTE, rule: GPU_WEEK_RULE,
     billedFrom: 'the sessions the supervisor watched run, billed into notify/quota.json',
     panelFrom: 'the Quotas panel on the Kaggle account settings page, read in a signed-in browser',
-    panelReadAt: kp.at || null,
+    panelReadAt: kp.at || null, panelSubmittedBy: kp.submittedBy || null,
     // A future-dated panel file is not fresh news; it is a clock/file error.
     panelStale: !!(kp.at && (!isFinite(kpAtMs) || kpAtMs > nowMs + 5 * 60000 ||
                              (nowMs - kpAtMs) > 24 * 36e5)),
@@ -2574,6 +2600,7 @@ function quotaView(runs, ctx) {
                        thisWeek: panelThisWeek, stale: panelStale, future: panelFuture,
                        inconsistent: !!(finiteNum(panel.usedH) !== null && panelLeft !== null &&
                          Math.abs(finiteNum(panel.usedH) + Math.max(0, panelLeft) - totalH) > 0.6),
+                       submittedBy: panel.submittedBy || null,
                        source: panel.source || null } : null,
       panelLastWeek: (panel && !panelThisWeek) ? { usedH: finiteNum(panel.usedH), raw: panel.raw || null,
                        readAt: panel.readAt || null, readAtLocal: atLocal(panel.readAt || null) } : null,
@@ -2683,6 +2710,35 @@ function normalizeBoardPayload(payload) {
   if (payload.resume && payload.resume.settings) delete payload.resume.settings.updatedBy;
   return payload;
 }
+
+/** Kernels running on a member account with no run record (item 6). A kernel
+ *  counts as possibly running when its latest start is recent and Kaggle's
+ *  list gives no terminal status; tracked refs (teamdash-<runId> for a known
+ *  run, and the join probe) are excluded. Honest label: untracked, not a run. */
+function untrackedKernels(runs, quota, nowMs) {
+  var known = {};
+  (runs || []).forEach(function (r) { if (r && r.runId) known[String(r.runId).toLowerCase()] = true; });
+  var out2 = [];
+  ((quota && quota.members) || []).forEach(function (m) {
+    var list = (m.kaggleList && m.kaggleList.kernels) || [];
+    list.forEach(function (k) {
+      var ref = String(k.ref || '');
+      var slug = ref.indexOf('/') >= 0 ? ref.split('/').slice(1).join('/') : ref;
+      if (slug === PROBE_SLUG) return;
+      var mRun = slug.match(/^teamdash-(.+)$/);
+      if (mRun && known[mRun[1].toLowerCase()]) return;
+      var st = String(k.status || '').toLowerCase();
+      if (['complete','error','canceled','cancelled','cancelacknowledged'].indexOf(st) >= 0) return;
+      var startMs = k.lastRun ? Date.parse(k.lastRun) : NaN;
+      var recent = isFinite(startMs) && (nowMs - startMs) < 12 * 36e5 && startMs <= nowMs + 5 * 60000;
+      if (!recent && st !== 'running') return;
+      out2.push({ ref: ref, title: k.title || slug, account: m.kaggle || '',
+        lastRun: k.lastRun || null, lastRunLocal: k.lastRunLocal || atLocal(k.lastRun),
+        status: k.status || 'unknown', untracked: true });
+    });
+  });
+  return out2;
+}
 function boardPayload(raw, ctx) {
   var incomplete = { runs: raw.incomplete === true, queue: false, resume: false,
                      specs: false, quota: false, supervisor: false };
@@ -2700,6 +2756,8 @@ function boardPayload(raw, ctx) {
                   at: new Date().toISOString(), supervisor: supervisor };
   for (var i = 0; i < raw.length; i++) payload.runs.push(publicRun(raw[i]));
   payload.smoke = smokeFromRuns(payload.runs);
+  try { payload.untracked = untrackedKernels(raw, qv, (ctx && ctx.nowMs) || Date.now()); }
+  catch (eU) { logSwallowed('untracked kernels', eU); payload.untracked = []; }
   // The queue and the auto-resume setting ride along with the same snapshot as
   // every other number, so the board cannot show two versions of the same fact.
   payload.incomplete = incomplete;
@@ -2771,6 +2829,9 @@ function filterBoardForMember(payload, email) {
       scheduled: (sup.scheduled === undefined ? null : sup.scheduled),
       everyMinutes: sup.everyMinutes || TICK_MINUTES };
   }
+  if (Array.isArray(out.untracked)) {
+    out.untracked = out.untracked.filter(function (u) { return isOwn(u && u.account); });
+  }
   if (out.queue) {
     out.queue.freeAccounts = (out.queue.freeAccounts || []).filter(isOwn);
     (out.queue.entries || []).forEach(function (e) {
@@ -2804,7 +2865,7 @@ function boardView() {
     var snapText = '';
     try { snapText = JSON.stringify(snap.payload); } catch (eS) { logSwallowed('snapshot size', eS); }
     if (snapText && snapText.length < 95000) {
-      try { cache.put('board-view', snapText, 90); }
+      try { cache.put('board-view', snapText, 180); }
       catch (e) { logSwallowed('board cache put', e); }
     }
     return normalizeBoardPayload(snap.payload);
@@ -2814,7 +2875,7 @@ function boardView() {
   var payload = normalizeBoardPayload(boardPayload(raw, ctx));
   try {
     var payloadText = JSON.stringify(payload);
-    if (payloadText.length < 95000) cache.put('board-view', payloadText, 90);
+    if (payloadText.length < 95000) cache.put('board-view', payloadText, 180);
   } catch (e2) { logSwallowed('board cache put', e2); }
   // A board read never writes: the supervisor tick owns health/board.json.
   return payload;
@@ -3085,12 +3146,12 @@ function quotaWindow(nowMs) {
 }
 
 /** Kaggle's own list of the kernels on each account, kept beside the supervisor's
- *  billing and never mixed into it. Refreshed at most once an hour. */
+ *  billing and never mixed into it. Refreshed at most once every 10 minutes. */
 function kaggleSessions(nowMs, win) {
   var prev = hfJson('notify/kaggle-sessions.json') || null;
   var prevAtMs = prev && prev.at ? Date.parse(prev.at) : NaN;
   if (prev && isFinite(prevAtMs) && prevAtMs <= nowMs &&
-      (nowMs - prevAtMs) < 50 * 60000 && prev.members) return prev;
+      (nowMs - prevAtMs) < 10 * 60000 && prev.members) return prev;
   var out2 = { at: new Date(nowMs).toISOString(), windowStart: win.start,
     note: 'kaggle kernels/list: each kernel on the account and the start of its latest run. ' +
           'Kaggle reports no hours used, no hours left and no reset time.',
@@ -3116,10 +3177,26 @@ function kaggleSessions(nowMs, win) {
             var lr = it.lastRunTime ? String(it.lastRunTime) : null;
             if (!lr) continue;
             var ms = Date.parse(lr);
-            if (isNaN(ms) || ms < win.startMs || ms > nowMs + 5 * 60000) continue;
-            inWin++;
-            if (!newest || ms > Date.parse(newest)) newest = lr;
-            rec.kernels.push({ ref: String(it.ref || ''), lastRun: lr, lastRunLocal: atLocal(lr) });
+            if (isNaN(ms) || ms > nowMs + 5 * 60000) continue;
+            if (ms >= win.startMs) {
+              inWin++;
+              if (!newest || ms > Date.parse(newest)) newest = lr;
+            }
+            rec.kernels.push({ ref: String(it.ref || ''), title: String(it.title || ''),
+              lastRun: lr, lastRunLocal: atLocal(lr),
+              status: String(it.status || it.state || '') });
+          }
+          // Status-check only recent kernels (item 6), capped per account:
+          // kernels/list alone cannot say whether one is still running.
+          var checked6 = 0;
+          for (var k6 = 0; k6 < rec.kernels.length && checked6 < 5; k6++) {
+            var kk = rec.kernels[k6];
+            var start6 = kk.lastRun ? Date.parse(kk.lastRun) : NaN;
+            if (!isFinite(start6) || (nowMs - start6) >= 12 * 36e5) continue;
+            var slug6 = kk.ref.indexOf('/') >= 0 ? kk.ref.split('/').slice(1).join('/') : kk.ref;
+            if (!slug6 || slug6 === PROBE_SLUG) continue;
+            try { kk.status = kaggleStatusBySlug(m, slug6).state || kk.status; } catch (e6) { logSwallowed('untracked status', e6); }
+            checked6++;
           }
           rec.kernelsInWindow = inWin;
           rec.newestStart = newest;
@@ -3405,6 +3482,28 @@ function supervise(triggered, runsIn, opts) {
     var seenMsRaw = r.updatedAt ? Date.parse(r.updatedAt) : NaN;
     var seenMs = isFinite(seenMsRaw) ? Math.min(seenMsRaw, nowMs) : 0;
     if (st0 !== 'running') {
+      // Bill the session's own reported length first (item 9): a session
+      // shorter than a tick, or ended between ticks, must not bill zero.
+      var sessMin9 = lastSess ? finiteNum(lastSess.minutes) : null;
+      if (sessMin9 === null && lastSess && lastSess.kernelStart && lastSess.kernelEnd) {
+        var span9 = Date.parse(lastSess.kernelEnd) - Date.parse(lastSess.kernelStart);
+        if (isFinite(span9) && span9 >= 0 && span9 <= 7 * 864e5) sessMin9 = span9 / 60000;
+      }
+      if (sessMin9 !== null && sessMin9 > 0 && sessKey && !finiteNum(rec0.billedToMs) && rec0.sessionBilledKey !== sessKey &&
+          ['paused', 'finished', 'failed', 'not_advancing'].indexOf(st0) >= 0) {
+        var endMs9 = lastSess.kernelEnd ? Date.parse(lastSess.kernelEnd) : seenMs;
+        if (!isFinite(endMs9) || endMs9 >= win.startMs) {
+          var m9 = acct.members[memberKey] || { gpuH: 0, cpuH: 0 };
+          if (r.gpu) m9.gpuH = (finiteNum(m9.gpuH) || 0) + sessMin9 / 60;
+          else m9.cpuH = (finiteNum(m9.cpuH) || 0) + sessMin9 / 60;
+          m9.billed = true; m9.lastBilledAt = now.toISOString();
+          acct.members[memberKey] = m9;
+          rec0.sessionBilledKey = sessKey;
+          if (isFinite(endMs9)) rec0.billedToMs = Math.max(finiteNum(rec0.billedToMs) || 0, Math.min(endMs9, nowMs));
+          rec0.member = memberKey; rec0.gpu = r.gpu !== false;
+          acct.runs[r.runId] = rec0; continue;
+        }
+      }
       // Partial session: bill the stretch its own record proves, once. The
       // stretch is split at the week boundary: only the part inside this
       // quota week counts toward this week.
@@ -3717,12 +3816,25 @@ function memberApprove(email, target) {
   // evidence the record already carries - Kaggle accepted the key, the probe
   // ran - stays on it for the page to show.
   var rec = propTokenRecFresh(t) || {};
-  propTokenSave({ email: t, username: rec.username || '', token: rec.token || '', mode: rec.mode || '',
-    savedAt: rec.savedAt || '', pending: rec.pending === true, approved: true,
+  var approvedRec = { email: t, username: rec.username || '', token: rec.token || '', mode: rec.mode || '',
+    name: rec.name || '', savedAt: rec.savedAt || '', pending: rec.pending === true, approved: true,
     approvedAt: new Date().toISOString(), approvedBy: owner, rejectedAt: '',
-    kaggleOk: rec.kaggleOk === true, kaggleAt: rec.kaggleAt || '', probe: rec.probe || null });
-  return { ok: true, email: t, approved: true, pending: rec.pending === true,
-           hasKey: !!(rec.username && rec.token), probe: rec.probe || null };
+    kaggleOk: rec.kaggleOk === true, kaggleAt: rec.kaggleAt || '', probe: rec.probe || null };
+  propTokenSave(approvedRec);
+  // The probe runs once, here, after approval (item 1) -- never on save.
+  var probe = approvedRec.probe || null;
+  if (approvedRec.username && approvedRec.token &&
+      !(probe && (probe.state === 'ok' || probe.state === 'running'))) {
+    var pushed = probePush(approvedRec);
+    probe = { state: pushed.ok ? 'running' : 'failed', at: new Date().toISOString(),
+              kernel: PROBE_SLUG, note: pushed.ok ? '' : (pushed.error || '') };
+    try { hfCommitChecked(probePath(t), JSON.stringify({ email: t, kernel: PROBE_SLUG,
+      state: probe.state, at: probe.at, note: probe.note }), 'join probe'); }
+    catch (eProbe) { logSwallowed('probe record', eProbe); }
+    recordProbe(approvedRec, probe);
+  }
+  return { ok: true, email: t, approved: true, pending: approvedRec.pending === true,
+           hasKey: !!(approvedRec.username && approvedRec.token), probe: probe };
 }
 
 /**
@@ -3774,8 +3886,8 @@ function joinStatus(email) {
   var next;
   if (member) next = 'member';
   else if (!rec || !hasKey) next = 'add-key';
-  else if (rec.pending === true) next = 'waiting-probe';
   else if (rec.approved === false) next = (rec.rejectedAt ? 'rejected' : 'waiting-approval');
+  else if (rec.pending === true) next = 'waiting-probe';
   else next = 'member';
   return { ok: true, build: BUILD, capabilities: capabilitiesView(), email: e, next: next, member: member,
            owner: isOwnerEmail(e), kaggle: (rec && rec.username) || '',
@@ -4327,6 +4439,10 @@ function probeState(email, restart) {
   var rl = rateLimit('probe:' + String(email || '').toLowerCase(), 10, 3600);
   if (!rl.ok) return { ok: false, error: rl.error };
   var rec = propTokenRec(email);
+  if (rec && rec.approved === false && !rec.rejectedAt) {
+    return { ok: false, probe: { state: 'waiting-approval' },
+             error: 'Waiting for owner approval. The connection test runs after approval.' };
+  }
   if (!probeRec(rec)) {
     return { ok: false, probe: { state: 'none' },
              error: (rec && rec.approved === false && rec.rejectedAt)
@@ -4784,7 +4900,7 @@ function quotaGuardBlock(spec, member) {
     }
     return null;
   }
-  if (needH > LONG_RUN_H && (hoursLeft === null || stale)) {
+  if (hoursLeft === null || stale) {
     return { needH: needH, hoursLeft: hoursLeft, account: account, stale: stale,
              reason: stale ? 'quota-stale' : 'quota-unknown' };
   }
@@ -4849,13 +4965,12 @@ function pickAccounts(spec, raw, ctx, quotaIn, factsIn) {
     var stalePanel = c.panelStale === true && c.usedFrom === 'kaggle panel';
     var quotaExempt = !!(spec && (spec.smoke === true || isProbeSpec(spec) || spec.gpu === false));
     if (stalePanel) why.push('its Quotas panel reading is stale, so its hours left are not current');
-    if (!quotaExempt && (leftH === null || stalePanel) && (needH === null || needH > LONG_RUN_H)) {
+    if (!quotaExempt && (leftH === null || stalePanel)) {
       blockers.push(needH === null
         ? 'its GPU hours left are ' + (stalePanel ? 'only known from a stale panel reading' : 'unknown') +
           ' and this run\'s length cannot be estimated, so it cannot be shown to fit'
         : 'its GPU hours left are ' + (stalePanel ? 'only known from a stale panel reading' : 'unknown') +
-          ' and this is a long run (about ' + needH +
-          ' h), so it is not eligible until the Quotas panel is read');
+          ', so it is not eligible until the Quotas panel is read');
     }
     if (!quotaExempt && leftH !== null && !stalePanel) {
       if (leftH <= 0) blockers.push('no GPU hours left this week');
