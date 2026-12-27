@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.132";
+const BUILD = "2026-12-27.133";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1348,7 +1348,7 @@ function needsYouHtml() {
   }
   const memberNote = state.isOwner !== true && needs.some((r) => rank(r) === 0)
     ? `<div class="muted small needs-member-note">${esc(t("ownerOnlyResume"))}</div>` : "";
-  return `<section class="needs-you"><div class="row"><h2 class="grow">${esc(t("needsYou"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("needsHelp"))}</span><span>${esc(t("pausedNote"))}</span>${memberNote ? `<span>${esc(t("ownerOnlyResume"))}</span>` : ""}</div>`)}</div>${memberNote}${needs.length || untrackedRows ? rows + untrackedRows : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}</section>`;
+  return `<section class="needs-you"><div class="row"><h2>${esc(t("needsYou"))} ${infoDetails(`<div class="meta"><span>${esc(t("needsHelp"))}</span><span>${esc(t("pausedNote"))}</span>${memberNote ? `<span>${esc(t("ownerOnlyResume"))}</span>` : ""}</div>`)}</div>${memberNote}${needs.length || untrackedRows ? rows + untrackedRows : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}</section>`;
 }
 function runIdentifiers(r) {
   return [r.memberLabel, r.member, r.account, r.kaggle, r.memberId, sessionAccount(r, null)].filter(Boolean).map((x) => String(x).trim().toLowerCase());
@@ -1521,7 +1521,7 @@ function runDetailHtml(run) {
     ${sparkline(run.points, run.step, runMovedIso(run))}${(() => { const pts = (run.points || []).filter((x) => Array.isArray(x) && isNum(x[1])); if (!pts.length) return ""; const first = pts[0][0]; return `<div class="meta small chart-from"><span>${esc(t("chartFrom"))}: ${esc(isNum(first) ? fmtTime(new Date(first).toISOString()) : fmtTime(first))}</span></div>`; })()}
     ${bannerHtml("bad", state.runDetailError)}
     ${sessions ? `<h3 class="detail-heading"><span>${esc(t("sessions"))}</span>${state.runLoading ? `<span class="chip">${esc(t("loading"))}</span>` : ""}</h3>${tableWrap(`<table><thead><tr><th>${esc(t("session"))}</th><th>${esc(t("account"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("resumed"))}</th><th>${esc(t("lastSeen"))}</th><th>${esc(t("sessionEndReasonLabel"))}</th>${anyMinutes ? `<th>${esc(t("minutes"))}</th>` : ""}</tr></thead><tbody>${sessions}</tbody></table>`)}${sessCap.more}` : ""}
-    ${history ? `<div class="row"><h3 class="grow detail-heading"><span>${esc(t("history"))}</span></h3>${infoDetails(`<div class="meta"><span>${esc(t("historySample"))}</span></div>`)}</div>${tableWrap(`<table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th><bdi>${esc(t("top1"))}</bdi></th><th><bdi>${esc(t("top5"))}</bdi></th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table>`)}${histCap.more}` : ""}
+    ${history ? `<div class="row"><h3 class="detail-heading"><span>${esc(t("history"))}</span> ${infoDetails(`<div class="meta"><span>${esc(t("historySample"))}</span></div>`)}</div>${tableWrap(`<table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th><bdi>${esc(t("top1"))}</bdi></th><th><bdi>${esc(t("top5"))}</bdi></th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table>`)}${histCap.more}` : ""}
     </div>
     ${state.isOwner === true && isStartableRun(run) ? `<div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
     <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button>${stopHtml(run)}</div>` : state.isOwner === true && isStoppableRun(run) ? `<div class="row" style="margin-top:14px">${stopHtml(run)}</div>` : state.isOwner === true && isFinishedRun(run) ? `<div class="meta"><span>${esc(t("finishedNoStart"))}</span></div>` : ""}
@@ -1731,7 +1731,7 @@ function resumeHtml() {
   ${bannerHtml("ok", state.resumeMsg)}${bannerHtml("bad", state.resumeError)}
   <div class="chips" role="group">${modes.map(([value, label]) => `<button type="button" class="${(resume.settings && resume.settings.mode) === value ? "active" : ""}" data-action="resume-mode" data-mode="${value}" ${state.isOwner && !state.resumeBusy ? "" : "disabled"} aria-busy="${state.resumeBusy ? "true" : "false"}">${esc(label)}</button>`).join("")}</div>
   <div class="meta"><span>${esc(t("nightWindow"))}: ${esc(nightText(state.board && state.board.queue ? state.board.queue.night : null))}</span><span>${esc(t("startAnytimeLabel"))}: ${esc(s.startAnytime ? t("yes") : t("no"))}</span>${s.updatedAt ? `<span>${esc(t("updated"))}: ${esc(fmtTime(s.updatedAt))}</span>` : ""}</div>
-  <div class="row"><h2 class="grow">${esc(t("candidates"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>
+  <div class="row"><h2>${esc(t("candidates"))} ${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>
   ${candidateHtml}
   ${state.isOwner ? `<form id="resume-form">
     <div class="field"><label for="r-max">${esc(t("maxPerDay"))}</label><input id="r-max" name="maxPerDay" type="number" min="0" max="10" step="1" value="${esc(s.maxPerDay == null ? "" : s.maxPerDay)}"></div>
@@ -1790,7 +1790,7 @@ function opsHtml() {
   <h2>${esc(t("latestEvents"))}</h2>
   <div class="meta"><span>${esc(t("shownOf"))}: ${fmtNum(state.showMore["ops-events"] ? events.length : Math.min(30, events.length), 0)} / ${fmtNum(events.length, 0)}</span><span>${(() => { const noSess = runs.filter((r) => !(r.sessions || []).length); return esc(t("runsWithoutSessions")) + ": " + fmtNum(noSess.length, 0) + (noSess.length ? " \u00b7 " + noSess.map((r) => esc(repairTitle(r.title || r.runId))).join(", ") : ""); })()}</span></div>
   ${events.length ? (() => { const cap = cappedList("ops-events", events, 30); return tableWrap(`<table class="ops-events"><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th><th>${esc(t("endReason"))}</th></tr></thead><tbody>${cap.shown.map((e) => `<tr><td><bdi class="run-title" title="${esc(e.title || e.runId)}">${wbrText(repairTitle(e.title || e.runId))}</bdi></td><td>${esc(e.session || t("unknown"))}</td><td>${esc(sessionStateText({ phase: e.phase }, e))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : unknownHtml("notRecordedTitle")}</td><td dir="ltr">${wbrText(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td><td>${esc(["failed","died","error"].includes(String(e.state || "").toLowerCase()) && /cleanly|exit\s*0/i.test(String(e.why || "")) ? t("failedCleanExit") : reasonText(e.why || "", { phase: e.phase }) || t("notRecorded"))}</td></tr>`).join("")}</tbody></table>`) + cap.more; })() : `<div class="card muted">${esc(t("notReported"))}</div>`}
-  <div class="row"><h2 class="grow">${esc(t("doctor"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("doctorHelp"))}</span></div>`)}</div>
+  <div class="row"><h2>${esc(t("doctor"))} ${infoDetails(`<div class="meta"><span>${esc(t("doctorHelp"))}</span></div>`)}</div>
   ${bannerHtml("bad", state.doctorLinkError)}
   <form id="doctor-link-form" class="card"><div class="field"><label for="d-label">${esc(t("doctorLabel"))}</label><input id="d-label" name="label" maxlength="80" placeholder="${esc(t("doctorLabelPlaceholder"))}" value="${esc(state.doctorLabelDraft || "")}"><div class="meta"><span>${esc(t("doctorLabelHelp"))}</span></div></div>
   <button type="submit" class="primary" ${state.doctorLinkBusy ? "disabled aria-busy=\"true\"" : ""}>${esc(state.doctorLinkBusy ? t("working") : t("newDoctorLink"))}</button></form>
