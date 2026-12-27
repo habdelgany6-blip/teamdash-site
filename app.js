@@ -1,11 +1,11 @@
-const ENDPOINT = "https://script.google.com/macros/s/AKfycbxUPb79jfT28Ap1KD7prMBVaz5zGxJBWjQXxVWoO29OQ1sGOL_3KFkIuD24BhZajje-/exec";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyzV5g3DKVW88na7WaauPXRJPUN5fvV5MEazjAf8A2uEtOykY7XvBqF1urptLMXMbA/exec";
 const LOG_URLS = [
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/log.json",
   "https://huggingface.co/datasets/heshamabdelgany/teamdash-public/resolve/main/app/experiments/log.json",
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.138";
+const BUILD = "2026-12-27.139";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
