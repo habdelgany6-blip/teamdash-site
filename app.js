@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.109";
+const BUILD = "2026-12-27.110";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1381,6 +1381,8 @@ function runRow(run) {
     : kaggleAgo ? `${esc(t("lastMoved"))}: ${esc(t("completionNote"))} — ${esc(sinceAgeText(Number(kaggleAgo[1]) * 60))}`
     : `${esc(t("lastMoved"))}: ${unknownHtml("notRecordedTitle")}`;
   const reason = run.phaseWhy ? whyChip(run.phaseWhy, run) : "";
+  const endWhen = run.completedAt || run.kaggleCompleteAt || run.finishedAt || null;
+  const endReadable = /exit\s*0/i.test(String(run.phaseWhy || "")) ? esc(t("cleanExit")) : reason;
   const paused = chipWord(run) === "paused" || run.phase === "paused";
   return `<div class="runrow${run.held ? " held-row" : ""}" data-run="${esc(run.runId)}">
     <button type="button" class="run-main-btn" ${run.held ? "disabled aria-disabled=\"true\"" : `data-action="open-run" data-run="${esc(run.runId)}"`}>
@@ -1390,7 +1392,7 @@ function runRow(run) {
     </button>
     <span class="run-side"><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
     ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(run.step) ? " " + esc(fmtNum(run.step, 0)) : ""}</span>` : ""}
-    ${reason || run.completedAt ? infoDetails(`<div class="meta">${run.completedAt ? `<span>${esc(t("completedAt"))}: ${esc(fmtTime(run.completedAt))}</span>` : ""}${reason ? `<span>${esc(t("runEndReason"))}: ${reason}</span>` : ""}</div>`) : ""}</span>
+    ${reason || endWhen ? infoDetails(`<div class="meta">${endWhen ? `<span>${esc(t("completedAt"))}: ${esc(fmtTime(endWhen))}</span>` : ""}${endReadable ? `<span>${esc(t("runEndReason"))}: ${endReadable}</span>` : ""}</div>`) : ""}</span>
   </div>`;
 }
 function sparklineCoords(points) {
