@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.139";
+const BUILD = "2026-12-27.140";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2035,6 +2035,23 @@ function doctorBestLine(r, project) {
   if (step != null) where.push(t("step") + " " + fmtNum(step, 0));
   return value + (where.length ? " \u00b7 " + where.join(", ") : "");
 }
+function doctorHistoryChart(r) {
+  const hist = Array.isArray(r.history) ? r.history.filter((h) => h && isNum(h.epoch) && isNum(h.top1)) : [];
+  if (hist.length < 2) return "";
+  hist.sort((a, b) => a.epoch - b.epoch);
+  const vals = hist.map((h) => h.top1 * 100);
+  const max = Math.max.apply(null, vals);
+  const min = Math.min.apply(null, vals);
+  const span = max - min || 1;
+  const pts = hist.map((h, i) => ((i / (hist.length - 1)) * 100).toFixed(2) + "," + (100 - ((h.top1 * 100 - min) / span) * 100).toFixed(2)).join(" ");
+  const last = hist[hist.length - 1];
+  return `<div class="doctor-chart" style="margin-top:8px">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:110px;display:block" role="img" aria-label="${esc(t("bestTop1"))} ${esc(pctText(max, 1))} - ${esc(pctText(min, 1))}">
+      <polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" vector-effect="non-scaling-stroke"></polyline>
+    </svg>
+    <div class="meta"><span>${esc(t("epochLabel"))} ${esc(fmtNum(hist[0].epoch, 0))}-${esc(fmtNum(last.epoch, 0))}</span><span>${esc(pctText(min, 1))}</span><span>${esc(pctText(max, 1))}</span><span>${esc(t("bestTop1"))} ${esc(pctText(last.top1 * 100, 1))}</span></div>
+  </div>`;
+}
 function doctorCardHtml(r, withChart) {
   const sess = doctorSessionCount(r);
   const lastMoved = r.lastMovedAt || r.updatedAt || null;
@@ -2051,6 +2068,7 @@ function doctorCardHtml(r, withChart) {
     <div class="meta">${meta.join("")}</div>
     ${noRecord ? `<div class="meta"><span>${esc(t("doctorNoRunRecord"))}</span></div>` : ""}
     ${best ? `<div class="meta"><span>${esc(t("bestTop1"))}: <bdi class="num" dir="ltr">${esc(best)}</bdi></span><span class="chip ${doctorIsFinished(r) ? "done" : "paused"}">${esc(doctorIsFinished(r) ? t("statusFinished") : t("interimChip"))}</span><span class="chip">${esc(t("noTestChip"))}</span><span class="chip">${esc(t("streamNotRecorded"))}</span></div>` : `<div class="meta"><span>${esc(t("bestTop1"))}: ${esc(t("doctorNoValidation"))}</span></div>`}
+    ${withChart ? doctorHistoryChart(r) : ""}
   </div>`;
 }
 function doctorProjectLines(data) {
