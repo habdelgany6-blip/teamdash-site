@@ -621,3 +621,11 @@ html[lang] body .quota-ring.unknown .quota-ring-center span{font-size:9.5px;whit
 .member-quota .progress-pct{white-space:normal;min-width:0}
 .progress-pct{min-width:0;max-width:100%}
 @media (max-width:400px){.topbar-btn-label{display:none}}
+
+/* .92: chip rows and sort labels never share a line without a gap; long quota labels stay inside the ring */
+.toolbar{row-gap:10px}
+.toolbar .chips{flex:1 1 100%;min-width:0}
+.toolbar .search{min-width:0}
+.sort-label{margin-inline-end:2px;white-space:nowrap}
+.quota-ring-center{overflow:hidden}
+.quota-ring-center strong,.quota-ring-center span{max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word}
