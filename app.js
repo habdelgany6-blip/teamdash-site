@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.110";
+const BUILD = "2026-12-27.111";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1392,7 +1392,7 @@ function runRow(run) {
     </button>
     <span class="run-side"><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
     ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(run.step) ? " " + esc(fmtNum(run.step, 0)) : ""}</span>` : ""}
-    ${reason || endWhen ? infoDetails(`<div class="meta">${endWhen ? `<span>${esc(t("completedAt"))}: ${esc(fmtTime(endWhen))}</span>` : ""}${endReadable ? `<span>${esc(t("runEndReason"))}: ${endReadable}</span>` : ""}</div>`) : ""}</span>
+    ${reason || endWhen ? infoDetails(`<div class="meta"><span>${esc(t("completedAt"))}: ${endWhen ? esc(fmtTime(endWhen)) : unknownHtml("notRecordedTitle")}</span>${endReadable ? `<span>${esc(t("runEndReason"))}: ${endReadable}</span>` : ""}</div>`) : ""}</span>
   </div>`;
 }
 function sparklineCoords(points) {
