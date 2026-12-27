@@ -7,7 +7,7 @@
  * The email is taken from the verified token, never from the body.
  */
 var HF = 'https://huggingface.co/api/datasets/heshamabdelgany/teamdash-data';
-var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5';
+var BUILD = '2026-12-26 muse-full-2 quota-gpuh +joinapprove +memberreject +accountfix +approvefirst +probefirst +hardened +stoprequest +capabilities +specsdedupe +backendfixes1 +backendfixes2 +backendfixes3 +backendfixes4 +backendfixes5 +backendfixes6';
 
 /* ---------------------------------------------------------------------------
  * Run states (24 Dec): one vocabulary, one set of thresholds.
@@ -802,7 +802,7 @@ function handle(e) {
       var qView = queueView(qRaw, null, Date.now(), null, { deep: true });
       try {
         var qText = JSON.stringify(qView);
-        if (qText.length < 95000) qCache.put('queue-deep', qText, 30);
+        if (qText.length < 95000) qCache.put('queue-deep', qText, 60);
       } catch (eQp) { logSwallowed('queue cache put', eQp); }
       return out(qView);
     }
@@ -1645,7 +1645,7 @@ function pollRun(runId) {
   var pollOut = scrubDeep(out2);
   try {
     var pollText = JSON.stringify(pollOut);
-    if (pollText.length < 95000) pollCache.put('poll:' + runId, pollText, 30);
+    if (pollText.length < 95000) pollCache.put('poll:' + runId, pollText, 60);
   } catch (eP2) { logSwallowed('poll cache put', eP2); }
   return pollOut;
 }
@@ -1693,7 +1693,7 @@ function runStateCached(spec, light, ctx) {
   var st = runState(spec, light, ctx);
   try {
     var stText = JSON.stringify(st);
-    if (stText.length < 95000) cache.put(key, stText, 90);
+    if (stText.length < 95000) cache.put(key, stText, 120);
   } catch (e) { logSwallowed('run cache put', e); }
   return st;
 }
@@ -1924,7 +1924,7 @@ function jobConfig(spec) {
   var hit = cache.get('cfg:' + path);
   if (hit) { try { return JSON.parse(hit); } catch (e) { logSwallowed('ignored failure', e); } }
   var cfg = hfJson(path);
-  if (cfg) { try { cache.put('cfg:' + path, JSON.stringify(cfg), 300); } catch (e) { logSwallowed('ignored failure', e); } }
+  if (cfg) { try { cache.put('cfg:' + path, JSON.stringify(cfg), 600); } catch (e) { logSwallowed('ignored failure', e); } }
   return cfg;
 }
 
@@ -2413,7 +2413,7 @@ function specsView() {
   var specsIncomplete = list.incomplete === true;
   list = dedupeSpecs(list);
   list.incomplete = specsIncomplete;
-  try { cache.put('specs-view', JSON.stringify({ list: list, incomplete: specsIncomplete }), 300); }
+  try { cache.put('specs-view', JSON.stringify({ list: list, incomplete: specsIncomplete }), 600); }
   catch (e) { logSwallowed('ignored failure', e); }
   return list;
 }
@@ -2621,7 +2621,7 @@ function doctorRuns() {
   var runs = buildDoctorRuns();
   try {
     var text = JSON.stringify({ runs: runs, incomplete: runs.incomplete === true });
-    if (text.length < 95000) cache.put('doctor-runs', text, 45);
+    if (text.length < 95000) cache.put('doctor-runs', text, 90);
   } catch (e2) { logSwallowed('doctor cache put', e2); }
   return runs;
 }

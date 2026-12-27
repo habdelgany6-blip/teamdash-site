@@ -83,8 +83,8 @@ per-email record (including a rejection tombstone) always shadows it.
 - Probe completion re-reads the record inside the lock and aborts if the
   member was rejected or the key rotated meanwhile.
 - `JOIN_ALLOWLIST` script property: if set, only those addresses (and the
-  owner) may store a key. Unset (default) = open joining, owner approval is
-  the gate. Closing joining is the owner's decision.
+  owner) may store a key. Unset defaults to owner + the second account;
+  malformed values fail closed to owner-only.
 
 ## Quota: unknown blocks
 - Unknown hours left block long runs **and** runs whose length cannot be
@@ -149,7 +149,15 @@ this endpoint, or the stop button will break.
 3. `OWNER_EMAIL` property set to the real owner address; placeholder in the
    repo is only a fallback and must never be live.
 4. Kaggle tokens plaintext in Script Properties — decision above.
-5. `JOIN_ALLOWLIST` decision: set it to close joining, or leave open.
+5. Verify the default `JOIN_ALLOWLIST` live after deploy; override the property only if membership changes.
 6. Mint a fresh doctor link; dateless/expired links now fail closed.
 7. Deploy Firestore rules separately; walk join → probe → approve → board
    with a non-owner account; confirm the stop contract matches the page.
+
+
+## Poll, capabilities and cache windows (.80)
+`poll` is retained deliberately as the supervisor/member single-run surface;
+it is cached 60 s and uses the unified last-moved rule. Capabilities expose
+only fields the page uses (`stop`, `cooperativeStop`, `kaggleKernelKill`).
+Cache windows: queue 60 s, run 120 s, specs/config 600 s, doctor runs 90 s.
+Live timing and fetch-count verification still require the deployed build.
