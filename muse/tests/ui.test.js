@@ -20,7 +20,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,authErrorText,experimentsHtml,queueHtml,unknownHtml,route,BUILD,infoDetails,needsYouHtml,accountStripCard,quotaAgeText,stopResultText,buildFooter,hoursText,durationText,accountAvailability,isFinishedRun,isStartableRun,isStoppableRun,heldSpecs,baseFilteredRuns,closeRunDetail,queueHtml,resumeHtml};", ctx);
+vm.runInContext(app + "\n;globalThis.__x={state,statusText,phaseText,accountLabel,nightText,dedupedSpecs,resumeCandidates,quotaRing,runRow,resumeHtml,chatHtml,mergeLogs,armStart,disarmStart,disarmSmoke,doSmoke,loadMembers,snapshotInputs,restoreInputs,openRun,ARM_MS,runDetailHtml,queueSnapshot,queueFormChanged,queueBannerText,armQueue,disarmQueue,submitQueue,liveAgeMin,whyChip,ownQuotaMember,sparklineCoords,opsHtml,queueEntriesHtml,startHtml,refreshJoin,loadBoard,doStop,disarmStop,repairTitle,reasonText,specOptions,quotaCard,membersHtml,boardHtml,sessionAccount,runningStateText,freshnessHtml,themeButton,fmtNum,fmtTime,bestValue,bestHtml,sessionStateText,filteredRuns,fmtLocal,sparkline,t,ageText,topbarHtml,navHtml,sinceAgeText,westernDigits,toggleTheme,applyTheme,authErrorText,experimentsHtml,queueHtml,unknownHtml,route,BUILD,infoDetails,needsYouHtml,accountStripCard,quotaAgeText,stopResultText,buildFooter,hoursText,durationText,accountAvailability,isFinishedRun,isStartableRun,isStoppableRun,heldSpecs,baseFilteredRuns,closeRunDetail,queueHtml,resumeHtml,staleBannerHtml};", ctx);
 const x = ctx.__x;
 
 ok(x.statusText("paused") === "متوقفة مؤقتًا", "ar status paused");
@@ -310,7 +310,7 @@ console.log(n + " tests passed");
   ok(x2.statusText("bearer") === "بالمفتاح", "O7 bearer arabic");
   ok(x2.statusText("held") === "محتجزة" && x2.statusText("held") !== x2.statusText("paused"), "O8 held arabic");
   const ver = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
-  ok(ver.build === "2026-12-27.75" && app.includes(ver.build), "O9 version.json no stale hash");
+  ok(ver.build === "2026-12-27.76" && app.includes(ver.build), "O9 version.json no stale hash");
   const arReason = x2.reasonText("[exit 0]; nothing is running");
   ok(!arReason.includes("[") && !arReason.includes(";") && arReason.includes("؛"), "O10 arabic reason punctuation");
   ok(x2.t("runSmoke").includes("100"), "O11 smoke title untranslated");
@@ -388,7 +388,7 @@ console.log(n + " tests passed");
   ok(app.includes('localStorage.setItem("teamdash-open-run"') && app.includes("state.routeError") && app.includes("pageNotFound"), "73-63/68 hash error + open run persist");
   ok(app.includes("state.refreshing = true") && app.includes("refresh-spinner"), "73-67 refresh indicator");
   ok(app.includes("loadLog(true)") && !app.includes("state.log = null; state.logError"), "73-65 experiments offline keeps data");
-  ok(x2.BUILD === "2026-12-27.75", "73-69 build shown");
+  ok(x2.BUILD === "2026-12-27.76", "73-69 build shown");
 
   // honest quota / needs-you / start / controls round
   x2.state.lang = "ar"; x2.state.isOwner = true; x2.state.nowMs = new Date("2026-12-27T12:00:00Z").getTime();
@@ -484,7 +484,7 @@ console.log(n + " tests passed");
   const chat2 = x2.chatHtml();
   ok(chat2.includes("مساعد التشغيلات") && chat2.includes("placeholder=") && !chat2.includes("محادثة الفريق"), "team chat misleading link removed, assistant only + placeholder");
 
-  // 2026-12-27.75 regression round
+  // 2026-12-27.76 regression round
   x2.state.lang = "ar";
   ok(x2.sinceAgeText(3.1*1440) === "منذ 3.1 أيام" && x2.hoursText(3) === "3 ساعات" && x2.hoursText(1) === "ساعة واحدة", "74 arabic grammar days/hours");
   ok(!app.includes("لسه مش محسوبة") && x2.t("notCounted") === "غير محسوبة بعد", "74 formal arabic not counted");
@@ -536,5 +536,14 @@ console.log(n + " tests passed");
   ok(app.includes("pendingMutations") && app.includes("idempotencyKey"), "75 mutation idempotency key");
   ok(app.includes("versionMismatch") && app.includes("clearAccountState"), "75 version check + account clear");
   ok(css.includes("safe-area-inset-bottom") && css.includes("prefers-reduced-motion"), "75 safe area + reduced motion");
+  // 76 stale banner: successful Refresh with old payload snapshot must clear banner
+  x2.state.user = { uid: "u1", email: "owner@example.com", getIdToken: async () => "tok" };
+  x2.state.boardLoading = false; x2.state.boardError = "old error";
+  ctx.fetch = async () => ({ json: async () => ({ ok: true, at: "2026-12-27T02:21:00Z", runs: [], specs: [], quota: { members: [] } }) });
+  const before76 = Date.now();
+  await x2.loadBoard(true);
+  x2.state.nowMs = Date.now();
+  ok(x2.state.boardReadAt.toISOString() === "2026-12-27T02:21:00.000Z" && x2.state.lastSuccessfulReadAt.getTime() >= before76, "76 payload time kept, successful read = receipt time");
+  ok(x2.staleBannerHtml() === "", "76 stale banner clears after successful refresh");
   console.log(n + " tests passed (with async)");
 })().catch((e) => { console.error(e); process.exit(1); });
