@@ -629,3 +629,12 @@ html[lang] body .quota-ring.unknown .quota-ring-center span{font-size:9.5px;whit
 .sort-label{margin-inline-end:2px;white-space:nowrap}
 .quota-ring-center{overflow:hidden}
 .quota-ring-center strong,.quota-ring-center span{max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word}
+
+/* .97: the topbar can never push past the viewport, and identifiers break only at a sensible point */
+.topbar{flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+.topbar .who{min-width:0;flex:1 1 6ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-actions{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.topbar-btn{min-width:0;max-width:100%}
+.topbar-btn-label{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+.email-wrap,.account-name,.run-title{overflow-wrap:normal;word-break:normal}
+.resume-note{display:inline-block;max-width:100%}
