@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.146";
+const BUILD = "2026-12-27.147";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1905,7 +1905,7 @@ function experimentsHtml() {
   const logBehind = log.generatedAt ? (boardAgeBase - new Date(log.generatedAt).getTime()) / 60000 : null;
   return `<h1>${esc(t("experiments"))}</h1>
   ${state.logError ? bannerHtml("bad", state.logError) : ""}
-  ${isNum(logBehind) && logBehind > 60 ? bannerHtml("", t("logOld") + " · " + t("generatedAt") + ": " + fmtTime(log.generatedAt) + " (" + sinceAgeText(logAge) + ")" + (() => { const lg = new Date(log.generatedAt).getTime(); const newer = ((state.board && state.board.runs) || []).filter((r) => { const iso = r.lastMovedAt || r.updatedAt; return iso && new Date(iso).getTime() > lg; }).length; return newer ? " · " + countText(newer, "board run", ["تشغيلة", "تشغيلتان", "تشغيلات", "تشغيلة"]) + " " + t("newerThanLog") : ""; })()) : ""}
+  ${isNum(logBehind) && logBehind > 60 ? bannerHtml("", t("logOld") + " · " + sinceAgeText(logAge) + (() => { const lg = new Date(log.generatedAt).getTime(); const newer = ((state.board && state.board.runs) || []).filter((r) => { const iso = r.lastMovedAt || r.updatedAt; return iso && new Date(iso).getTime() > lg; }).length; return newer ? " · " + countText(newer, "board run", ["تشغيلة", "تشغيلتان", "تشغيلات", "تشغيلة"]) + " " + t("newerThanLog") : ""; })()) : ""}
   ${log.incomplete ? bannerHtml("freshness-old", t("incompleteData") + " (" + fmtNum(log.sourcesOk, 0) + "/" + fmtNum(log.sourcesTotal, 0) + ")") : ""}
   <div class="meta"><span>${esc(t("generatedAt"))}: ${esc(fmtTime(log.generatedAt))}</span><span>${esc(t("experimentRuns"))}: ${fmtNum(runs.length, 0)}</span><span>${esc(t("heldRuns"))}: ${fmtNum(runs.filter((r) => logState(r) === "held").length, 0)}</span><span>${esc(t("boardRuns"))}: ${fmtNum(((state.board && state.board.runs) || []).length, 0)}</span>${infoDetails(`<div class="meta"><span>${esc(t("heldExplanation"))}</span></div>`)}</div>
   <div class="row"><h2 class="grow" style="margin:0">${esc(t("pickRuns"))}</h2><button type="button" data-action="reload-log" ${state.logLoading ? "disabled aria-busy=\"true\"" : ""}>${esc(state.logLoading ? t("refreshing") : t("refresh"))}</button><button type="button" class="primary" data-action="compare-runs" ${selected.length >= 2 ? "" : "disabled"}>${esc(t("compareMax"))} (${fmtNum(selected.length,0)}/4)</button></div>
