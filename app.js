@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.89";
+const BUILD = "2026-12-27.90";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1480,7 +1480,7 @@ function boardHtml() {
   const chipHtml = chips.map((c) => {
     const count = c === "all" ? countBase.length : c === "held" ? heldFilteredRuns().length : countBase.filter((r) => chipWord(r) === c).length;
     const zero = c !== "all" && count === 0;
-    return `<button type="button" class="${state.chip === c ? "active" : ""}" data-action="chip" data-chip="${c}" title="${esc(chipDefs[c] || "")}" ${zero ? "disabled" : ""}>${esc(c === "all" ? t("all") : statusText(c))} ${fmtNum(count, 0)}</button>`;
+    return `<button type="button" class="${state.chip === c ? "active" : ""}" data-action="chip" data-chip="${c}" title="${esc(chipDefs[c] || "")}" ${zero ? "disabled" : ""}>${esc(c === "all" ? t("all") : c === "held" ? t("heldNotStarted") : statusText(c))} ${fmtNum(count, 0)}</button>`;
   }).join("");
   const list = filteredRuns();
   const needsIds = new Set(needsYouRuns().map((r) => r.runId));
