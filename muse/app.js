@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-26.73";
+const BUILD = "2026-12-27.74";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -28,7 +28,7 @@ const STR = {
     rejected: "Rejected", refreshStatus: "Refresh", probeRetry: "Check again", refresh: "Refresh", retry: "Retry",
     loading: "Loading", readingBoard: "Loading", readingRunList: "Loading",
     unknown: "unknown", notRecorded: "not recorded", noResult: "no result yet", notCounted: "not counted yet", unknownTitle: "unknown", notRecordedTitle: "not recorded",
-    noStep: "step not reported", planUnknown: "plan unknown", missing: "not reported", notReported: "not reported", zero: "zero",
+    noStep: "not reported", planUnknown: "plan unknown", missing: "not reported", notReported: "not reported", zero: "zero",
     stale: "STALE", lastMoved: "Last moved", supervisorSeen: "Supervisor last seen",
     readAt: "Read", source: "Source", used: "used", left: "left", reset: "Reset",
     free: "Available", busy: "Busy", runningNow: "Running now", lastKnown: "Last known", account: "Account",
@@ -88,7 +88,7 @@ const STR = {
     nightOpenNow: "open now", nightOpensAt: "opens at", cairo: "Cairo",
     candidates: "Runs to resume", noCandidates: "No runs to resume", candidate: "Action",
     chatAssistant: "Run assistant", kagglePanel: "Kaggle panel", supervisorBilled: "supervisor billed",
-    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable here", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Appearance", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle reading yet", quotaNoRecordReason: "No quota record yet", historical: "historical record", historicalRunning: "not running now (old record)", stepChart: "Steps over time", checked: "Checked", current: "current", contactOwner: "Ask the owner directly", quotaAction: "What to do", pausedNote: "Paused runs can be resumed and use no GPU quota while paused \u2014 resuming still needs a free account, quota left, and a passing smoke gate", filterDefs: "Waiting: queued, not started · Paused: stopped between sessions, resumable · Stalled: started but not advancing", lastSeen: "Last seen", endReason: "End reason", durationNotRecorded: "duration not recorded", historySample: "Sampled rows — gaps between training cycles are expected; rows recorded together share one timestamp", stepNotReported: "step not reported", completedAt: "session ended", stepsWord: "steps", completionNote: "Kaggle completion time; last activity not recorded", detailLoading: "Loading\u2026", freshnessAge: "ago", info: "Details", resumeRun: "Resume", open: "Open", willStart: "Selected", selected: "Selected", chooseRun: "Choose a run", chooseToStart: "Choose a run, then check accounts", compareCount: "Compare", answersHere: "Answers appear here", logOld: "Experiment log is old", pageNotFound: "Page not found", refreshing: "Refreshing", build: "Build", weeklyLimit: "Weekly limit", panelRead: "Panel read", boardChecked: "Board checked", stateCol: "State", acceptedWord: "Accepted", startAnytimeLabel: "Start anytime", perDay: "/ day", bestTop1: "Best result (Top-1)", hoursLeftLabel: "hours left", nothingRunning: "Nothing running", runningCount: "running", nothingNeedsYou: "Nothing needs you", showRuns: "Show runs", showingRuns: "Showing runs \u00b7 tap to clear", close: "Close", progress: "Progress", you: "You", duplicateEmail: "duplicate email", kaggleReported: "Kaggle reported", supervisorChecked: "Supervisor checked", frontendReceived: "Received here", trainingMoved: "Training last moved", stopRequested: "Stop requested", stopStillQuota: "Still using GPU quota until it stops", stopStopped: "Stopped \u2014 no longer using GPU quota", stopUnreachable: "Could not reach the run \u2014 it may still be using GPU quota", buildMeaning: "frontend version", quotaFromReading: "from a reading", lastKnownReading: "last known reading", quotaExhausted: "quota exhausted", chatPlaceholder: "Ask about a run, an account, or the best result", notePlaceholder: "Optional note", doctorLabelPlaceholder: "e.g. weekly check", failedNoReason: "failed \u2014 no reason recorded", scrollHint: "scroll sideways for more"
+    suggest: "suggest", restart: "restart", none: "none", stop: "Stop", tapAgainStop: "Tap again to stop", stopping: "Stopping", stopUnavailable: "Stop unavailable here", reason: "Reason", clearFilters: "Clear filters", filters: "Filters", theme: "Appearance", lightTheme: "Light", darkTheme: "Dark", switchTheme: "Switch theme", runActivityOld: "Run activity last moved", dataFresh: "Data read", dataStale: "Data is stale", quotaUnknownReason: "No Kaggle reading yet", quotaNoRecordReason: "No quota record yet", historical: "historical record", historicalRunning: "not running now (old record)", stepChart: "Steps over time", checked: "Checked", current: "current", contactOwner: "Ask the owner directly", quotaAction: "What to do", pausedNote: "Paused runs can be resumed and use no GPU quota while paused \u2014 resuming still needs a free account, quota left, and a passing smoke gate", filterDefs: "Waiting: queued, not started · Paused: stopped between sessions, resumable · Stalled: started but not advancing", lastSeen: "Last seen", endReason: "End reason", durationNotRecorded: "duration not recorded", historySample: "Sampled rows — gaps between training cycles are expected; rows recorded together share one timestamp", stepNotReported: "not reported", completedAt: "session ended", stepsWord: "steps", completionNote: "Kaggle completion time; last activity not recorded", detailLoading: "Loading\u2026", freshnessAge: "ago", info: "Details", resumeRun: "Resume", open: "Open", willStart: "Selected", selected: "Selected", chooseRun: "Choose a run", chooseToStart: "Choose a run, then check accounts", compareCount: "Compare", answersHere: "Answers appear here", logOld: "Experiment log is old", pageNotFound: "Page not found", refreshing: "Refreshing", build: "Build", weeklyLimit: "Weekly limit", panelRead: "Panel read", boardChecked: "Board checked", stateCol: "State", acceptedWord: "Accepted", startAnytimeLabel: "Start anytime", perDay: "/ day", bestTop1: "Best result (Top-1)", hoursLeftLabel: "hours left", nothingRunning: "Nothing running", runningCount: "running", nothingNeedsYou: "Nothing needs you", showRuns: "Show runs", showingRuns: "Showing runs \u00b7 tap to clear", close: "Close", progress: "Progress", you: "You", duplicateEmail: "duplicate email", kaggleReported: "Kaggle reported", supervisorChecked: "Supervisor checked", frontendReceived: "Received here", trainingMoved: "Training last moved", stopRequested: "Stop requested", stopStillQuota: "Still using GPU quota until it stops", stopStopped: "Stopped \u2014 no longer using GPU quota", stopUnreachable: "Could not reach the run \u2014 it may still be using GPU quota", buildMeaning: "frontend version", quotaFromReading: "from a reading", lastKnownReading: "last known reading", quotaExhausted: "quota exhausted", chatPlaceholder: "Ask about a run, an account, or the best result", notePlaceholder: "Optional note", doctorLabelPlaceholder: "e.g. weekly check", failedNoReason: "failed \u2014 no reason recorded", scrollHint: "scroll sideways for more", owner: "Owner", latestEvents: "Latest events", heldRuns: "held", boardRuns: "Board runs", experimentRuns: "Experiment runs", heldExplanation: "Held runs are in Experiments and are not on the Board until released", shownOf: "shown of", runsWithoutSessions: "runs without sessions", finishedNoStart: "Finished runs cannot be started or queued", quotaUsedPct: "Quota used", compareMax: "Compare (max 4)", noFreshAccount: "No fresh measured account", staleAccount: "Stale reading — not counted as available", chartCurrent: "Current step", cleanExit: "ended cleanly (exit 0)", pausedSession: "paused between sessions"
   },
   ar: {
     board: "اللوحة", start: "البدء", queue: "قائمة الانتظار", resume: "الاستئناف التلقائي", ops: "العمليات",
@@ -99,8 +99,8 @@ const STR = {
     waitingProbe: "اختبار الاتصال جارٍ", waitingApproval: "بانتظار الموافقة",
     rejected: "مرفوض", refreshStatus: "تحديث", probeRetry: "إعادة الفحص", refresh: "تحديث", retry: "إعادة المحاولة",
     loading: "جارٍ التحميل", readingBoard: "جارٍ التحميل", readingRunList: "جارٍ التحميل",
-    unknown: "غير معروف", notRecorded: "غير مسجل", noResult: "لا نتيجة بعد", notCounted: "لسه مش محسوبة", unknownTitle: "غير معروف", notRecordedTitle: "غير مسجل",
-    noStep: "الخطوة غير مُبلَّغة", planUnknown: "الخطة غير معروفة", missing: "غير مُبلَّغ", notReported: "غير مُبلَّغ", zero: "صفر",
+    unknown: "غير معروف", notRecorded: "غير مسجل", noResult: "لا نتيجة بعد", notCounted: "غير محسوبة بعد", unknownTitle: "غير معروف", notRecordedTitle: "غير مسجل",
+    noStep: "غير مُبلَّغة", planUnknown: "الخطة غير معروفة", missing: "غير مُبلَّغ", notReported: "غير مُبلَّغ", zero: "صفر",
     stale: "قديمة", lastMoved: "آخر نشاط", supervisorSeen: "آخر ظهور للمشرف",
     readAt: "وقت القراءة", source: "المصدر", used: "المستخدم", left: "المتبقي", reset: "التجديد",
     free: "متاح", busy: "مشغول", runningNow: "الحالة الآن", lastKnown: "آخر حالة معروفة", account: "الحساب",
@@ -109,7 +109,7 @@ const STR = {
     step: "الخطوة", best: "أفضل نتيجة", bestStep: "أفضل خطوة", sessions: "الجلسات", history: "السجل",
     epoch: "دورة التدريب", trainLoss: "خسارة التدريب", valLoss: "خسارة التحقق", top1: "أفضل نتيجة (Top-1)", top5: "دقة أول خمس إجابات",
     state: "الحالة", started: "وقت البدء", minutes: "الدقائق", resumed: "استُؤنفت", yes: "نعم", no: "لا",
-    runSmoke: "تشغيل الاختبار · 100 خطوة", tapAgainSmoke: "اضغط مجددًا لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "فحص الحسابات والبوابة",
+    runSmoke: "Run smoke · 100 steps", tapAgainSmoke: "اضغط مجددًا لتشغيل الاختبار", pickRun: "التشغيلة", checkNow: "فحص الحسابات والبوابة",
     gate: "بوابة الاختبار", needHours: "المدة التقديرية", hours: "ساعة", recommended: "المقترح",
     startAnyway: "البدء على أي حال", startOn: "البدء على",
     tapAgainStart: "اضغط مجددًا للبدء", starting: "جارٍ البدء", startedOk: "بدأت",
@@ -160,7 +160,7 @@ const STR = {
     nightOpenNow: "مفتوحة الآن", nightOpensAt: "تفتح في", cairo: "القاهرة",
     candidates: "تشغيلات للاستئناف", noCandidates: "لا توجد تشغيلات للاستئناف", candidate: "الإجراء",
     chatAssistant: "مساعد التشغيلات", kagglePanel: "لوحة Kaggle", supervisorBilled: "فوترة المشرف",
-    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط مجددًا للإيقاف", stopping: "جارٍ الإيقاف", stopUnavailable: "الإيقاف غير متاح", reason: "السبب", clearFilters: "مسح المرشحات", filters: "المرشحات", theme: "المظهر", lightTheme: "فاتح", darkTheme: "داكن", switchTheme: "تبديل المظهر", runActivityOld: "آخر نشاط للتشغيلات", dataFresh: "وقت قراءة البيانات", dataStale: "البيانات قديمة", quotaUnknownReason: "لا توجد قراءة من Kaggle بعد", quotaNoRecordReason: "لا يوجد سجل حصة بعد", historical: "سجل قديم", historicalRunning: "ليست قيد التشغيل الآن (سجل قديم)", stepChart: "الخطوات عبر الوقت", checked: "وقت الفحص", current: "الحالي", contactOwner: "اسأل المالك مباشرة", quotaAction: "المطلوب", pausedNote: "يمكن استئناف التشغيلة المتوقفة ولا تُستهلك حصة GPU أثناء التوقف — لكن الاستئناف يحتاج إلى حساب متاح وحصة متبقية وبوابة اختبار ناجحة", filterDefs: "بانتظار البدء: في القائمة ولم تبدأ · متوقفة مؤقتًا: بين الجلسات ويمكن استئنافها · متعثرة: بدأت ولا تتقدم", lastSeen: "آخر رصد", endReason: "سبب الانتهاء", durationNotRecorded: "المدة غير مسجلة", historySample: "صفوف عينة — الفجوات بين دورات التدريب متوقعة؛ والصفوف المسجلة معًا لها التوقيت نفسه", stepNotReported: "الخطوة غير مُبلَّغة", completedAt: "انتهت الجلسة", stepsWord: "خطوة", completionNote: "وقت اكتمال Kaggle؛ آخر نشاط غير مسجل", detailLoading: "جارٍ التحميل\u2026", freshnessAge: "مضت", info: "التفاصيل", resumeRun: "استئناف", open: "فتح", willStart: "المُختارة", selected: "المُختارة", chooseRun: "اختر تشغيلة", chooseToStart: "اختر تشغيلة ثم افحص الحسابات", compareCount: "مقارنة", answersHere: "تظهر الإجابات هنا", logOld: "سجل التجارب قديم", pageNotFound: "الصفحة غير موجودة", refreshing: "جارٍ التحديث", build: "الإصدار", weeklyLimit: "الحد الأسبوعي", panelRead: "قراءة اللوحة", boardChecked: "فحص اللوحة", stateCol: "الحالة", acceptedWord: "مقبول", startAnytimeLabel: "البدء في أي وقت", perDay: "/ يوم", bestTop1: "أفضل نتيجة (Top-1)", hoursLeftLabel: "ساعة متبقية", nothingRunning: "لا شيء قيد التشغيل", runningCount: "قيد التشغيل", nothingNeedsYou: "لا شيء يحتاج إلى تدخل", showRuns: "عرض التشغيلات", showingRuns: "عرض التشغيلات · اضغط للإلغاء", close: "إغلاق", progress: "التقدم", you: "أنت", duplicateEmail: "بريد مكرر", kaggleReported: "أبلغ Kaggle", supervisorChecked: "فحص المشرف", frontendReceived: "وصلت إلى الواجهة", trainingMoved: "آخر تحرك للتدريب", stopRequested: "طُلب الإيقاف", stopStillQuota: "ما تزال تستهلك حصة GPU حتى تتوقف", stopStopped: "توقفت — لم تعد تستهلك حصة GPU", stopUnreachable: "تعذر الوصول إلى التشغيلة — قد تظل تستهلك حصة GPU", buildMeaning: "نسخة الواجهة", quotaFromReading: "من قراءة", lastKnownReading: "آخر قراءة معروفة", quotaExhausted: "نفدت الحصة", chatPlaceholder: "اسأل عن تشغيلة أو حساب أو أفضل نتيجة", notePlaceholder: "ملاحظة اختيارية", doctorLabelPlaceholder: "مثل: فحص أسبوعي", failedNoReason: "فاشلة — لا سبب مسجل", scrollHint: "مرر جانبيًا للمزيد"
+    suggest: "اقتراح", restart: "إعادة تشغيل", none: "لا إجراء", stop: "إيقاف", tapAgainStop: "اضغط مجددًا للإيقاف", stopping: "جارٍ الإيقاف", stopUnavailable: "الإيقاف غير متاح", reason: "السبب", clearFilters: "مسح المرشحات", filters: "المرشحات", theme: "المظهر", lightTheme: "فاتح", darkTheme: "داكن", switchTheme: "تبديل المظهر", runActivityOld: "آخر نشاط للتشغيلات", dataFresh: "وقت قراءة البيانات", dataStale: "البيانات قديمة", quotaUnknownReason: "لا توجد قراءة من Kaggle بعد", quotaNoRecordReason: "لا يوجد سجل حصة بعد", historical: "سجل قديم", historicalRunning: "ليست قيد التشغيل الآن (سجل قديم)", stepChart: "الخطوات عبر الوقت", checked: "وقت الفحص", current: "الحالي", contactOwner: "اسأل المالك مباشرة", quotaAction: "المطلوب", pausedNote: "يمكن استئناف التشغيلة المتوقفة ولا تُستهلك حصة GPU أثناء التوقف — لكن الاستئناف يحتاج إلى حساب متاح وحصة متبقية وبوابة اختبار ناجحة", filterDefs: "بانتظار البدء: في القائمة ولم تبدأ · متوقفة مؤقتًا: بين الجلسات ويمكن استئنافها · متعثرة: بدأت ولا تتقدم", lastSeen: "آخر رصد", endReason: "سبب الانتهاء", durationNotRecorded: "المدة غير مسجلة", historySample: "صفوف عينة — الفجوات بين دورات التدريب متوقعة؛ والصفوف المسجلة معًا لها التوقيت نفسه", stepNotReported: "غير مُبلَّغة", completedAt: "انتهت الجلسة", stepsWord: "خطوة", completionNote: "وقت اكتمال Kaggle؛ آخر نشاط غير مسجل", detailLoading: "جارٍ التحميل\u2026", freshnessAge: "مضت", info: "التفاصيل", resumeRun: "استئناف", open: "فتح", willStart: "المُختارة", selected: "المُختارة", chooseRun: "اختر تشغيلة", chooseToStart: "اختر تشغيلة ثم افحص الحسابات", compareCount: "مقارنة", answersHere: "تظهر الإجابات هنا", logOld: "سجل التجارب قديم", pageNotFound: "الصفحة غير موجودة", refreshing: "جارٍ التحديث", build: "الإصدار", weeklyLimit: "الحد الأسبوعي", panelRead: "قراءة اللوحة", boardChecked: "فحص اللوحة", stateCol: "الحالة", acceptedWord: "مقبول", startAnytimeLabel: "البدء في أي وقت", perDay: "/ يوم", bestTop1: "أفضل نتيجة (Top-1)", hoursLeftLabel: "ساعة متبقية", nothingRunning: "لا شيء قيد التشغيل", runningCount: "قيد التشغيل", nothingNeedsYou: "لا شيء يحتاج إلى تدخل", showRuns: "عرض التشغيلات", showingRuns: "عرض التشغيلات · اضغط للإلغاء", close: "إغلاق", progress: "التقدم", you: "أنت", duplicateEmail: "بريد مكرر", kaggleReported: "أبلغ Kaggle", supervisorChecked: "فحص المشرف", frontendReceived: "وصلت إلى الواجهة", trainingMoved: "آخر تحرك للتدريب", stopRequested: "طُلب الإيقاف", stopStillQuota: "ما تزال تستهلك حصة GPU حتى تتوقف", stopStopped: "توقفت — لم تعد تستهلك حصة GPU", stopUnreachable: "تعذر الوصول إلى التشغيلة — قد تظل تستهلك حصة GPU", buildMeaning: "نسخة الواجهة", quotaFromReading: "من قراءة", lastKnownReading: "آخر قراءة معروفة", quotaExhausted: "نفدت الحصة", chatPlaceholder: "اسأل عن تشغيلة أو حساب أو أفضل نتيجة", notePlaceholder: "ملاحظة اختيارية", doctorLabelPlaceholder: "مثل: فحص أسبوعي", failedNoReason: "فاشلة — لا سبب مسجل", scrollHint: "مرر جانبيًا للمزيد", owner: "المالك", latestEvents: "أحدث الأحداث", heldRuns: "محتجزة", boardRuns: "تشغيلات اللوحة", experimentRuns: "تشغيلات التجارب", heldExplanation: "التشغيلات المحتجزة موجودة في التجارب وليست على اللوحة حتى تُحرر", shownOf: "معروض من", runsWithoutSessions: "تشغيلات بلا جلسات", finishedNoStart: "لا يمكن بدء التشغيلة المنتهية أو إضافتها إلى قائمة الانتظار", quotaUsedPct: "الحصة المستخدمة", compareMax: "مقارنة (الحد 4)", noFreshAccount: "لا يوجد حساب مقاس حديثًا", staleAccount: "قراءة قديمة — لا تُحسب متاحة", chartCurrent: "الخطوة الحالية", cleanExit: "انتهت دون خطأ (رمز الخروج 0)", pausedSession: "متوقفة بين الجلسات"
   }
 };
 const state = {
@@ -178,7 +178,7 @@ const state = {
   resume: null, resumeError: "", resumeMsg: "",
   doctorLink: null, doctorLinkError: "", doctorData: null, doctorReadAt: null, doctorError: "", doctorKey: "", doctorKeyShown: false,
   log: null, logError: "", logLoading: false, logTried: false, compareIds: [],
-  chat: [], chatBusy: false, chatError: "", toast: "", routeError: "", refreshing: false, logStaleDismissed: false
+  chat: [], chatDraft: "", resumeDirty: false, chatBusy: false, chatError: "", toast: "", routeError: "", refreshing: false, logStaleDismissed: false
 };
 function t(key) { return STR[state.lang][key] || STR.en[key] || key; }
 function disarmStart() {
@@ -264,6 +264,14 @@ function esc(value) {
 }
 function unknownHtml(titleKey) { const label = t(titleKey || "unknownTitle"); return `<span class="unknown-label" title="${esc(label)}">${esc(label)}</span>`; }
 function isNum(value) { return typeof value === "number" && Number.isFinite(value); }
+function dashHtml(titleKey) { const label = t(titleKey || "planUnknown"); return `<span class="unknown-label dash-label" title="${esc(label)}" aria-label="${esc(label)}">\u2014</span>`; }
+function runPhase(run) { return String((run && (run.phase || run.state || run.chip)) || "").toLowerCase(); }
+function isFinishedRun(run) { return ["done", "finished", "complete", "completed", "cancelled", "canceled"].includes(runPhase(run)) || chipWord(run) === "done"; }
+function isStartableRun(run) { return !!run && !isFinishedRun(run) && !["running", "starting", "dispatched"].includes(runPhase(run)); }
+function isStoppableRun(run) { return ["running", "starting", "dispatched"].includes(runPhase(run)); }
+function heldSpecs() { const boardIds = new Set(((state.board && state.board.runs) || []).map((r) => r.runId)); return dedupedSpecs().filter((x) => x.held && !boardIds.has(x.runId)); }
+function hoursText(n) { if (!isNum(n)) return t("unknown"); if (state.lang !== "ar") return fmtNum(n, 1) + " h"; if (Math.abs(n - 1) < 0.05) return "ساعة واحدة"; if (Math.abs(n - 2) < 0.05) return "ساعتان"; const whole = Math.abs(n - Math.round(n)) < 0.05; return fmtNum(n, 1) + ((whole && n >= 3 && n <= 10) || (!whole && n > 2 && n < 11) ? " ساعات" : " ساعة"); }
+function durationText(minutes) { if (!isNum(minutes)) return t("durationNotRecorded"); if (minutes < 120) return fmtNum(minutes, 0) + " " + (state.lang === "ar" ? "دقيقة" : "min"); return ageText(minutes); }
 function repairTitle(value) {
   return String(value == null ? "" : value)
     .replace(/\uFFFD/g, "\u2014")
@@ -346,10 +354,10 @@ function reasonText(value, run) {
     [/night window closed/gi, "نافذة الليل مغلقة"],
     [/smoke ok/gi, "الاختبار ناجح"],
     [/\(exit ([^)]+)\)/gi, "(رمز الخروج $1)"],
-    [/([\d.]+) hours ago/gi, "منذ $1 ساعة"],
-    [/([\d.]+) h ago/gi, "منذ $1 ساعة"],
-    [/([\d.]+) days ago/gi, "منذ $1 يوم"],
-    [/([\d.]+) days old/gi, "عمره $1 يوم"],
+    [/([\d.]+) hours ago/gi, function (_, n) { return "منذ " + hoursText(Number(n)); }],
+    [/([\d.]+) h ago/gi, function (_, n) { return "منذ " + hoursText(Number(n)); }],
+    [/([\d.]+) days ago/gi, function (_, n) { return "منذ " + fmtNum(Number(n), 1) + (Number(n) > 2 ? " أيام" : " يوم"); }],
+    [/([\d.]+) days old/gi, function (_, n) { return "عمره " + fmtNum(Number(n), 1) + (Number(n) > 2 ? " أيام" : " يوم"); }],
     [/([\d,]+) steps/gi, "$1 خطوة"],
     [/dispatched/gi, "بدأت"]
   ];
@@ -371,12 +379,14 @@ function fmtTime(value) {
   const tzPart = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", timeZoneName: "short", hour: "2-digit" }).formatToParts(d).find((part) => part.type === "timeZoneName");
   const tz = tzPart ? tzPart.value : "";
   const body = d.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Africa/Cairo" });
+  if (state.lang === "ar") return westernDigits(body) + " بتوقيت القاهرة" + (tz === "EEST" ? " (صيفًا)" : " (شتاءً)");
   return westernDigits(body) + (tz ? " \u2066" + tz + "\u2069" : "");
 }
 function pctText(value, digits) {
   return isNum(value) ? value.toLocaleString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-US", { minimumFractionDigits: digits == null ? 1 : digits, maximumFractionDigits: digits == null ? 1 : digits }) + "%" : t("noResult");
 }
 function bestValue(run) {
+  if (/unknown metric|unknown/i.test(String(run.bestMetric || run.metric || "")) || /unknown metric/i.test(String(run.best || ""))) return null;
   if (isNum(run.bestNum)) return run.bestNum;
   const m = String(run.best || "").match(/-?[\d.]+/);
   return m ? Number(m[0]) : null;
@@ -386,6 +396,8 @@ function bestHtml(run) {
   return v == null ? unknownHtml("noResult") : `<bdi class="num" dir="ltr">${esc(pctText(v, 1))}</bdi>`;
 }
 function sessionStateText(run, session) {
+  const why = String((session && (session.why || session.endReason || session.reason)) || "");
+  if (String(session && session.state || "").toLowerCase() === "failed" && /cleanly|exit\s*0/i.test(why)) return statusText("finished");
   const label = statusText(session && session.state);
   const runLive = ["running", "starting"].includes(String(run && (run.phase || run.state) || ""));
   const sessRunning = String(session && session.state || "").toLowerCase() === "running";
@@ -400,13 +412,13 @@ function ageText(minutes) {
     if (!ar) return fmtNum(h, 1) + " h";
     if (Math.abs(h - 1) < 0.05) return "ساعة واحدة";
     if (Math.abs(h - 2) < 0.05) return "ساعتان";
-    return fmtNum(h, 1) + (Number.isInteger(Math.round(h)) && Math.abs(h - Math.round(h)) < 0.05 && h >= 3 && h <= 10 ? " ساعات" : " ساعة");
+    return hoursText(h);
   }
   const days = minutes / 1440;
   if (!ar) return fmtNum(days, 1) + " days";
   if (Math.abs(days - 1) < 0.05) return "يوم واحد";
   if (Math.abs(days - 2) < 0.05) return "يومان";
-  return fmtNum(days, 1) + (Math.abs(days - Math.round(days)) < 0.05 && days >= 3 && days <= 10 ? " أيام" : " يوم");
+  return fmtNum(days, 1) + (days > 2 ? " أيام" : " يوم");
 }
 function sinceAgeText(minutes) {
   if (!isNum(minutes)) return t("notRecorded");
@@ -629,7 +641,7 @@ async function loadBoard(manual) {
       state.board = res;
       state.boardReadAt = res.at && !Number.isNaN(new Date(res.at).getTime()) ? new Date(res.at) : new Date();
       state.boardError = "";
-      const firstSpec = dedupedSpecs()[0];
+      const firstSpec = dedupedSpecs().find((x) => isStartableRun((state.board.runs || []).find((r) => r.runId === x.runId) || x));
       if (!state.queueForm.runId && firstSpec) state.queueForm.runId = firstSpec.runId;
       if (res.resume) state.resume = res.resume;
     } else if (res && res.join) {
@@ -750,7 +762,8 @@ function sourceText(value) {
 }
 function fmtLocal(iso, local) {
   if (iso) return fmtTime(iso);
-  return westernDigits(local || fmtTime(iso));
+  const text = westernDigits(local || fmtTime(iso));
+  return state.lang === "ar" ? text.replace(/\bEEST\b/g, "بتوقيت القاهرة (صيفًا)").replace(/\bEET\b/g, "بتوقيت القاهرة (شتاءً)") : text;
 }
 function nightText(night) {
   const n = night || {};
@@ -821,7 +834,7 @@ function langButton() {
   return `<button type="button" class="langbtn" data-action="lang" lang="${toArabic ? "ar" : "en"}" aria-label="${esc(t("switchLang"))}">${toArabic ? "عربي" : "EN"}</button>`;
 }
 function navHtml() {
-  const active = canOpenScreen(state.screen) ? state.screen : "board";
+  const active = state.routeError ? "" : canOpenScreen(state.screen) ? state.screen : "board";
   const links = allowedScreens().map((s) => `<a href="#/${s}" class="${active === s ? "active" : ""}" ${active === s ? `aria-current="page"` : ""}>${esc(t(s))}</a>`).join("");
   const single = allowedScreens().length === 1;
   return `<aside class="side"><div class="brand">${brandHtml()}</div><nav class="nav">${links}</nav></aside>
@@ -867,7 +880,7 @@ function quotaRing(m, prominent) {
   const ringClass = (!measured ? "quota-ring unknown" : level >= 0.9 ? "quota-ring bad" : level >= 0.7 ? "quota-ring warn" : "quota-ring") + (measured && reading.stale ? " stale" : "");
   const sizeClass = prominent === "compact" ? " compact" : prominent ? " prominent" : "";
   const center = measured && isNum(hoursLeft) ? fmtNum(hoursLeft) : t("notCounted");
-  const label = measured ? t("hoursLeftLabel") : t("quotaUnknownReason");
+  const label = measured ? t("hoursLeftLabel") : (state.lang === "ar" ? "لا قراءة بعد" : "no reading yet");
   return `<div class="${ringClass}${sizeClass}" role="img" aria-label="${esc(t("gpuQuota"))}: ${esc(center)} ${esc(label)}">
     <svg viewBox="0 0 128 128" aria-hidden="true">
       <circle class="quota-ring-track" cx="64" cy="64" r="${radius}"></circle>
@@ -883,9 +896,17 @@ function quotaReading(m) {
   const suffix = stale ? " · " + (isNum(readAgeMin) ? sinceAgeText(readAgeMin) : t("panelRead") + ": " + t("notRecorded")) : "";
   return { hasPanelReading, readAgeMin, stale, suffix };
 }
+function accountAvailability(m) {
+  const reading = quotaReading(m);
+  if (!m || !isNum(m.usedH) || !reading.hasPanelReading) return { text: t("notCounted"), cls: "paused", fresh: false };
+  if (m.running) return { text: (reading.stale ? t("lastKnown") + ": " : "") + t("busy") + reading.suffix, cls: "running", fresh: !reading.stale };
+  if (reading.stale) return { text: t("lastKnown") + ": " + t("free") + reading.suffix, cls: "paused", fresh: false };
+  return { text: t("free"), cls: "done", fresh: true };
+}
 function runningStateText(m, plain) {
   const reading = quotaReading(m);
-  const value = m && m.running ? repairTitle(m.running.title || m.running.runId) : t("free");
+  if (!m || !isNum(m.usedH) || !reading.hasPanelReading) return t("notCounted");
+  const value = m.running ? repairTitle(m.running.title || m.running.runId) : t("free");
   return (reading.stale && !plain ? t("lastKnown") + ": " : "") + value + reading.suffix;
 }
 function quotaAgeText(m) {
@@ -904,21 +925,21 @@ function accountFilterButton(m) {
 }
 function accountStripCard(m) {
   const reading = quotaReading(m);
-  const chipText = (reading.stale ? t("lastKnown") + ": " : "") + (m.running ? t("busy") : t("free")) + reading.suffix;
+  const avail = accountAvailability(m);
   return `<div class="card account-strip-card">
-    <div class="row"><strong class="grow account-name" dir="ltr" title="${esc(m.kaggle || "")}">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : reading.stale ? "paused" : "done"}">${esc(chipText)}</span></div>
-    <div class="account-strip-body">${quotaRing(m, "compact")}<div class="account-strip-meta"><span class="quota-age">${esc(quotaAgeText(m))}</span><span>${esc(t("reset"))}: ${esc(state.board.quota && state.board.quota.window ? fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal) : t("planUnknown"))}</span>${accountFilterButton(m)}</div></div>
+    <div class="row"><strong class="grow account-name" dir="ltr" title="${esc(m.kaggle || "")}">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${avail.cls}">${esc(avail.text)}</span></div>
+    <div class="account-strip-body">${quotaRing(m, "compact")}<div class="account-strip-meta"><span class="quota-age">${esc(quotaAgeText(m))}</span><span>${esc(t("reset"))}: ${esc(state.board.quota && state.board.quota.window ? fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal) : t("notRecorded"))}</span>${accountFilterButton(m)}</div></div>
   </div>`;
 }
 function quotaCard(m, prominent) {
   const quota = state.board.quota || {};
   const total = isNum(m.hoursTotal) ? m.hoursTotal : isNum(quota.limitH) ? quota.limitH : 30;
-  const reset = quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("planUnknown");
+  const reset = quota.window ? fmtLocal(quota.window.resetAt, quota.window.resetLocal) : t("notRecorded");
   const reading = quotaReading(m);
   const readAt = reading.hasPanelReading ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notRecorded");
   const measured = isNum(m.usedH);
   const hoursLeft = isNum(m.hoursLeft) ? m.hoursLeft : measured ? Math.max(0, total - m.usedH) : null;
-  const chipText = (reading.stale ? t("lastKnown") + ": " : "") + (m.running ? t("busy") : t("free")) + reading.suffix;
+  const avail = accountAvailability(m);
   const details = `<div class="meta">
     <span>${esc(t("weeklyLimit"))}: ${fmtNum(total, 0)} ${esc(t("hours"))}</span>
     <span>${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}</span>
@@ -930,7 +951,7 @@ function quotaCard(m, prominent) {
     ${isNum(m.gapH) ? `<span>${esc(t("gap"))}: ${fmtNum(m.gapH)} ${esc(t("hours"))}</span>` : ""}
   </div>`;
   return `<div class="card quota-card${prominent ? " quota-prominent" : ""}">
-    <div class="row"><strong class="grow account-name" dir="ltr" title="${esc(m.kaggle || "")}">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${m.running ? "running" : reading.stale ? "paused" : "done"}">${esc(chipText)}</span>${infoDetails(details)}</div>
+    <div class="row"><strong class="grow account-name" dir="ltr" title="${esc(m.kaggle || "")}">${esc(m.kaggle || t("unknown"))}</strong><span class="chip ${avail.cls}">${esc(avail.text)}</span>${infoDetails(details)}</div>
     <div class="quota-layout">
       ${quotaRing(m, prominent)}
       <div class="quota-stats"><div class="kv quota-kv">
@@ -979,24 +1000,25 @@ function needsYouHtml() {
     const paused = rank(r) === 0;
     return `<div class="card exception-row needs-row" data-run="${esc(r.runId)}">
       <span class="grow"><strong><bdi class="run-title">${esc(repairTitle(r.title || r.runId))}</bdi></strong> <span class="muted small">${esc(r.runId)}</span> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span>
-      <span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(target) ? esc(fmtNum(target, 0)) : unknownHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(r)}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>
+      <span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(r)}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>
       ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button>` : `<button type="button" class="small" data-action="open-run" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}
     </div>`;
   }).join("");
-  return `<section class="needs-you"><h2>${esc(t("needsYou"))}</h2>${needs.length ? rows + `<div class="meta paused-note"><span>${esc(t("pausedNote"))}</span></div>` : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}</section>`;
+  return `<section class="needs-you"><div class="row"><h2 class="grow">${esc(t("needsYou"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>${needs.length ? rows : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}</section>`;
 }
-function filteredRuns() {
+function baseFilteredRuns() {
   let runs = (state.board && state.board.runs) || [];
-  if (state.chip !== "all") runs = runs.filter((r) => chipWord(r) === state.chip);
   if (state.accountFilter) runs = runs.filter((r) => (r.memberLabel || r.member || "unassigned") === state.accountFilter);
   if (state.search) {
     const q = state.search.toLowerCase();
-    runs = runs.filter((r) => {
-      const phase = String(r.phase || ""), chip = chipWord(r);
-      const stateWords = [phase, chip, phaseText(r), STR.en["status" + phase.charAt(0).toUpperCase() + phase.slice(1)] || "", chip === "paused" ? "paused \u0645\u062a\u0648\u0642\u0641\u0629 \u0645\u0624\u0642\u062a\u064b\u0627" : "", chip === "done" ? "finished done \u0645\u0646\u062a\u0647\u064a\u0629" : ""].join(" ");
-      return ((r.title || "") + " " + r.runId + " " + (r.memberLabel || r.member || "") + " " + stateWords).toLowerCase().includes(q);
-    });
+    runs = runs.filter((r) => ((r.title || "") + " " + r.runId + " " + (r.memberLabel || r.member || "") + " " + String(r.phase || "") + " " + chipWord(r) + " " + phaseText(r) + (chipWord(r) === "paused" ? " paused متوقفة" : "") + (chipWord(r) === "done" ? " finished done منتهية" : "")).toLowerCase().includes(q));
   }
+  return runs;
+}
+function filteredRuns() {
+  if (state.chip === "held") return heldSpecs().map((x) => ({ runId: x.runId, title: x.title || x.runId, phase: "held", chip: "held", held: true, step: null, targetSteps: x.targetSteps || null, memberLabel: "unassigned", phaseWhy: t("heldExplanation") }));
+  let runs = baseFilteredRuns();
+  if (state.chip !== "all") runs = runs.filter((r) => chipWord(r) === state.chip);
   const sorted = runs.slice();
   if (state.sort === "best") sorted.sort((a, b) => { const av = bestValue(a), bv = bestValue(b); if (av == null && bv == null) return String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")); if (av == null) return 1; if (bv == null) return -1; return bv - av || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")); });
   else if (state.sort === "name") sorted.sort((a, b) => String(a.title || a.runId).localeCompare(String(b.title || b.runId)));
@@ -1019,11 +1041,11 @@ function runRow(run) {
     : `${esc(t("trainingMoved"))}: ${unknownHtml("notRecordedTitle")}`;
   const reason = run.phaseWhy ? whyChip(run.phaseWhy, run) : "";
   const paused = chipWord(run) === "paused" || run.phase === "paused";
-  return `<div class="runrow" data-run="${esc(run.runId)}">
-    <button type="button" class="run-main-btn" data-action="open-run" data-run="${esc(run.runId)}">
+  return `<div class="runrow${run.held ? " held-row" : ""}" data-run="${esc(run.runId)}">
+    <button type="button" class="run-main-btn" ${run.held ? "disabled aria-disabled=\"true\"" : `data-action="open-run" data-run="${esc(run.runId)}"`}>
       <span class="title"><bdi class="run-title">${esc(repairTitle(run.title || run.runId))}</bdi></span> <span class="muted small">${esc(run.runId)}</span>
-      <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))}: ${step == null ? unknownHtml("stepNotReported") : esc(step)} / ${isNum(target) ? esc(fmtNum(target, 0)) : unknownHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(run)}</span><span>${moved}</span></span>
-      ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct num" dir="ltr">${pct.toFixed(1)}%</span></span>` : ""}
+      <span class="meta"><span>${esc(accountLabel(run.memberLabel || run.member))}</span><span>${esc(t("step"))}: ${step == null ? unknownHtml("stepNotReported") : esc(step)} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(run)}</span><span>${moved}</span></span>
+      ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
     </button>
     <span class="run-side"><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
     ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button>` : ""}
@@ -1047,16 +1069,21 @@ function sparklineCoords(points) {
   const span = t1 - t0 || 1;
   return pts.map((p, i) => (((timed ? p.time - t0 : i) / span) * 100).toFixed(1) + "," + (88 - (p.value - min) / range * 76).toFixed(1)).join(" ");
 }
-function sparkline(points) {
-  const coords = sparklineCoords(points);
+function sparkline(points, currentStep, currentAt) {
+  let pts = (points || []).filter((pt) => Array.isArray(pt) && isNum(pt[1])).slice();
+  pts.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const chartHi = pts.length ? Math.max.apply(null, pts.map((pt) => pt[1])) : null;
+  if (isNum(currentStep) && chartHi != null && currentStep > chartHi) pts.push([currentAt || (pts.length ? pts[pts.length - 1][0] : null), currentStep]);
+  const coords = sparklineCoords(pts);
   if (!coords) return "";
-  const vals = (points || []).filter((pt) => Array.isArray(pt) && isNum(pt[1])).map((pt) => pt[1]);
+  const vals = pts.map((pt) => pt[1]);
   const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   const scale = fmtNum(lo, 0) + " \u2013 " + fmtNum(hi, 0);
-  const times = (points || []).map((pt) => pt && pt[0]).filter(Boolean);
-  const tick = times.length ? fmtTime(times[0]) + " \u2013 " + fmtTime(times[times.length - 1]) : "";
+  const startTick = pts.length ? fmtTime(pts[0][0]) : "";
+  const endTick = pts.length ? fmtTime(pts[pts.length - 1][0]) : "";
   const unit = state.lang === "ar" ? `${esc(t("stepsWord"))}: <bdi dir="ltr">${esc(scale)}</bdi>` : `<bdi dir="ltr">${esc(scale)}</bdi> ${esc(t("stepsWord"))}`;
-  return `<figure class="spark-wrap"><figcaption><span>${esc(t("stepChart"))}</span><span class="num">${unit}</span></figcaption><svg class="spark" viewBox="0 0 100 92" preserveAspectRatio="none" role="img" aria-label="${esc(t("stepChart"))}: ${esc(scale)} ${esc(t("stepsWord"))}"><line x1="0" y1="12" x2="100" y2="12" stroke="currentColor" opacity=".18"/><line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" opacity=".18"/><line x1="0" y1="88" x2="100" y2="88" stroke="currentColor" opacity=".3"/><polyline points="${coords}" fill="none" stroke="#34d399" stroke-width="1.6"/></svg><figcaption><span class="num">${esc(fmtNum(hi,0))}</span><span>${esc(tick)}</span><span class="num">${esc(fmtNum(lo,0))}</span></figcaption></figure>`;
+  const currentLabel = isNum(currentStep) && chartHi != null && currentStep !== chartHi ? `<span>${esc(t("chartCurrent"))}: ${esc(fmtNum(currentStep, 0))}</span>` : "";
+  return `<figure class="spark-wrap"><figcaption><span>${esc(t("stepChart"))}</span><span class="num">${unit}</span>${currentLabel}</figcaption><svg class="spark" viewBox="0 0 100 92" preserveAspectRatio="none" role="img" aria-label="${esc(t("stepChart"))}: ${esc(scale)} ${esc(t("stepsWord"))}"><line x1="0" y1="12" x2="100" y2="12" stroke="currentColor" opacity=".18"/><line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" opacity=".18"/><line x1="0" y1="88" x2="100" y2="88" stroke="currentColor" opacity=".3"/><polyline points="${coords}" fill="none" stroke="#34d399" stroke-width="1.6"/></svg><figcaption><span>${esc(startTick)}</span><span>${esc(endTick)}</span></figcaption></figure>`;
 }
 function stopResultText(res) {
   if (!res) return t("stopUnreachable");
@@ -1068,7 +1095,7 @@ function stopResultText(res) {
   return t("stopUnreachable");
 }
 function stopHtml(run) {
-  if (state.isOwner !== true) return "";
+  if (state.isOwner !== true || !isStoppableRun(run)) return "";
   const supported = !!(state.board && state.board.capabilities && state.board.capabilities.stop === true);
   const result = state.stopResult ? bannerHtml("info stop-result", state.stopResult) : "";
   if (!supported) return `<button type="button" class="danger" disabled title="${esc(t("stopUnavailable"))}">${esc(t("stop"))}</button><span class="chip">${esc(t("stopUnavailable"))}</span>${result}`;
@@ -1081,31 +1108,34 @@ function runDetailHtml(run) {
   const anyMinutes = sess.some((s) => isNum(s.minutes));
   const sessions = sess.map((s) => {
     const sessFailed = ["failed", "died", "error"].includes(String(s.state || "").toLowerCase());
-    const endReason = reasonText(s.why || s.endReason || s.reason || "", run) || (sessFailed ? (reasonText(run.phaseWhy || "", run) || t("failedNoReason")) : t("notRecorded"));
-    return `<tr><td>${esc(s.session || t("notReported"))}</td><td>${esc(accountLabel(sessionAccount(run, s)))}</td><td>${esc(sessionStateText(run, s))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("stepNotReported"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.lastSeenAt || s.at))}</td><td>${esc(endReason)}</td>${anyMinutes ? `<td class="num">${isNum(s.minutes) ? fmtNum(s.minutes, 0) : esc(t("durationNotRecorded"))}</td>` : ""}</tr>`;
+    const rawWhy = s.why || s.endReason || s.reason || "";
+    const endReason = sessFailed && /cleanly|exit\s*0/i.test(String(rawWhy)) ? t("cleanExit")
+      : reasonText(rawWhy, run) || (String(s.state || "").toLowerCase() === "paused" ? t("pausedSession")
+      : sessFailed ? (runPhase(run) === "failed" ? (reasonText(run.phaseWhy || "", run) || t("failedNoReason")) : t("failedNoReason")) : t("notRecorded"));
+    return `<tr><td>${esc(s.session || t("notReported"))}</td><td>${esc(accountLabel(sessionAccount(run, s)))}</td><td>${esc(sessionStateText(run, s))}</td><td class="num">${isNum(s.step) ? fmtNum(s.step, 0) : esc(t("stepNotReported"))}</td><td>${esc(s.resumed ? t("yes") : t("no"))}</td><td>${esc(fmtTime(s.lastSeenAt || s.at))}</td><td>${esc(endReason)}</td>${anyMinutes ? `<td class="num">${isNum(s.minutes) ? esc(durationText(s.minutes)) : esc(t("durationNotRecorded"))}</td>` : ""}</tr>`;
   }).join("");
   const history = (run.history || []).map((h) => `<tr><td class="num">${esc(h.epoch == null ? t("unknown") : fmtNum(Number(h.epoch), 0))}</td><td class="num">${isNum(h.step) ? fmtNum(h.step, 0) : unknownHtml("notRecordedTitle")}</td><td class="num">${isNum(h.train_loss) ? fmtNum(h.train_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.val_loss) ? fmtNum(h.val_loss, 4) : esc(t("missing"))}</td><td class="num">${isNum(h.top1) ? `<bdi class="num" dir="ltr">${esc(pctText(h.top1 * 100, 2))}</bdi>` : esc(t("missing"))}</td><td class="num">${isNum(h.top5) ? `<bdi class="num" dir="ltr">${esc(pctText(h.top5 * 100, 2))}</bdi>` : esc(t("missing"))}</td><td>${esc(fmtTime(h.at))}</td></tr>`).join("");
   return `<section class="card" id="run-detail" aria-busy="${state.runLoading ? "true" : "false"}">
     <div class="row"><h2 class="grow" style="margin:0"><bdi class="run-title">${esc(repairTitle(run.title || run.runId))}</bdi> <span class="muted small">${esc(run.runId)}</span></h2><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span><button type="button" class="small ghost detail-close" data-action="close-run" aria-label="${esc(t("close"))}">${esc(t("close"))} \u00d7</button></div>
     <div class="kv">
       <div class="card"><div class="k">${esc(t("step"))}</div><div class="v num">${isNum(run.step) ? fmtNum(run.step, 0) : unknownHtml("stepNotReported")}</div></div>
-      <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(runTarget(run)) ? fmtNum(runTarget(run), 0) : unknownHtml("planUnknown")}</div></div>
+      <div class="card"><div class="k">${esc(t("targetSteps"))}</div><div class="v num">${isNum(runTarget(run)) ? fmtNum(runTarget(run), 0) : dashHtml("planUnknown")}</div></div>
       <div class="card"><div class="k">${esc(t("bestTop1"))}</div><div class="v">${bestHtml(run)}</div></div>
       <div class="card account-tile"><div class="k">${esc(t("account"))}</div><div class="v account-name" dir="ltr" title="${esc(accountLabel(run.memberLabel || run.member))}">${esc(accountLabel(run.memberLabel || run.member))}</div></div>
       <div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</div></div>
       <div class="card"><div class="k">${esc(t("exitCode"))}</div><div class="v">${run.exitCode == null ? esc(t("notRecorded")) : esc(run.exitCode)}</div></div>
     </div>
     ${run.phaseWhy ? `<div class="meta">${whyChip(run.phaseWhy, run)}</div>` : ""}
-    ${chipWord(run) === "paused" || run.phase === "paused" ? `<div class="meta paused-note"><span>${esc(t("pausedNote"))}</span></div>` : ""}
+    ${chipWord(run) === "paused" || run.phase === "paused" ? `<div class="row">${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>` : ""}
     ${state.runLoading ? bannerHtml("info detail-loading-banner", t("detailLoading")) : ""}
     <div class="${state.runLoading ? "detail-loading" : ""}">
-    ${sparkline(run.points)}
+    ${sparkline(run.points, run.step, run.heartbeatAt || run.updatedAt)}
     ${bannerHtml("bad", state.runDetailError)}
-    ${sessions ? `<h3>${esc(t("sessions"))}${state.runLoading ? ` <span class="chip">${esc(t("loading"))}</span>` : ""}</h3><div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("session"))}</th><th>${esc(t("account"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("resumed"))}</th><th>${esc(t("lastSeen"))}</th><th>${esc(t("endReason"))}</th>${anyMinutes ? `<th>${esc(t("minutes"))}</th>` : ""}</tr></thead><tbody>${sessions}</tbody></table></div>` : ""}
-    ${history ? `<h3>${esc(t("history"))}</h3><p class="small muted history-caption">${esc(t("historySample"))}</p><div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th>${esc(t("top1"))}</th><th>${esc(t("top5"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table></div>` : ""}
+    ${sessions ? `<h3 class="detail-heading"><span>${esc(t("sessions"))}</span>${state.runLoading ? `<span class="chip">${esc(t("loading"))}</span>` : ""}</h3><div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("session"))}</th><th>${esc(t("account"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("resumed"))}</th><th>${esc(t("lastSeen"))}</th><th>${esc(t("endReason"))}</th>${anyMinutes ? `<th>${esc(t("minutes"))}</th>` : ""}</tr></thead><tbody>${sessions}</tbody></table></div>` : ""}
+    ${history ? `<div class="row"><h3 class="grow detail-heading"><span>${esc(t("history"))}</span></h3>${infoDetails(`<div class="meta"><span>${esc(t("historySample"))}</span></div>`)}</div><div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("epoch"))}</th><th>${esc(t("step"))}</th><th>${esc(t("trainLoss"))}</th><th>${esc(t("valLoss"))}</th><th>${esc(t("top1"))}</th><th>${esc(t("top5"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>${history}</tbody></table></div>` : ""}
     </div>
-    ${state.isOwner === true ? `<div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
-    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button>${stopHtml(run)}</div>` : ""}
+    ${state.isOwner === true && isStartableRun(run) ? `<div class="row" style="margin-top:14px"><button type="button" data-action="goto-start" data-run="${esc(run.runId)}">${esc(t("start"))}</button>
+    <button type="button" data-action="goto-queue" data-run="${esc(run.runId)}">${esc(t("queue"))}</button>${stopHtml(run)}</div>` : state.isOwner === true && isStoppableRun(run) ? `<div class="row" style="margin-top:14px">${stopHtml(run)}</div>` : state.isOwner === true && isFinishedRun(run) ? `<div class="meta"><span>${esc(t("finishedNoStart"))}</span></div>` : ""}
   </section>`;
 }
 function boardHtml() {
@@ -1113,10 +1143,11 @@ function boardHtml() {
     return `<h1>${esc(t("board"))}</h1>${bannerHtml("info", state.boardLoading ? t("readingBoard") : "")}${bannerHtml("bad", state.boardError)}${state.boardError && !state.boardLoading ? `<button type="button" data-action="refresh">${esc(t("retry"))}</button>` : ""}`;
   }
   const runs = state.board.runs || [];
-  const chips = ["all", "running", "waiting", "paused", "done", "stalled", "failed"];
+  const chips = ["all", "running", "waiting", "paused", "done", "stalled", "failed", "held"];
   const chipDefs = { waiting: state.lang === "ar" ? "في القائمة ولم تبدأ" : "queued, not started", paused: state.lang === "ar" ? "بين الجلسات ويمكن استئنافها" : "between sessions, resumable", stalled: state.lang === "ar" ? "بدأت ولا تتقدم" : "started but not advancing", running: state.lang === "ar" ? "قيد التشغيل الآن" : "running now", done: state.lang === "ar" ? "منتهية" : "finished", failed: state.lang === "ar" ? "فاشلة" : "failed" };
+  const countBase = baseFilteredRuns();
   const chipHtml = chips.map((c) => {
-    const count = c === "all" ? runs.length : runs.filter((r) => chipWord(r) === c).length;
+    const count = c === "all" ? countBase.length : c === "held" ? heldSpecs().length : countBase.filter((r) => chipWord(r) === c).length;
     if (c !== "all" && count === 0 && state.chip !== c) return "";
     return `<button type="button" class="${state.chip === c ? "active" : ""}" data-action="chip" data-chip="${c}" title="${esc(chipDefs[c] || "")}">${esc(c === "all" ? t("all") : statusText(c))} ${fmtNum(count, 0)}</button>`;
   }).join("");
@@ -1141,12 +1172,13 @@ function boardHtml() {
       <option value="name" ${state.sort === "name" ? "selected" : ""}>${esc(t("sortName"))}</option>
     </select>
   </div>
-  <div class="meta filter-defs" title="${esc(t("filterDefs"))}"><span>${esc(t("filterDefs"))}</span></div>
+  <div class="row filter-defs-row">${infoDetails(`<div class="meta"><span>${esc(t("filterDefs"))}</span></div>`)}</div>
+  ${heldSpecs().length ? `<div class="meta held-count"><span>${esc(t("boardRuns"))}: ${fmtNum(runs.length, 0)}</span><span>${esc(t("heldRuns"))}: ${fmtNum(heldSpecs().length, 0)}</span><span>${esc(t("experimentRuns"))}: ${fmtNum(runs.length + heldSpecs().length, 0)}</span>${infoDetails(`<div class="meta"><span>${esc(t("heldExplanation"))}</span></div>`)}</div>` : ""}
   ${runs.length === 0 ? `<div class="card">${esc(t("noRuns"))}</div>` : list.length === 0 ? `<div class="card">${esc(t("noMatch"))}</div>` : list.map(runRow).join("")}
-  ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}`;
+  ${state.openRunId && list.some((r) => r.runId === state.openRunId) ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}`;
 }
 function specOptions(selected, allowEmpty) {
-  const specs = dedupedSpecs();
+  const specs = dedupedSpecs().filter((x) => { const run = ((state.board && state.board.runs) || []).find((r) => r.runId === x.runId); return !x.held && isStartableRun(run || x); });
   const empty = allowEmpty ? `<option value="" ${!selected ? "selected" : ""}>${esc(t("chooseRun"))}</option>` : "";
   return empty + specs.map((s) => `<option value="${esc(s.runId)}" ${s.runId === selected ? "selected" : ""}>${esc(repairTitle(s.title || s.runId))} (${esc(s.runId)})</option>`).join("");
 }
@@ -1162,8 +1194,10 @@ function startHtml() {
   const candHtml = candidates.map((c) => {
     const n = c.numbers || {};
     const q = quotaFor(c.kaggle);
-    return `<label class="radio-card ${state.chosenAccount === c.kaggle ? "selected" : ""} ${c.eligible ? "" : "disabled"}">
-      <input type="radio" name="account" value="${esc(c.kaggle)}" ${state.chosenAccount === c.kaggle ? "checked" : ""} ${c.eligible ? "" : "disabled"}>
+    const fresh = q ? accountAvailability(q).fresh : isNum(n.hoursLeft);
+    const eligible = c.eligible && fresh;
+    return `<label class="radio-card ${state.chosenAccount === c.kaggle ? "selected" : ""} ${eligible ? "" : "disabled"}">
+      <input type="radio" name="account" value="${esc(c.kaggle)}" ${state.chosenAccount === c.kaggle ? "checked" : ""} ${eligible ? "" : "disabled"}>
       <strong>${esc(c.label || c.kaggle)}</strong>
       ${recommended && recommended.kaggle === c.kaggle ? `<span class="chip done">${esc(t("recommended"))}</span>` : ""}
       <span class="meta"><span>${isNum(n.hoursLeft) ? fmtNum(n.hoursLeft) + " " + esc(t("hoursLeftLabel")) + (q ? " \u00b7 " + esc(quotaAgeText(q)) : "") : esc(t("notCounted")) + " \u00b7 " + esc(t("quotaUnknownReason"))}</span>
@@ -1172,18 +1206,21 @@ function startHtml() {
       ${q && state.board.quota && state.board.quota.window ? `<span>${esc(t("reset"))}: ${esc(fmtLocal(state.board.quota.window.resetAt, state.board.quota.window.resetLocal))}</span>` : ""}
       <span>${esc(t("source"))}: ${esc(sourceText(n.usedFrom))}</span>
       <span>${esc(t("readAt"))}: ${esc(isNum(n.usedH) && (n.panelReadAt || n.panelReadAtLocal) ? fmtLocal(n.panelReadAt, n.panelReadAtLocal) : t("notRecorded"))}</span></span>
+      ${!fresh ? `<span class="meta"><span>${esc(t("staleAccount"))}</span></span>` : ""}
       ${(c.blockers || []).map((b) => `<span class="meta"><span>${esc(reasonText(b))}</span></span>`).join("")}
     </label>`;
   }).join("");
   const selectedRun = (state.board.runs || []).find((r) => r.runId === state.startRunId) || dedupedSpecs().find((x) => x.runId === state.startRunId) || null;
+  const selectedFinished = selectedRun && !isStartableRun(selectedRun);
   const selectedPreview = state.startRunId && selectedRun
-    ? `<span>${esc(t("selected"))}: <strong><bdi class="run-title">${esc(repairTitle(selectedRun.title || selectedRun.runId))}</bdi></strong> <span class="muted">${esc(state.startRunId)}</span></span><span>${esc(t("state"))}: ${esc(phaseText(selectedRun))}</span><span>${esc(t("step"))}: ${isNum(selectedRun.step) ? esc(fmtNum(selectedRun.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(selectedRun)) ? esc(fmtNum(runTarget(selectedRun), 0)) : unknownHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(selectedRun)}</span>${state.chosenAccount ? `<span>${esc(t("account"))}: <bdi dir="ltr">${esc(state.chosenAccount)}</bdi></span>` : ""}`
+    ? `<span>${esc(t("selected"))}: <strong><bdi class="run-title">${esc(repairTitle(selectedRun.title || selectedRun.runId))}</bdi></strong> <span class="muted">${esc(state.startRunId)}</span></span><span>${esc(t("state"))}: ${esc(phaseText(selectedRun))}</span><span>${esc(t("step"))}: ${isNum(selectedRun.step) ? esc(fmtNum(selectedRun.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(selectedRun)) ? esc(fmtNum(runTarget(selectedRun), 0)) : dashHtml("planUnknown")}</span><span>${esc(t("bestTop1"))}: ${bestHtml(selectedRun)}</span>${state.chosenAccount ? `<span>${esc(t("account"))}: <bdi dir="ltr">${esc(state.chosenAccount)}</bdi></span>` : ""}`
     : `<span>${esc(t("chooseToStart"))}</span>`;
   return `<h1>${esc(t("start"))}</h1>
   <div class="field"><label for="start-run">${esc(t("pickRun"))}</label>
   <select id="start-run">${specOptions(state.startRunId, true)}</select></div>
   <div class="meta start-preview">${selectedPreview}</div>
-  <button type="button" class="primary" data-action="load-pick" ${state.pickLoading || !state.startRunId ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
+  ${selectedFinished ? bannerHtml("bad", t("finishedNoStart")) : ""}
+  <button type="button" class="primary" data-action="load-pick" ${state.pickLoading || !state.startRunId || selectedFinished ? "disabled" : ""}>${esc(state.pickLoading ? t("loading") : t("checkNow"))}</button>
   ${bannerHtml("bad", state.pickError)}
   ${pick ? `<h2>${esc(t("gate"))}: ${esc(gate ? statusText(gate.state) : t("unknown"))}</h2>
   ${gate && gate.why ? `<div class="meta">${whyChip(gate.why)}</div>` : ""}
@@ -1207,7 +1244,7 @@ async function loadPick() {
     if (res && res.ok && res.runId === requestedRunId) {
       state.pick = res;
       const rec = res.pick && res.pick.recommended;
-      state.chosenAccount = rec ? rec.kaggle : "";
+      state.chosenAccount = rec && accountAvailability(quotaFor(rec.kaggle) || { usedH: rec.numbers && rec.numbers.usedH, panel: rec.numbers && rec.numbers.panelReadAt ? { readAt: rec.numbers.panelReadAt } : null }).fresh ? rec.kaggle : "";
     } else state.pickError = (res && res.error) || t("endpointUnreachable");
   } catch (err) { if (state.startRunId === requestedRunId) state.pickError = t("endpointUnreachable"); }
   state.pickLoading = false;
@@ -1241,11 +1278,14 @@ function queueHtml() {
   const queue = state.board.queue || {};
   const night = queue.night || {};
   const f = state.queueForm;
-  const accounts = quotaMembers().map((m) => `<option value="${esc(m.kaggle)}" ${f.want === m.kaggle ? "selected" : ""}>${esc(m.kaggle)}</option>`).join("");
+  const accounts = quotaMembers().map((m) => `<option value="${esc(m.kaggle)}" ${f.want === m.kaggle ? "selected" : ""} ${accountAvailability(m).fresh ? "" : "disabled"}>${esc(m.kaggle)}${accountAvailability(m).fresh ? "" : " · " + esc(t("notCounted"))}</option>`).join("");
+  const freshFree = quotaMembers().filter((m) => accountAvailability(m).fresh && !m.running).map((m) => m.kaggle);
+  const queueRun = (state.board.runs || []).find((r) => r.runId === f.runId) || dedupedSpecs().find((x) => x.runId === f.runId);
+  const queueFinished = queueRun && !isStartableRun(queueRun);
   return `<h1>${esc(t("queue"))}</h1>
-  <div class="meta queue-status"><span>${esc(t("waitingCount"))}: ${queue.waiting == null ? unknownHtml("notReported") : esc(queue.waiting)}</span><span>${esc(t("nightWindow"))}: ${esc(nightText(night))}</span><span>${esc(t("freeAccounts"))}: ${esc((queue.freeAccounts || []).join(", ") || t("unknown"))}</span><span>${esc(t("longRun"))}: ${isNum(queue.longRunH) ? fmtNum(queue.longRunH, 0) + " " + esc(t("hours")) : unknownHtml("planUnknown")}</span><span>${esc(t("checkedAt"))}: ${esc(fmtTime(queue.checkedAt || queue.at))}</span></div>
+  <div class="meta queue-status"><span>${esc(t("waitingCount"))}: ${queue.waiting == null ? unknownHtml("notReported") : esc(queue.waiting)}</span><span>${esc(t("nightWindow"))}: ${esc(nightText(night))}</span><span>${esc(t("freeAccounts"))}: ${esc(freshFree.join(", ") || t("noFreshAccount"))}</span><span>${esc(t("longRun"))}: ${isNum(queue.longRunH) ? esc(hoursText(queue.longRunH)) : dashHtml("planUnknown")}</span><span>${esc(t("checkedAt"))}: ${esc(fmtTime(queue.checkedAt || queue.at))}</span></div>
   ${queueEntriesHtml(queue)}
-  ${state.isOwner ? `<h2>${esc(t("queue"))}</h2>
+  ${state.isOwner ? `<h2>${esc(t("reviewQueue"))}</h2>${queueFinished ? bannerHtml("bad", t("finishedNoStart")) : ""}
   <form id="queue-form">
     <div class="field"><label for="q-run">${esc(t("pickRun"))}</label><select id="q-run" name="runId">${specOptions(f.runId)}</select></div>
     <div class="field"><label for="q-want">${esc(t("wantAccount"))}</label><select id="q-want" name="want"><option value="auto" ${f.want === "auto" ? "selected" : ""}>${esc(t("auto"))}</option>${accounts}</select></div>
@@ -1253,12 +1293,12 @@ function queueHtml() {
       <option value="low" ${f.priority === "low" ? "selected" : ""}>${esc(t("low"))}</option>
       <option value="normal" ${f.priority === "normal" ? "selected" : ""}>${esc(t("normal"))}</option>
       <option value="high" ${f.priority === "high" ? "selected" : ""}>${esc(t("high"))}</option></select></div>
-    <div class="field"><label for="q-deadline">${esc(t("deadline"))}</label><input id="q-deadline" name="deadline" type="datetime-local" value="${esc(f.deadline)}"></div>
+    <div class="field"><label for="q-deadline">${esc(t("deadline"))}</label><input id="q-deadline" name="deadline" type="datetime-local" dir="ltr" lang="en" value="${esc(f.deadline)}"></div>
     <div class="field"><label for="q-note">${esc(t("note"))}</label><input id="q-note" name="note" maxlength="200" placeholder="${esc(t("notePlaceholder"))}" value="${esc(f.note)}"></div>
     <label class="checkline"><input type="checkbox" name="startAnytime" ${f.startAnytime ? "checked" : ""}><span>${esc(t("startAnytime"))}</span></label>
     ${state.queueArmed && state.queueArmedForm ? `<div class="banner info" id="queue-confirm-banner">${esc(queueBannerText(state.queueArmedForm))}</div>` : ""}
     ${bannerHtml("ok", state.queueMsg)}${bannerHtml("bad", state.queueError)}
-    <button type="submit" class="primary" ${state.queueBusy ? "disabled" : ""}>${esc(state.queueArmed ? t("confirmQueue") : t("reviewQueue"))}</button>
+    <button type="submit" class="primary" ${state.queueBusy || queueFinished || !f.runId ? "disabled" : ""}>${esc(state.queueArmed ? t("confirmQueue") : t("reviewQueue"))}</button>
   </form>` : bannerHtml("info", t("ownerOnly"))}`;
 }
 function resumeHtml() {
@@ -1273,36 +1313,31 @@ function resumeHtml() {
     return `<div class="card resume-candidate">
       <div class="row"><strong class="grow">${esc(run.title || run.runId)}</strong><span class="muted small">${esc(run.runId)}</span><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span></div>
       <div class="meta"><span>${esc(accountLabel(account || run.memberLabel || run.member))}</span>
-      <span>${esc(t("step"))}: ${isNum(run.step) ? fmtNum(run.step, 0) : unknownHtml("stepNotReported")} / ${isNum(runTarget(run)) ? fmtNum(runTarget(run), 0) : unknownHtml("planUnknown")}</span>
+      <span>${esc(t("step"))}: ${isNum(run.step) ? fmtNum(run.step, 0) : unknownHtml("stepNotReported")} / ${isNum(runTarget(run)) ? fmtNum(runTarget(run), 0) : dashHtml("planUnknown")}</span>
       <span>${esc(t("bestTop1"))}: ${bestHtml(run)}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(run.heartbeatAt || run.updatedAt, run.lastMovedLocal))}</span>
       ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}${why ? whyChip(why, run) : run.phaseWhy ? whyChip(run.phaseWhy, run) : ""}</div>
-      ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct num" dir="ltr">${pct.toFixed(1)}%</span></span>` : ""}
+      ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
       ${state.isOwner === true ? `<div class="row" style="margin-top:10px"><button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button></div>` : ""}
     </div>`;
   }).join("") : state.board ? `<div class="card">${esc(t("noCandidates"))}</div>` : bannerHtml("info", t("loading"));
   return `<h1>${esc(t("resume"))}</h1>
   ${bannerHtml("ok", state.resumeMsg)}${bannerHtml("bad", state.resumeError)}
   <div class="chips" role="group">${modes.map(([value, label]) => `<button type="button" class="${s.mode === value ? "active" : ""}" data-action="resume-mode" data-mode="${value}" ${state.isOwner ? "" : "disabled"}>${esc(label)}</button>`).join("")}</div>
-  <div class="kv">
-    <div class="card"><div class="k">${esc(t("maxPerDay"))}</div><div class="v num">${s.maxPerDay == null ? unknownHtml("planUnknown") : esc(s.maxPerDay) + " " + esc(t("perDay"))}</div></div>
-    <div class="card"><div class="k">${esc(t("minQuota"))}</div><div class="v num">${isNum(s.minQuotaH) ? fmtNum(s.minQuotaH) + " " + esc(t("hours")) : esc(t("unknown"))}</div></div>
-    <div class="card"><div class="k">${esc(t("startAnytimeLabel"))}</div><div class="v">${esc(s.startAnytime ? t("yes") : t("no"))}</div></div>
-    ${s.updatedAt ? `<div class="card"><div class="k">${esc(t("updated"))}</div><div class="v">${esc(fmtTime(s.updatedAt))}</div></div>` : ""}
-  </div>
-  <h2>${esc(t("candidates"))}</h2>
-  <div class="meta paused-note"><span>${esc(t("pausedNote"))}</span></div>
+  <div class="meta"><span>${esc(t("nightWindow"))}: ${esc(nightText(state.board && state.board.queue ? state.board.queue.night : null))}</span><span>${esc(t("startAnytimeLabel"))}: ${esc(s.startAnytime ? t("yes") : t("no"))}</span>${s.updatedAt ? `<span>${esc(t("updated"))}: ${esc(fmtTime(s.updatedAt))}</span>` : ""}</div>
+  <div class="row"><h2 class="grow">${esc(t("candidates"))}</h2>${infoDetails(`<div class="meta"><span>${esc(t("pausedNote"))}</span></div>`)}</div>
   ${candidateHtml}
   ${state.isOwner ? `<form id="resume-form">
     <div class="field"><label for="r-max">${esc(t("maxPerDay"))}</label><input id="r-max" name="maxPerDay" type="number" min="0" max="10" step="1" value="${esc(s.maxPerDay == null ? "" : s.maxPerDay)}"></div>
     <div class="field"><label for="r-min">${esc(t("minQuota"))}</label><input id="r-min" name="minQuotaH" type="number" min="0" step="0.1" value="${esc(s.minQuotaH == null ? "" : s.minQuotaH)}"></div>
     <label class="checkline"><input type="checkbox" name="startAnytime" ${s.startAnytime ? "checked" : ""}><span>${esc(t("startAnytime"))}</span></label>
-    <button type="submit" class="primary">${esc(t("save"))}</button>
+    <button type="submit" class="primary" id="resume-save" ${state.resumeDirty ? "" : "disabled"}>${esc(t("save"))}</button>
   </form>` : bannerHtml("info", t("ownerOnly"))}
   ${log ? `<h2>${esc(t("attempts"))}</h2>` : ""}
   ${log ? `<div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("attempts"))}</th><th>${esc(t("attemptsDay"))}</th><th>${esc(t("updated"))}</th><th>${esc(t("account"))}</th><th>${esc(t("mode"))}</th><th>${esc(t("lastWhy"))}</th></tr></thead><tbody>${log}</tbody></table></div>` : ""}`;
 }
 async function saveResume(set) {
+  state.resumeDirty = false;
   state.resumeError = ""; state.resumeMsg = "";
   try {
     const res = await endpoint({ action: "autoresume", set: set });
@@ -1324,21 +1359,22 @@ function opsHtml() {
   const accountRows = quotaMembers().map((m) => {
     const rec = memberByKaggle[m.kaggle] || {};
     return `<tr><td dir="ltr">${esc(m.kaggle)}</td><td class="num">${isNum(m.usedH) ? fmtNum(m.usedH) + " / " + fmtNum(m.hoursTotal || state.board.quota.limitH, 0) + " " + esc(t("hours")) : unknownHtml("notCounted")}</td>
-    <td class="num">${isNum(m.hoursLeft) ? fmtNum(m.hoursLeft) + " " + esc(t("hoursLeftLabel")) : unknownHtml("notCounted")}<div class="small muted">${esc(quotaAgeText(m))}</div></td>
-    <td>${esc(runningStateText(m, true))}</td>
+    <td class="num">${isNum(m.hoursLeft) && isNum(m.usedH) ? fmtNum(m.hoursLeft) : unknownHtml("notCounted")}<div class="small muted">${esc(isNum(m.usedH) && quotaReading(m).readAgeMin != null ? sinceAgeText(quotaReading(m).readAgeMin) : t("notReported"))}</div></td>
+    <td>${esc(accountAvailability(m).text)}</td>
     <td>${rec.hasKey == null ? unknownHtml("notReported") : esc(rec.hasKey ? t("yes") : t("no"))}</td>
-    <td class="source-cell">${esc(t("source"))}: ${esc(sourceText(m.usedFrom))}<div class="small muted">${esc(t("kaggleReported"))}: ${esc(m.panel && (m.panel.readAt || m.panel.readAtLocal) ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notReported"))}</div></td></tr>`;
+    <td class="source-cell">${esc(sourceText(m.usedFrom))}<div class="small muted">${esc(m.panel && (m.panel.readAt || m.panel.readAtLocal) ? fmtLocal(m.panel.readAt, m.panel.readAtLocal) : t("notReported"))}</div></td></tr>`;
   }).join("");
   const link = state.doctorLink;
-  const needRows = needs.map((r) => `<div class="card exception-row needs-row" data-run="${esc(r.runId)}"><span class="grow"><strong><bdi class="run-title">${esc(repairTitle(r.title || r.runId))}</bdi></strong> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span><span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(r)) ? esc(fmtNum(runTarget(r), 0)) : unknownHtml("planUnknown")}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>${r.phase === "paused" ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button>` : `<button type="button" class="small" data-action="open-run" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}${r.phaseWhy ? infoDetails(`<div class="meta">${whyChip(r.phaseWhy, r)}</div>`) : ""}</div>`).join("");
+  const needRows = needs.map((r) => `<div class="card exception-row needs-row" data-run="${esc(r.runId)}"><span class="grow"><strong><bdi class="run-title">${esc(repairTitle(r.title || r.runId))}</bdi></strong> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span><span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(r)) ? esc(fmtNum(runTarget(r), 0)) : dashHtml("planUnknown")}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>${r.phase === "paused" ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button>` : `<button type="button" class="small" data-action="open-run" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}${r.phaseWhy ? infoDetails(`<div class="meta">${whyChip(r.phaseWhy, r)}</div>`) : ""}</div>`).join("");
   return `<h1>${esc(t("ops"))}</h1>
   ${freshnessHtml()}
   <h2>${esc(t("needsYou"))}</h2>
   ${needs.length ? needRows : `<div class="card muted">${esc(t("nothingNeedsYou"))}</div>`}
   <h2>${esc(t("accounts"))}</h2>
-  <div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("account"))}</th><th>${esc(t("used"))}</th><th>${esc(t("left"))}</th><th>${esc(t("stateCol"))}</th><th>${esc(t("tokenOnFile"))}</th><th>${esc(t("source"))}</th></tr></thead><tbody>${accountRows}</tbody></table></div>
+  <div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table class="ops-accounts"><thead><tr><th>${esc(t("account"))}</th><th>${esc(t("used"))}</th><th>${esc(t("left"))}</th><th>${esc(t("stateCol"))}</th><th>${esc(t("tokenOnFile"))}</th><th>${esc(t("source"))}</th></tr></thead><tbody>${accountRows}</tbody></table></div>
   ${state.openRunId ? runDetailHtml(state.runDetail || runs.find((r) => r.runId === state.openRunId)) : ""}
-  <h2>${esc(t("events"))}</h2>
+  <h2>${esc(t("latestEvents"))}</h2>
+  <div class="meta"><span>${fmtNum(Math.min(30, events.length), 0)} ${esc(t("shownOf"))} ${fmtNum(events.length, 0)}</span><span>${fmtNum(runs.filter((r) => !(r.sessions || []).length).length, 0)} ${esc(t("runsWithoutSessions"))}</span></div>
   ${events.length ? `<div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("pickRun"))}</th><th>${esc(t("session"))}</th><th>${esc(t("state"))}</th><th>${esc(t("step"))}</th><th>${esc(t("account"))}</th><th>${esc(t("updated"))}</th></tr></thead><tbody>
   ${events.slice(0, 30).map((e) => `<tr><td>${esc(e.title || e.runId)}</td><td>${esc(e.session || t("unknown"))}</td><td>${esc(sessionStateText(e, e))}</td><td class="num">${isNum(e.step) ? fmtNum(e.step, 0) : unknownHtml("notRecordedTitle")}</td><td dir="ltr">${esc(accountLabel(e.member))}</td><td>${esc(fmtTime(e.at))}</td></tr>`).join("")}
   </tbody></table></div>` : `<div class="card muted">${esc(t("notReported"))}</div>`}
@@ -1385,7 +1421,7 @@ function experimentsHtml() {
   const fields = log.fields || [];
   const selected = runs.filter((r) => state.compareIds.includes(r.runId));
   const picker = runs.map((r) => `<label class="radio-card ${state.compareIds.includes(r.runId) ? "selected" : ""}">
-    <input type="checkbox" data-compare="${esc(r.runId)}" ${state.compareIds.includes(r.runId) ? "checked" : ""}>
+    <input type="checkbox" data-compare="${esc(r.runId)}" ${state.compareIds.includes(r.runId) ? "checked" : ""} ${!state.compareIds.includes(r.runId) && selected.length >= 4 ? "disabled" : ""}>
     <strong>${esc(r.title || r.runId)}</strong> <span class="muted small">${esc(r.runId)}</span>
     <span class="meta"><span>${esc(r.held ? statusText("held") : statusText(r.state))}</span></span></label>`).join("");
   let compare = "";
@@ -1393,6 +1429,8 @@ function experimentsHtml() {
   if (selected.length >= 2) {
     const diffs = [];
     let compared = 0;
+    const bestCells = selected.map((r) => { const v = bestValue(r); return v == null ? null : { v: pctText(v, 1), src: "best" }; });
+    if (bestCells.filter(Boolean).length >= 2) { compared += 1; if (new Set(bestCells.filter(Boolean).map((c) => c.v)).size > 1) diffs.push({ field: { key: "__best", label: t("bestTop1"), group: t("bestTop1") }, cells: bestCells }); }
     fields.forEach((f) => {
       const cells = selected.map((r) => logValue(r.values ? r.values[f.key] : null));
       const present = cells.filter(Boolean);
@@ -1401,17 +1439,13 @@ function experimentsHtml() {
       const vals = present.map((c) => JSON.stringify(c.v));
       if (new Set(vals).size > 1) diffs.push({ field: f, cells: cells });
     });
-    compare = `<h2>${esc(t("compare"))}</h2><div class="meta"><span>${diffs.length} / ${compared} ${esc(t("fieldsDiffer"))}</span></div>`;
+    compare = `<h2 id="compare-section">${esc(t("compare"))}</h2><div class="meta"><span>${fmtNum(diffs.length, 0)} / ${fmtNum(compared, 0)} ${esc(t("fieldsDiffer"))}</span></div>`;
     if (!diffs.length) compare += `<div class="card">${esc(t("nothingDiffers"))}</div>`;
     else {
-      compare += `<div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("field"))}</th>${selected.map((r) => `<th>${esc(r.title || r.runId)}</th>`).join("")}</tr></thead><tbody>`;
-      let lastGroup = "";
+      compare += `<div class="tablewrap" tabindex="0" aria-label="${esc(t("scrollHint"))}"><table><thead><tr><th>${esc(t("group"))}</th><th>${esc(t("field"))}</th>${selected.map((r) => `<th>${esc(r.title || r.runId)}</th>`).join("")}</tr></thead><tbody>`;
+      const fmtCell = (v) => Array.isArray(v) ? v.join(", ") : typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) ? fmtTime(v) : isNum(v) ? fmtNum(v, 4) : v;
       diffs.forEach((d) => {
-        if (d.field.group !== lastGroup) {
-          lastGroup = d.field.group;
-          compare += `<tr><td colspan="${selected.length + 1}"><strong>${esc(lastGroup)}</strong></td></tr>`;
-        }
-        compare += `<tr><td>${esc(d.field.label || d.field.key)}</td>${d.cells.map((c) => `<td>${c ? esc(Array.isArray(c.v) ? c.v.join(", ") : c.v) + `<div class="small muted">${esc(t("fromFile"))}: ${esc(c.src || t("unknown"))}</div>` : esc(t("missing"))}</td>`).join("")}</tr>`;
+        compare += `<tr><td>${esc(d.field.group || "")}</td><td>${esc(d.field.label || d.field.key)}</td>${d.cells.map((c) => `<td>${c ? esc(fmtCell(c.v)) + `<div class="small muted">${esc(t("fromFile"))}: ${esc(c.src || t("unknown"))}</div>` : esc(t("missing"))}</td>`).join("")}</tr>`;
       });
       compare += `</tbody></table></div>`;
     }
@@ -1422,8 +1456,8 @@ function experimentsHtml() {
   return `<h1>${esc(t("experiments"))}</h1>
   ${state.logError ? bannerHtml("bad", state.logError) : ""}
   ${isNum(logBehind) && logBehind > 60 ? bannerHtml("", t("logOld") + " · " + sinceAgeText(logAge)) : ""}
-  <div class="meta"><span>${esc(t("generatedAt"))}: ${esc(fmtTime(log.generatedAt))}</span></div>
-  <div class="row"><h2 class="grow" style="margin:0">${esc(t("pickRuns"))}</h2><button type="button" class="primary" data-action="compare-runs" ${selected.length >= 2 ? "" : "disabled"}>${esc(t("compareCount"))} (${fmtNum(selected.length,0)}/2)</button></div>
+  <div class="meta"><span>${esc(t("generatedAt"))}: ${esc(fmtTime(log.generatedAt))}</span><span>${esc(t("experimentRuns"))}: ${fmtNum(runs.length, 0)}</span><span>${esc(t("heldRuns"))}: ${fmtNum(runs.filter((r) => r.held).length, 0)}</span><span>${esc(t("boardRuns"))}: ${fmtNum(((state.board && state.board.runs) || []).length, 0)}</span>${infoDetails(`<div class="meta"><span>${esc(t("heldExplanation"))}</span></div>`)}</div>
+  <div class="row"><h2 class="grow" style="margin:0">${esc(t("pickRuns"))}</h2><button type="button" class="primary" data-action="compare-runs" ${selected.length >= 2 ? "" : "disabled"}>${esc(t("compareMax"))} (${fmtNum(selected.length,0)}/4)</button></div>
   ${runs.length ? picker : `<div class="card">${esc(t("noRuns"))}</div>`}
   ${compare}`;
 }
@@ -1435,8 +1469,8 @@ function chatHtml() {
   <div class="chatlog" aria-live="polite">${state.chat.length ? "" : `<div class="card muted chat-empty">${esc(t("answersHere"))}</div>`}${state.chat.map((turn) => `<div class="msg q">${esc(turn.q)}</div><div class="msg a">${esc(turn.a)}${turn.grounded ? `<div class="meta"><span>${esc(turn.grounded.runs == null ? t("unknown") : turn.grounded.runs)} ${esc(t("runsWord"))}</span><span>${esc(turn.grounded.specs == null ? t("unknown") : turn.grounded.specs)} ${esc(t("specsWord"))}</span><span>${esc(fmtTime(turn.grounded.at))}</span></div>` : ""}</div>`).join("")}</div>
   ${state.chatBusy ? bannerHtml("info", t("thinking")) : ""}
   ${bannerHtml("bad", state.chatError)}
-  <form id="chat-form"><div class="field"><label for="chat-q">${esc(t("question"))}</label><textarea id="chat-q" name="q" maxlength="800" required placeholder="${esc(t("chatPlaceholder"))}"></textarea></div>
-  <button type="submit" class="primary" ${state.chatBusy ? "disabled" : ""}>${esc(t("ask"))}</button></form>`;
+  <form id="chat-form"><div class="field"><label for="chat-q">${esc(t("question"))}</label><textarea id="chat-q" name="q" maxlength="800" required placeholder="${esc(t("chatPlaceholder"))}">${esc(state.chatDraft || "")}</textarea></div>
+  <button type="submit" class="primary" id="chat-ask" ${state.chatBusy || !String(state.chatDraft || "").trim() ? "disabled" : ""}>${esc(t("ask"))}</button></form>`;
 }
 function probeSentence(m) {
   if (m.probe && m.probe.state === "ok") return t("probeOk") + " · " + fmtTime(m.probe.at);
@@ -1474,15 +1508,15 @@ function membersHtml() {
         <span>${esc(t("source"))}: ${esc(sourceText(q.usedFrom))}</span>
         <span>${esc(t("panelRead"))}: ${esc(q.panel && (q.panel.readAt || q.panel.readAtLocal) ? fmtLocal(q.panel.readAt, q.panel.readAtLocal) : t("notReported"))}</span><span>${esc(quotaAgeText(q))}</span>` : `<span>GPU: ${unknownHtml("notCounted")}</span>`}
       </div>
-      ${q ? `<div class="member-quota">${quotaRing(q, "compact")}${isNum(q.usedPct) || isNum(q.usedH) ? `<span class="progress-line grow"><span class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}"><i style="width:${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%"></i></span><span class="progress-pct num" dir="ltr">${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%</span></span>` : ""}</div>` : ""}`;
+      ${q ? `<div class="member-quota">${quotaRing(q, "compact")}${isNum(q.usedPct) || isNum(q.usedH) ? `<span class="progress-line grow"><span class="bar ${q.level >= 0.9 ? "bad" : q.level >= 0.7 ? "warn" : ""}" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}"><i style="width:${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("quotaUsedPct"))}</span> <span class="num" dir="ltr">${Math.min(100, Math.max(0, isNum(q.usedPct) ? q.usedPct : q.usedH / (q.hoursTotal || 30) * 100)).toFixed(1)}%</span></span></span>` : ""}</div>` : ""}`;
     return `<div class="card member-card${isOwn ? " own-member" : ""}" style="margin-bottom:10px">
       <div class="row"><strong class="grow account-name" dir="ltr" title="${esc(m.email || "")}">${esc(m.email || t("notReported"))}</strong>
-      ${isOwn ? `<span class="chip done">${esc(t("you"))}</span>` : ""}${isDup ? `<span class="chip paused">${esc(t("duplicateEmail"))} \u00d7${fmtNum(emailCounts[emailKey], 0)}</span>` : ""}
+      ${isOwn ? `<span class="chip done">${esc(t("you"))}</span>` : ""}${m.owner || (isOwn && state.isOwner === true) ? `<span class="chip done">${esc(t("owner"))}</span>` : ""}${isDup ? `<span class="chip paused">${esc(t("duplicateEmail"))} \u00d7${fmtNum(emailCounts[emailKey], 0)}</span>` : ""}
       ${m.kaggle ? `<span class="muted small" dir="ltr">${esc(m.kaggle)}</span>` : ""}
       <span class="chip ${m.rejected ? "failed" : accepted ? "done" : "waiting"}">${esc(memberStatus(m))}</span>${infoDetails(details)}</div>
-      ${m.pending && !m.rejected && !m.owner ? `<div class="row">
-        <button type="button" class="primary small" data-action="member-approve" data-email="${esc(m.email || "")}">${esc(t("approve"))}</button>
-        <button type="button" class="danger small" data-action="member-reject" data-email="${esc(m.email || "")}">${esc(t("decline"))}</button>
+      ${!m.owner && !isOwn ? `<div class="row">
+        ${m.pending && !m.rejected ? `<button type="button" class="primary small" data-action="member-approve" data-email="${esc(m.email || "")}">${esc(t("approve"))}</button>` : ""}
+        <button type="button" class="danger small" data-action="member-reject" data-email="${esc(m.email || "")}">${esc(m.pending ? t("decline") : t("remove"))}</button>
       </div>` : ""}
     </div>`;
   }).join("");
@@ -1503,7 +1537,7 @@ function doctorHtml() {
     ${(data.runs || []).map((r) => `<div class="card" style="margin-bottom:10px">
       <div class="row"><strong class="grow">${esc(r.title || r.runId)}</strong><span class="chip">${esc(statusText(r.state))}</span></div>
       <div class="meta"><span>${esc(accountLabel(r.account))}</span>
-      <span>${esc(t("step"))}: ${isNum(r.step) ? fmtNum(r.step, 0) : unknownHtml("stepNotReported")} / ${isNum(r.totalSteps) ? fmtNum(r.totalSteps, 0) : unknownHtml("planUnknown")}</span>
+      <span>${esc(t("step"))}: ${isNum(r.step) ? fmtNum(r.step, 0) : unknownHtml("stepNotReported")} / ${isNum(r.totalSteps) ? fmtNum(r.totalSteps, 0) : dashHtml("planUnknown")}</span>
       <span>${esc(t("bestTop1"))}: ${bestHtml(r)}</span>
       <span>${esc(t("sessions"))}: ${r.sessions == null ? esc(t("unknown")) : esc(r.sessions)}</span>
       <span>${esc(t("lastMoved"))}: ${esc(fmtTime(r.updatedAt))}</span></div>
@@ -1708,13 +1742,13 @@ function bind() {
         el.textContent = shown ? t("hideKey") : t("showKey");
         input.focus();
       } else if (action === "refresh") { state.refreshing = true; render(); try { await loadBoard(true); await loadMembers(false); } finally { state.refreshing = false; render(); } }
-      else if (action === "chip") { state.chip = el.dataset.chip; render(); }
-      else if (action === "account-filter") { state.accountFilter = state.accountFilter === el.dataset.account ? "" : el.dataset.account; state.screen = "board"; render(); }
-      else if (action === "close-run") { state.openRunId = ""; state.runDetail = null; state.runLoading = false; localStorage.removeItem("teamdash-open-run"); render(); }
-      else if (action === "clear-account") { state.accountFilter = ""; render(); }
+      else if (action === "chip") { state.chip = el.dataset.chip; closeRunDetail(); render(); }
+      else if (action === "account-filter") { state.accountFilter = state.accountFilter === el.dataset.account ? "" : el.dataset.account; state.screen = "board"; closeRunDetail(); render(); }
+      else if (action === "close-run") { closeRunDetail(); render(); }
+      else if (action === "clear-account") { state.accountFilter = ""; closeRunDetail(); render(); }
       else if (action === "open-run") openRun(el.dataset.run);
       else if (action === "resume-run") { state.startRunId = el.dataset.run; state.startFromResume = true; state.pick = null; state.chosenAccount = ""; disarmStart(); if (location.hash === "#/start") { state.screen = "start"; render(); } else location.hash = "#/start"; }
-      else if (action === "compare-runs") { const el2 = document.querySelector(".chatlog, table"); if (el2) el2.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      else if (action === "compare-runs") { const el2 = document.getElementById("compare-section"); if (el2) el2.scrollIntoView({ behavior: "smooth", block: "start" }); }
       else if (action === "clear-filters") { state.search = ""; state.chip = "all"; state.accountFilter = ""; state.sort = "newest"; render(); }
       else if (action === "goto-start") { if (el.dataset.run !== state.openRunId) { render(); return; } state.startRunId = el.dataset.run; state.startFromResume = true; state.pick = null; disarmStart(); location.hash = "#/start"; }
       else if (action === "goto-queue") { if (el.dataset.run !== state.openRunId) { render(); return; } state.queueForm.runId = el.dataset.run; disarmQueue(); location.hash = "#/queue"; }
@@ -1728,7 +1762,7 @@ function bind() {
       else if (action === "member-reject") memberAction("memberreject", el.dataset.email);
       else if (action === "chat-example") {
         const box = document.getElementById("chat-q");
-        if (box) { box.value = el.dataset.q; box.focus(); }
+        if (box) { box.value = el.dataset.q; state.chatDraft = box.value; const ask = document.getElementById("chat-ask"); if (ask) ask.disabled = !box.value.trim() || state.chatBusy; box.focus(); }
       } else if (action === "reload-log") { state.logError = ""; loadLog(true); }
       else if (action === "copy-doctor") {
         const input = document.getElementById("doctor-url");
@@ -1740,19 +1774,19 @@ function bind() {
   document.querySelectorAll(".runrow, .needs-row").forEach((row) => {
     row.addEventListener("click", (event) => {
       if (event.target.closest("button, a, summary, details, input, select, textarea")) return;
-      if (row.dataset.run) openRun(row.dataset.run);
+      if (row.dataset.run && !row.classList.contains("held-row")) openRun(row.dataset.run);
     });
   });
   const search = document.getElementById("run-search");
   if (search) search.addEventListener("input", () => {
-    state.search = search.value;
+    state.search = search.value; closeRunDetail();
     const pos = search.selectionStart;
     render();
     const next = document.getElementById("run-search");
     if (next) { next.focus(); next.setSelectionRange(pos, pos); }
   });
   const sort = document.getElementById("run-sort");
-  if (sort) sort.addEventListener("change", () => { state.sort = sort.value; render(); });
+  if (sort) sort.addEventListener("change", () => { state.sort = sort.value; closeRunDetail(); render(); });
   const startRun = document.getElementById("start-run");
   if (startRun) startRun.addEventListener("change", () => {
     state.startRunId = startRun.value; state.pick = null; state.chosenAccount = "";
@@ -1790,6 +1824,11 @@ function bind() {
     queueForm.addEventListener("change", syncQueue);
   }
   const resumeForm = document.getElementById("resume-form");
+  if (resumeForm && state.isOwner === true) {
+    const markResumeDirty = () => { state.resumeDirty = true; const save = document.getElementById("resume-save"); if (save) save.disabled = false; };
+    resumeForm.addEventListener("input", markResumeDirty);
+    resumeForm.addEventListener("change", markResumeDirty);
+  }
   if (resumeForm && state.isOwner === true) resumeForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target;
@@ -1800,7 +1839,11 @@ function bind() {
     });
   });
   const chatForm = document.getElementById("chat-form");
-  if (chatForm && state.isOwner === true) chatForm.addEventListener("submit", submitChat);
+  if (chatForm && state.isOwner === true) {
+    chatForm.addEventListener("submit", submitChat);
+    const chatBox = document.getElementById("chat-q");
+    if (chatBox) chatBox.addEventListener("input", () => { state.chatDraft = chatBox.value; const ask = document.getElementById("chat-ask"); if (ask) ask.disabled = !chatBox.value.trim() || state.chatBusy; });
+  }
   const doctorLinkForm = document.getElementById("doctor-link-form");
   if (doctorLinkForm && state.isOwner === true) doctorLinkForm.addEventListener("submit", mintDoctor);
   const doctorForm = document.getElementById("doctor-form");
@@ -1897,6 +1940,7 @@ async function submitQueue(event) {
   if (!state.queueArmed || !state.queueArmedForm) { armQueue(state.queueForm); render(); return; }
   if (queueFormChanged(state.queueForm, state.queueArmedForm)) { armQueue(state.queueForm); render(); return; }
   const f = queueSnapshot(state.queueArmedForm);
+  if (f.want !== "auto" && !accountAvailability(quotaFor(f.want) || {}).fresh) { state.queueError = t("staleAccount"); disarmQueue(); render(); return; }
   disarmQueue();
   state.queueBusy = true; state.queueError = ""; state.queueMsg = ""; render();
   try {
@@ -1926,7 +1970,7 @@ async function submitChat(event) {
   event.preventDefault();
   const q = event.target.q.value.trim();
   if (!q || state.chatBusy) return;
-  state.chatBusy = true; state.chatError = ""; render();
+  state.chatBusy = true; state.chatError = ""; state.chatDraft = ""; render();
   try {
     const history = state.chat.slice(-4).map((turn) => ({ q: turn.q, a: turn.a }));
     const res = await endpoint({ action: "chat", q: q, history: history }, 45000);
@@ -1954,6 +1998,7 @@ async function revokeDoctor(id) {
   } catch (err) { toast(t("endpointUnreachable")); }
   render();
 }
+function closeRunDetail() { state.openRunId = ""; state.runDetail = null; state.runLoading = false; try { localStorage.removeItem("teamdash-open-run"); } catch (err) {} }
 function route() {
   const hash = location.hash.replace("#/", "").split("?")[0];
   if (hash === "doctor" && !location.pathname.endsWith("doctor.html")) {
@@ -1968,6 +2013,7 @@ function route() {
       state.screen = "board";
       history.replaceState(null, "", location.pathname + location.search + "#/board");
     } else {
+      if (hash !== state.screen) closeRunDetail();
       if (hash === "start" && state.screen !== "start" && !state.startFromResume) {
         state.startRunId = ""; state.pick = null; state.chosenAccount = ""; disarmStart();
       }
