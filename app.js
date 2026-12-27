@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.124";
+const BUILD = "2026-12-27.125";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -2063,7 +2063,7 @@ function doctorHtml() {
   <div class="row"><h2 class="grow">${esc(t("doctorResearch"))}</h2><button type="button" class="small" data-action="doctor-refresh" ${state.doctorBusy ? "disabled aria-busy=\"true\"" : ""}>${esc(state.doctorBusy ? t("refreshing") : t("refresh"))}</button></div>
   ${research.length ? research.map((r) => doctorCardHtml(r, true)).join("") : `<div class="card muted">${esc(t("noRuns"))}</div>`}
   <div class="meta"><span>${esc(t("doctorNoTest"))}</span><span>${esc(t("doctorNoChart"))}</span></div>
-  ${probes.length ? `<details class="info-expander" style="margin-top:12px"><summary>${esc(t("doctorProbes"))} (${fmtNum(probes.length, 0)})</summary><div style="margin-top:10px">${probes.map((r) => doctorCardHtml(r, false)).join("")}</div></details>` : ""}
+  ${probes.length ? `<details class="doctor-probes" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:15px;padding:6px 0">${esc(t("doctorProbes"))} (${fmtNum(probes.length, 0)})</summary><div style="margin-top:10px">${probes.map((r) => doctorCardHtml(r, false)).join("")}</div></details>` : ""}
   <div class="meta" style="margin-top:14px"><span>${esc(t("doctorContact"))}</span><span>${esc(t("doctorOffer"))}</span>${exp ? `<span>${esc(t("expires"))}: ${esc(fmtTime(exp))}</span>` : ""}</div>`;
 }
 async function loadDoctor(key) {
