@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.97";
+const BUILD = "2026-12-27.98";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -1299,7 +1299,7 @@ function needsYouHtml() {
     return `<div class="card exception-row needs-row" data-run="${esc(r.runId)}" data-open-force="1">
       <span class="grow"><strong><bdi class="run-title">${wbrText(repairTitle(r.title || r.runId))}</bdi></strong> <span class="muted small">${esc(r.runId)}</span> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span>
       <span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(target) ? esc(fmtNum(target, 0)) : dashHtml("planUnknown")}</span><span><bdi>${esc(t("bestTop1"))}</bdi>: ${bestHtml(r)}</span>${pct != null ? `<span>${esc(t("progress"))} <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span>` : ""}${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>
-      ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))} ${esc(isNum(r.runId.step) ? fmtNum(r.runId.step, 0) : t("unknown"))}</span>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}
+      ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(r.runId.step) ? " " + esc(fmtNum(r.runId.step, 0)) : ""}</span>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}
     </div>`;
   }).join("");
   const untrackedRows = untrackedNeedsRows();
@@ -1371,7 +1371,7 @@ function runRow(run) {
       ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
     </button>
     <span class="run-side"><span class="chip ${esc(chipWord(run))}">${esc(phaseText(run))}</span>
-    ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))} ${esc(isNum(run.runId.step) ? fmtNum(run.runId.step, 0) : t("unknown"))}</span>` : ""}
+    ${paused && state.isOwner === true ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(run.runId.step) ? " " + esc(fmtNum(run.runId.step, 0)) : ""}</span>` : ""}
     ${reason ? infoDetails(`<div class="meta">${reason}</div>`) : ""}</span>
   </div>`;
 }
@@ -1680,7 +1680,7 @@ function resumeHtml() {
       <span>${esc(t("lastMoved"))}: ${esc(fmtLocal(runMovedIso(run), run.lastMovedLocal))}</span>
       ${action ? `<span>${esc(t("candidate"))}: ${esc(statusText(action))}</span>` : ""}${why ? whyChip(why, run) : run.phaseWhy ? whyChip(run.phaseWhy, run) : ""}</div>
       ${pct != null ? `<span class="progress-line"><span class="bar" role="progressbar" aria-label="${esc(t("progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="progress-pct"><span>${esc(t("progress"))}</span> <span class="num" dir="ltr">${pct.toFixed(1)}%</span></span></span>` : ""}
-      ${state.isOwner === true ? `<div class="row" style="margin-top:10px"><button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))} ${esc(isNum(run.runId.step) ? fmtNum(run.runId.step, 0) : t("unknown"))}</span></div>` : ""}
+      ${state.isOwner === true ? `<div class="row" style="margin-top:10px"><button type="button" class="small primary" data-action="resume-run" data-run="${esc(run.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(run.runId.step) ? " " + esc(fmtNum(run.runId.step, 0)) : ""}</span></div>` : ""}
     </div>`;
   }).join("") : state.board ? `<div class="card">${esc(t("noCandidates"))}</div>` : bannerHtml("info", t("loading"));
   return `<h1>${esc(t("resume"))}</h1>
@@ -1734,7 +1734,7 @@ function opsHtml() {
   const link = state.doctorLink;
   const untrackedList = Array.isArray(state.board.untracked) ? state.board.untracked : [];
   const untrackedRows = untrackedNeedsRows();
-  const needRows = needs.map((r) => `<div class="card exception-row needs-row" data-run="${esc(r.runId)}" data-open-force="1"><span class="grow"><strong><bdi class="run-title">${wbrText(repairTitle(r.title || r.runId))}</bdi></strong> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span><span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(r)) ? esc(fmtNum(runTarget(r), 0)) : dashHtml("planUnknown")}</span><span>${esc(t("lastMoved"))}: ${(() => { const iso = runMovedIso(r); return iso ? esc(fmtLocal(iso, r.lastMovedLocal)) + " (" + esc(sinceAgeText(liveAgeMin(iso, r.heartbeatAgeMin, state.board && state.board.at))) + ")" : unknownHtml("notRecordedTitle"); })()}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>${r.phase === "paused" || chipWord(r) === "paused" ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))} ${esc(isNum(r.runId.step) ? fmtNum(r.runId.step, 0) : t("unknown"))}</span>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}</div>`).join("");
+  const needRows = needs.map((r) => `<div class="card exception-row needs-row" data-run="${esc(r.runId)}" data-open-force="1"><span class="grow"><strong><bdi class="run-title">${wbrText(repairTitle(r.title || r.runId))}</bdi></strong> <span class="chip ${esc(chipWord(r))}">${esc(phaseText(r))}</span><span class="meta"><span>${esc(t("step"))}: ${isNum(r.step) ? esc(fmtNum(r.step, 0)) : unknownHtml("stepNotReported")} / ${isNum(runTarget(r)) ? esc(fmtNum(runTarget(r), 0)) : dashHtml("planUnknown")}</span><span>${esc(t("lastMoved"))}: ${(() => { const iso = runMovedIso(r); return iso ? esc(fmtLocal(iso, r.lastMovedLocal)) + " (" + esc(sinceAgeText(liveAgeMin(iso, r.heartbeatAgeMin, state.board && state.board.at))) + ")" : unknownHtml("notRecordedTitle"); })()}</span>${r.phaseWhy ? whyChip(r.phaseWhy, r) : ""}</span></span>${r.phase === "paused" || chipWord(r) === "paused" ? `<button type="button" class="small primary" data-action="resume-run" data-run="${esc(r.runId)}">${esc(t("resumeRun"))}</button><span class="small muted resume-note">${esc(t("resumeHelp"))}${isNum(r.runId.step) ? " " + esc(fmtNum(r.runId.step, 0)) : ""}</span>` : `<button type="button" class="small" data-action="open-run" data-open-force="1" data-run="${esc(r.runId)}">${esc(t("open"))}</button>`}</div>`).join("");
   return `<h1>${esc(t("ops"))}</h1>
   ${freshnessHtml()}
   ${isNum(state.board.fetches) ? `<div class="meta"><span>${esc(t("boardChecked"))}: ${esc(fmtNum(state.board.fetches, 0))} ${esc(state.board.fetches === 1 ? t("fetchOne") : t("fetchMany"))}</span></div>` : ""}
