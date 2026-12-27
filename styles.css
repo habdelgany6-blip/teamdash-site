@@ -666,3 +666,7 @@ html[data-theme="light"] .chip.done,html[data-theme="light"] .chip.ok{background
 
 /* .119: the second fact in an accounts cell starts on its own line */
 .ops-accounts .small.muted{display:block;margin-inline-start:0;margin-top:2px}
+
+/* status line: one word, then each item on its own line */
+.status-line .status-item { display: block; margin-top: 4px; color: var(--muted, #6b7f72); font-size: 13px; }
+.auth-about { margin: 6px 0 14px; max-width: 46ch; }

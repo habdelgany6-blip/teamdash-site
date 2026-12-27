@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-27.130";
+const BUILD = "2026-12-27.131";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDPaaNkgLIR7HCWcHmXGGEsFaokOl_VuhM",
   authDomain: "teamdash-934a0.firebaseapp.com",
@@ -47,7 +47,7 @@ const STR = {
     noAccount: "No account", chooseAccount: "Account",
     priority: "Priority", low: "Low", normal: "Normal", high: "High", deadline: "Deadline",
     note: "Note", wantAccount: "Account", auto: "Auto", startAnytime: "A long run may start outside the night window",
-    reviewQueue: "Review", confirmQueue: "Tap again", queued: "Queued", queueEmpty: "Queue empty", position: "Queue position", waitingFor: "Waiting for",
+    reviewQueue: "Review", queueReviewHeading: "Queue a run", confirmQueue: "Tap again", queued: "Queued", queueEmpty: "Queue empty", position: "Queue position", waitingFor: "Waiting for",
     cancel: "Cancel", nightWindow: "Night window", freeAccounts: "Available accounts",
     modeOff: "Off", modeSuggest: "Suggest only", modeAuto: "Restart automatically",
     maxPerDay: "Max restarts per run per day", minQuota: "Minimum hours left on an account",
@@ -65,7 +65,7 @@ const STR = {
     fieldsDiffer: "of the compared fields differ", generatedAt: "Log generated",
     doctorInvalid: "Invalid link", checkingLink: "Checking",
     doctorKey: "Doctor-view key", openDoctor: "Open", label: "Label",
-    doctorKeyRequired: "Key required", ofWord: "of", splitLabel: "Split", streamLabel: "Stream", epochLabel: "Epoch", streamNotRecorded: "stream not recorded", doctorNoValidation: "no validation result recorded", doctorNoTest: "No test evaluation is recorded yet - the numbers above are validation results.", doctorResearch: "Research run", doctorProbes: "Infrastructure tests, not research results", doctorNoChart: "No validation-accuracy-by-epoch record exists, so no chart is shown.", doctorNoRunRecord: "no run record - nothing was written for this run", doctorLoadedNow: "Page loaded just now", doctorNewestData: "Newest run data", doctorContact: "Questions: Hesham Abdelgany - habdelgany6@gmail.com", doctorOffer: "The repository, the notebook and the report are available on request.", doctorProject: "Two-stream action recognition on UCF101", doctorStudent: "Hesham Abdelgany", doctorDataset: "UCF101, 100 classes (Archery excluded)", doctorSplitNote: "Split: his own split, not the official UCF101 split 1", doctorReadOnly: "Read-only record of the training runs",
+    doctorKeyRequired: "Key required", landingLine: "A private dashboard for tracking Kaggle training runs. Sign-in is limited to the accounts the owner has added.", ofWord: "of", splitLabel: "Split", streamLabel: "Stream", epochLabel: "Epoch", streamNotRecorded: "stream not recorded", doctorNoValidation: "no validation result recorded", doctorNoTest: "No test evaluation is recorded yet - the numbers above are validation results.", doctorResearch: "Research run", doctorProbes: "Infrastructure tests, not research results", doctorNoChart: "No validation-accuracy-by-epoch record exists, so no chart is shown.", doctorNoRunRecord: "no run record - nothing was written for this run", doctorLoadedNow: "Page loaded just now", doctorNewestData: "Newest run data", doctorContact: "Questions: Hesham Abdelgany - habdelgany6@gmail.com", doctorOffer: "The repository, the notebook and the report are available on request.", doctorProject: "Two-stream action recognition on UCF101", doctorStudent: "Hesham Abdelgany", doctorDataset: "UCF101, 100 classes (Archery excluded)", doctorSplitNote: "Split: his own split, not the official UCF101 split 1", doctorReadOnly: "Read-only record of the training runs",
     inAppBrowser: "Open in Chrome / Safari",
     popupBlocked: "Popup blocked", popupClosed: "Google window closed", useRedirect: "Continue in this tab", signingInHint: "Finish in the Google window", signInCancelled: "Sign-in cancelled", unauthorizedDomain: "Domain not authorized",
     signInFailed: "Sign-in didn't finish — try again", signInRetry: "Sign-in didn't finish — try again", authUnavailable: "Sign-in unavailable",
@@ -119,7 +119,7 @@ const STR = {
     noAccount: "لا يوجد حساب متاح", chooseAccount: "الحساب",
     priority: "الأولوية", low: "منخفضة", normal: "عادية", high: "عالية", deadline: "الموعد النهائي",
     note: "ملاحظة", wantAccount: "الحساب", auto: "تلقائي", startAnytime: "يجوز بدء التشغيلة الطويلة خارج نافذة الليل",
-    reviewQueue: "مراجعة", confirmQueue: "اضغط مجددًا", queued: "أُضيفت إلى قائمة الانتظار", queueEmpty: "قائمة الانتظار فارغة", position: "الترتيب في القائمة", waitingFor: "بانتظار",
+    reviewQueue: "مراجعة", queueReviewHeading: "أضف تشغيلة إلى القائمة", confirmQueue: "اضغط مجددًا", queued: "أُضيفت إلى قائمة الانتظار", queueEmpty: "قائمة الانتظار فارغة", position: "الترتيب في القائمة", waitingFor: "بانتظار",
     cancel: "إلغاء", nightWindow: "نافذة الليل", freeAccounts: "الحسابات المتاحة",
     modeOff: "متوقف", modeSuggest: "الاقتراح فقط", modeAuto: "إعادة التشغيل تلقائيًا",
     maxPerDay: "الحد الأقصى لإعادة التشغيل لكل تشغيلة يوميًا", minQuota: "الحد الأدنى للساعات المتبقية في الحساب",
@@ -137,7 +137,7 @@ const STR = {
     fieldsDiffer: "من الحقول المقارنة مختلفة", generatedAt: "وقت إنشاء السجل",
     doctorInvalid: "رابط غير صالح", checkingLink: "جارٍ الفحص",
     doctorKey: "مفتاح متابعة المشرف", openDoctor: "فتح", label: "الاسم",
-    doctorKeyRequired: "المفتاح مطلوب", ofWord: "من", splitLabel: "التقسيم", streamLabel: "المسار", epochLabel: "الحقبة", streamNotRecorded: "المسار غير مسجل", doctorNoValidation: "لا نتيجة تحقق مسجلة", doctorNoTest: "لا يوجد تقييم على مجموعة الاختبار حتى الآن — الأرقام أعلاه نتائج تحقق.", doctorResearch: "تشغيلة البحث", doctorProbes: "اختبارات بنية تحتية، وليست نتائج بحث", doctorNoChart: "لا يوجد سجل لدقة التحقق حسب الحقبة، لذلك لا يُعرض رسم.", doctorNoRunRecord: "لا سجل تشغيلة — لم يُكتب شيء لهذه التشغيلة", doctorLoadedNow: "حُمّلت الصفحة الآن", doctorNewestData: "أحدث بيانات تشغيلة", doctorContact: "للأسئلة: هشام عبد الغني — habdelgany6@gmail.com", doctorOffer: "المستودع ودفتر العمل والتقرير متاحة عند الطلب.", doctorProject: "التعرف على الأفعال بمسارين على UCF101", doctorStudent: "هشام عبد الغني", doctorDataset: "UCF101، 100 فئة (باستثناء Archery)", doctorSplitNote: "التقسيم: تقسيمه الخاص، وليس التقسيم الرسمي الأول في UCF101", doctorReadOnly: "سجل للقراءة فقط لتشغيلات التدريب",
+    doctorKeyRequired: "المفتاح مطلوب", landingLine: "لوحة خاصة لمتابعة تشغيلات التدريب على Kaggle. تسجيل الدخول مقصور على الحسابات التي أضافها المالك.", ofWord: "من", splitLabel: "التقسيم", streamLabel: "المسار", epochLabel: "الحقبة", streamNotRecorded: "المسار غير مسجل", doctorNoValidation: "لا نتيجة تحقق مسجلة", doctorNoTest: "لا يوجد تقييم على مجموعة الاختبار حتى الآن — الأرقام أعلاه نتائج تحقق.", doctorResearch: "تشغيلة البحث", doctorProbes: "اختبارات بنية تحتية، وليست نتائج بحث", doctorNoChart: "لا يوجد سجل لدقة التحقق حسب الحقبة، لذلك لا يُعرض رسم.", doctorNoRunRecord: "لا سجل تشغيلة — لم يُكتب شيء لهذه التشغيلة", doctorLoadedNow: "حُمّلت الصفحة الآن", doctorNewestData: "أحدث بيانات تشغيلة", doctorContact: "للأسئلة: هشام عبد الغني — habdelgany6@gmail.com", doctorOffer: "المستودع ودفتر العمل والتقرير متاحة عند الطلب.", doctorProject: "التعرف على الأفعال بمسارين على UCF101", doctorStudent: "هشام عبد الغني", doctorDataset: "UCF101، 100 فئة (باستثناء Archery)", doctorSplitNote: "التقسيم: تقسيمه الخاص، وليس التقسيم الرسمي الأول في UCF101", doctorReadOnly: "سجل للقراءة فقط لتشغيلات التدريب",
     inAppBrowser: "افتح في Chrome أو Safari",
     popupBlocked: "حُظرت النافذة المنبثقة", popupClosed: "أُغلقت نافذة Google", useRedirect: "المتابعة في علامة التبويب نفسها", signingInHint: "أكمل في نافذة Google", signInCancelled: "أُلغي تسجيل الدخول", unauthorizedDomain: "النطاق غير مصرح به",
     signInFailed: "لم يكتمل تسجيل الدخول، حاول مجددًا", signInRetry: "لم يكتمل تسجيل الدخول، حاول مجددًا", authUnavailable: "تسجيل الدخول غير متاح",
@@ -1281,7 +1281,13 @@ function freshnessHtml() {
   const untrackedRunning = untracked.filter((u) => String(u && u.status || "").toLowerCase() === "running").length;
   const untrackedPresumed = Math.max(0, untrackedCount - untrackedRunning);
   const untrackedHead = [untrackedRunning ? fmtNum(untrackedRunning, 0) + " " + (untrackedRunning === 1 ? t("untrackedRunning1") : t("untrackedRunningN")) : "", untrackedPresumed ? fmtNum(untrackedPresumed, 0) + " " + (untrackedPresumed === 1 ? t("untrackedMayRun1") : t("untrackedMayRunN")) : ""].filter(Boolean).join(" · ");
-  let html = `<div class="status-line" role="status"><strong>${esc(runningCount ? fmtNum(runningCount, 0) + " " + t("runningCount") : untrackedHead ? t("noTrackedRun") + " · " + untrackedHead : t("nothingRunning"))}</strong>${running.length ? ` <span class="muted">${running.map((r) => esc(r.runId)).join(", ")}</span>` : ""}${!runningCount && pausedCount ? ` <span class="muted">· ${esc(fmtNum(pausedCount, 0))} ${esc(t("pausedInNeeds"))}</span>` : ""}</div>`;
+  const statusWord = runningCount ? t("statusRunning") : pausedCount ? t("statusPaused") : t("nothingRunning");
+  const statusItems = [];
+  if (runningCount) statusItems.push(fmtNum(runningCount, 0) + " " + t("runningCount") + (running.length ? ": " + running.map((r) => esc(r.runId)).join(", ") : ""));
+  else if (untrackedHead) statusItems.push(t("noTrackedRun"));
+  if (untrackedHead) statusItems.push(untrackedHead);
+  if (!runningCount && pausedCount) statusItems.push(fmtNum(pausedCount, 0) + " " + t("pausedInNeeds"));
+  let html = `<div class="status-line" role="status"><strong>${esc(statusWord)}</strong>${statusItems.map((item) => `<span class="status-item">${item}</span>`).join("")}</div>`;
   if (false && untracked.length) html += untracked.map((u) => { const ref = String(u.ref || u.title || ""); const url = u.url || (ref.indexOf("/") > 0 ? "https://www.kaggle.com/code/" + ref : ""); const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><bdi dir="ltr">${esc(ref)}</bdi></a>` : `<bdi dir="ltr">${esc(ref)}</bdi>`; return `<div class="banner freshness-old" role="status"><strong>${esc(t("untrackedKernel"))}:</strong> ${name} · ${wbrText(accountLabel(u.account))} · ${esc(t("untrackedLastRunLabel"))}: ${esc(u.lastRun ? fmtTime(u.lastRun) : t("notRecorded"))} · ${esc(t("untrackedNote"))}</div>`; }).join("");
   const newestPanel = quotaMembers().map((m) => m.panel && m.panel.readAt).filter(Boolean).sort().pop() || null;
   const clock = (label, iso, age) => `<span>${esc(label)}: ${iso ? esc(fmtTime(iso)) : isNum(age) ? esc(sinceAgeText(age)) : esc(t("notReported"))}</span>`;
@@ -1685,7 +1691,7 @@ function queueHtml() {
   return `<h1>${esc(t("queue"))}</h1>
   <div class="meta queue-status"><span>${esc(t("waitingCount"))}: ${queue.waiting == null ? unknownHtml("notReported") : esc(queue.waiting)}</span><span>${esc(t("nightWindow"))}: ${esc(nightText(night))}</span><span>${esc(t("freeAccounts"))}: ${esc(freshFree.join(", ") || t("noFreshAccount"))}</span><span>${esc(t("longRun"))}: ${isNum(queue.longRunH) ? esc(hoursText(queue.longRunH)) : dashHtml("planUnknown")}</span><span>${esc(t("checkedAt"))}: ${esc(fmtTime(queue.checkedAt || queue.at))}</span></div>
   ${queueEntriesHtml(queue)}
-  ${state.isOwner ? `<h2>${esc(t("reviewQueue"))}</h2>${queueFinished ? bannerHtml("bad", isFinishedRun(queueRun) ? t("finishedNoStart") : t("runningNoStart")) : ""}
+  ${state.isOwner ? `<h2>${esc(t("queueReviewHeading"))}</h2>${queueFinished ? bannerHtml("bad", isFinishedRun(queueRun) ? t("finishedNoStart") : t("runningNoStart")) : ""}
   <form id="queue-form">
     <div class="field"><label for="q-run">${esc(t("pickRun"))}</label><select id="q-run" name="runId">${specOptions(f.runId)}</select></div><div class="meta"><span>${esc(t("startFilterNote"))}</span></div>
     <div class="field"><label for="q-want">${esc(t("wantAccount"))}</label><select id="q-want" name="want"><option value="auto" ${f.want === "auto" ? "selected" : ""}>${esc(t("auto"))}</option>${accounts}</select></div>
@@ -2131,6 +2137,7 @@ function authHtml() {
   let inner = "";
   if (!state.user) {
     inner = `<h1 class="auth-brand">${brandHtml()}</h1>
+    <div class="meta auth-about"><span>${esc(t("landingLine"))}</span></div>
     ${bannerHtml("bad", state.authError)}
     ${inAppBrowser() ? bannerHtml("", t("inAppBrowser")) : ""}
     <button type="button" class="primary" data-action="signin" ${state.signingIn ? "disabled" : ""} aria-busy="${state.signingIn ? "true" : "false"}" style="width:100%">${esc(state.signingIn ? t("signingIn") : t("signIn"))}</button>
