@@ -168,6 +168,19 @@ tr:last-child td{border-bottom:0}
 .quota-ring.unknown.prominent .quota-ring-center strong{font-size:23px}
 .quota-ring.compact .quota-ring-center{padding:14px}
 .quota-ring.compact .quota-ring-center strong,.quota-ring.compact .quota-ring-center span{max-width:64px}
+/* The compact ring's label has to fit inside a 96px circle: at 64px wide it ran
+   past the stroke and got clipped, in English and Arabic both. */
+.quota-ring.compact .quota-ring-center{padding:11px}
+.quota-ring.compact .quota-ring-center strong{font-size:19px}
+.quota-ring.compact .quota-ring-center span{position:absolute;left:3px;right:3px;bottom:11px;max-width:none;
+  font-size:8.5px;line-height:1.05;margin:0;white-space:normal;overflow-wrap:break-word;
+  text-wrap:balance;text-align:center;overflow:visible}
+/* The chips, the button and the i travel together: when the account name is long
+   the group wraps as one, so the i never sits alone on a line. */
+.strip-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;max-width:100%}
+.strip-badges,.strip-end{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.account-strip-card .row{flex-wrap:wrap}
+.account-strip-card .row .account-name{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 .quota-ring.compact.unknown .quota-ring-center strong{font-size:14px}
 .quota-ring-center span{font-size:11.5px}
 @media (max-width:520px){.runrow>.chip{max-width:118px}}
@@ -703,3 +716,40 @@ number-flow{display:inline-block;vertical-align:baseline;font-variant-numeric:ta
 .quota-ring-center number-flow{font-size:inherit;font-weight:inherit;letter-spacing:inherit}
 .progress-pct number-flow,.chip-counts number-flow{font-variant-numeric:tabular-nums}
 .spark-wrap polyline[data-draw]{stroke-linecap:round;stroke-linejoin:round}
+
+/* .162: the board reads as a control panel. A card is its state, the number that matters and
+   the one button you would press; the sentence that used to sit under it lives in its i. */
+.needs-card{padding:14px}
+.needs-head{flex-wrap:nowrap;align-items:center;gap:8px}
+.needs-title-btn{background:none;border:0;min-height:0;padding:0;margin:0;font:inherit;font-size:15px;font-weight:700;text-align:start;cursor:pointer;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.needs-title-btn:hover{color:var(--accent2)}
+.needs-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.needs-kv .card{padding:10px 12px;min-width:0}
+.needs-kv .k{font-size:12px;color:var(--muted);margin-bottom:2px}
+.needs-kv .v{font-size:22px;font-weight:800;line-height:1.15}
+.needs-kv .bar{margin:7px 0 0}
+.shown-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.smoke-row .chip{flex:none}
+@media (max-width:700px){
+  .needs-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .needs-head{flex-wrap:wrap}
+}
+.smoke-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status-chips{align-items:center;gap:8px;margin:0 0 10px}
+.status-chips .chip{flex:none}
+.needs-head-row{align-items:center}
+.needs-head-row h2{margin:0}
+.chip-counts{align-items:center;gap:10px}
+.chip-counts .info-btn{flex:none}
+.run-side{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+/* .163: a heading that carries an i takes the width of its content, so the i sits beside it
+   at the trailing edge in both directions instead of across a full-width row. */
+.needs-head-row{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px}
+.needs-head-row h2{margin:0}
+
+/* The doctor chart's middle values: three lines and their numbers, so the
+   shape can be read without the ends being the only reference. Logical
+   inset so the labels sit on the right in Arabic. */
+.chart-grid{position:absolute;inset:0;pointer-events:none}
+.chart-grid span{position:absolute;inset-inline-start:0;width:100%;transform:translateY(-50%);
+  border-top:1px dashed rgba(255,255,255,.12);padding-top:1px;font-size:10px;line-height:1;color:var(--muted)}
