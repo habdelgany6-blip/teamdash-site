@@ -857,6 +857,33 @@ function memberTokensRaw() {
   return out2;
 }
 
+/** Every account the app knows about, whether or not it can be measured.
+ *  memberTokens() answers "who can run", so it drops a record that has no key or
+ *  is still waiting for its probe, and an account missing from the board with no
+ *  explanation looks like a bug. This answers "whose quota should the board
+ *  show": one entry per registered account, with the state that explains it.
+ *  Accounts are added, approved and removed in one place (the token store), so
+ *  an account added tomorrow appears here with no other change. */
+function quotaAccounts() {
+  var map = propTokens(), list = [];
+  for (var k in map) {
+    if (!map.hasOwnProperty(k)) continue;
+    var r = map[k] || {};
+    var username = String(r.username || '').trim();
+    var token = String(r.token || '').trim();
+    if (!username && !token) continue;
+    var state = 'ok';
+    if (!token) state = 'nokey';
+    else if (!username && r.mode !== 'bearer') state = 'nouser';
+    else if (r.pending === true) state = 'pending';
+    list.push({ email: String(r.email || k).toLowerCase(), username: username, token: token,
+                mode: r.mode || 'basic', pending: r.pending === true, state: state,
+                savedAt: r.savedAt || null, kaggleAt: r.kaggleAt || null });
+  }
+  list.sort(function (a, b) { return a.username.localeCompare(b.username); });
+  return list;
+}
+
 /** Who should run this next: anyone with a token, preferring not the one who just died. */
 function pickMember(avoid) {
   var all = memberTokens();
@@ -1333,6 +1360,79 @@ function smokeFromRuns(runs) {
  *  Kaggle reports no hours left and no reset instant anywhere in its API, so an
  *  account with no panel reading says "not read from Kaggle", never zero, and
  *  every figure carries the source and the time it was taken. */
+/* -------------------------------------------------------------------------
+ * Kaggle's own accelerator-quota statistics (1 Jan).
+ *
+ * Kaggle shipped a quota endpoint that reports what its account page shows:
+ * the hours used, the hours allowed and the instant the count resets. It is the
+ * one place those three numbers exist; kernels/list gives only when a kernel
+ * last started, and kernels/status gives only its state.
+ *
+ *   POST https://api.kaggle.com/v1/kernels.KernelsApiService/GetAcceleratorQuotaStatistics
+ *   body {} with the member's own token, the same Basic auth as kernels/list
+ *   reply: quotaRefreshTime, gpuQuota{timeUsed,totalTimeAllowed}, tpuQuota{...}
+ *   durations arrive as protobuf strings, "3600s"
+ *
+ * Called at most once per member per five minutes: the figures move as sessions
+ * run, not by the second, and the page ticks the elapsed time itself.
+ * ------------------------------------------------------------------------- */
+var KAG_API = 'https://api.kaggle.com/v1';
+var QUOTA_TTL_SEC = 300;
+var QUOTA_FRESH_MIN = 10;   // older than this, the reading is stale, never "now"
+
+/** A protobuf duration ("3600s", "0.5s") or a plain number, as seconds. */
+function durSec(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return v;
+  var n = Number(String(v).trim().replace(/s$/, ''));
+  return isNaN(n) ? null : n;
+}
+
+/** The member's quota as Kaggle reports it, or a record saying why not.
+ *  Cached five minutes per member. Never invents a figure: ok:false means the
+ *  page falls back to a labelled reading, not to a made-up number. */
+function kaggleQuotaApi(member, nowMs) {
+  var at = new Date(Number(nowMs) || Date.now()).toISOString();
+  if (!member || !member.username || !member.token) {
+    return { ok: false, fetchedAt: at, error: 'no Kaggle token on this account', gpu: null, tpu: null, refreshAt: null };
+  }
+  var cache = CacheService.getScriptCache();
+  var key = 'kq:' + String(member.username).toLowerCase();
+  var hit = null;
+  try { hit = cache.get(key); } catch (e0) {}
+  if (hit) { try { return JSON.parse(hit); } catch (e1) {} }
+  var rec = { ok: false, fetchedAt: at, error: null, gpu: null, tpu: null, refreshAt: null };
+  try {
+    var r = hfFetch(KAG_API + '/kernels.KernelsApiService/GetAcceleratorQuotaStatistics', {
+      method: 'post', contentType: 'application/json', headers: kagAuth(member),
+      payload: '{}', muteHttpExceptions: true
+    });
+    var code = r.getResponseCode();
+    if (code !== 200) {
+      rec.error = 'Kaggle answered HTTP ' + code;
+    } else {
+      var j = null;
+      try { j = JSON.parse(r.getContentText()); } catch (e2) {}
+      if (!j) {
+        rec.error = 'Kaggle answered but the reply could not be read';
+      } else {
+        var g = j.gpuQuota || j.gpu_quota || null;
+        var tp = j.tpuQuota || j.tpu_quota || null;
+        rec.ok = true;
+        rec.refreshAt = j.quotaRefreshTime || j.quota_refresh_time || null;
+        rec.gpu = g ? { usedSec: durSec(g.timeUsed !== undefined ? g.timeUsed : g.time_used),
+                        totalSec: durSec(g.totalTimeAllowed !== undefined ? g.totalTimeAllowed : g.total_time_allowed) } : null;
+        rec.tpu = tp ? { usedSec: durSec(tp.timeUsed !== undefined ? tp.timeUsed : tp.time_used),
+                         totalSec: durSec(tp.totalTimeAllowed !== undefined ? tp.totalTimeAllowed : tp.total_time_allowed) } : null;
+      }
+    }
+  } catch (e3) {
+    rec.error = String((e3 && e3.message) || e3);
+  }
+  if (rec.ok) { try { cache.put(key, JSON.stringify(rec), QUOTA_TTL_SEC); } catch (e4) {} }
+  return rec;
+}
+
 function quotaView(runs, ctx) {
   var acct = hfJson('notify/quota.json') || {};
   var used = acct.members || {};
@@ -1340,7 +1440,7 @@ function quotaView(runs, ctx) {
   var kgm = kg.members || {};
   var kp = hfJson('notify/kaggle-quota.json') || {};
   var kpm = kp.members || {};
-  var mems = memberTokens();
+  var mems = quotaAccounts();
   var nowMs = (ctx && ctx.nowMs) || Date.now();
   var win = quotaWindow(nowMs);
   var view = {
@@ -1372,11 +1472,23 @@ function quotaView(runs, ctx) {
     // now. Keep it as history, do not show it as the week's usage.
     var panelThisWeek = !!(panel && panel.readAt && Date.parse(panel.readAt) >= win.startMs);
     if (!panelThisWeek) panelUsed = null;
-    // What the page leads with: Kaggle's own number when it has been read, the
-    // supervisor's measurement when it has not. The other one is shown beside it.
-    var usedH = panelUsed !== null ? panelUsed : (billedMeasured ? gpuH : null);
-    var usedFrom = panelUsed !== null ? 'kaggle panel' : (billedMeasured ? 'supervisor billing' : null);
-    var frac = usedH === null ? 0 : usedH / GPU_H_WEEK;
+    // Kaggle's own statistics outrank both hand-kept sources: it is the account
+    // itself answering, with the hours allowed for this week and the instant the
+    // count resets. The panel and the billing stay as labelled fallbacks.
+    var usable = mems[i].state === 'ok';
+    var kq = usable ? kaggleQuotaApi(mems[i], nowMs)
+      : { ok: false, fetchedAt: new Date(nowMs).toISOString(), gpu: null, tpu: null, refreshAt: null,
+          error: mems[i].state === 'pending' ? 'key saved, waiting for the probe to confirm it'
+            : mems[i].state === 'nouser' ? 'key saved without a Kaggle username'
+            : 'no Kaggle key stored for this account' };
+    var apiGpu = (kq && kq.ok && kq.gpu && kq.gpu.totalSec > 0 && kq.gpu.usedSec !== null) ? kq.gpu : null;
+    var apiUsed = apiGpu ? apiGpu.usedSec / 3600 : null;
+    var totalH = apiGpu ? apiGpu.totalSec / 3600 : GPU_H_WEEK;
+    // What the page leads with: Kaggle's own statistics, else its hand-read
+    // panel, else the supervisor's measurement. The others are shown beside it.
+    var usedH = apiUsed !== null ? apiUsed : (panelUsed !== null ? panelUsed : (billedMeasured ? gpuH : null));
+    var usedFrom = apiUsed !== null ? 'kaggle api' : (panelUsed !== null ? 'kaggle panel' : (billedMeasured ? 'supervisor billing' : null));
+    var frac = usedH === null ? 0 : usedH / totalH;
     var level = 0;
     for (var w = 0; w < WARN_FRACTIONS.length; w++) if (frac >= WARN_FRACTIONS[w]) level = WARN_FRACTIONS[w];
     var mine = [], sessions = [];
@@ -1413,8 +1525,8 @@ function quotaView(runs, ctx) {
       measured: usedH !== null,
       usedH: usedH === null ? null : Math.round(usedH * 100) / 100,
       usedFrom: usedFrom,
-      hoursTotal: GPU_H_WEEK,
-      hoursLeft: usedH === null ? null : Math.round((GPU_H_WEEK - usedH) * 100) / 100,
+      hoursTotal: totalH,
+      hoursLeft: usedH === null ? null : Math.round((totalH - usedH) * 100) / 100,
       usedPct: usedH === null ? null : Math.round(frac * 1000) / 10,
       level: level,
       panel: panel ? { usedH: panel.usedH, totalH: panel.totalH, leftH: panel.leftH,
@@ -1439,6 +1551,19 @@ function quotaView(runs, ctx) {
       newestSessionAtLocal: sessions.length ? sessions[0].recordAtLocal : null,
       kaggleList: kgm[email] || null,
       running: live,
+      // Kaggle's own statistics, and when they were taken. The page adds the
+      // elapsed time of a running session itself, so one call lasts minutes.
+      apiUsedSec: apiGpu ? apiGpu.usedSec : null,
+      apiTotalSec: apiGpu ? apiGpu.totalSec : null,
+      apiFetchedAt: apiGpu ? kq.fetchedAt : null,
+      apiRefreshAt: apiGpu ? kq.refreshAt : null,
+      apiError: kq ? kq.error : 'no Kaggle token on this account',
+      accountState: mems[i].state,
+      accountSavedAt: mems[i].savedAt || null,
+      apiFreshMin: QUOTA_FRESH_MIN,
+      // Kaggle's own start of the newest kernel run: the point a running
+      // session is counted from, so the page never counts a pause as usage.
+      liveStart: (kgm[email] && kgm[email].newestStart) || null,
       // The fields the other pages read. gpuH must be the same number the card
       // leads with, or Operations prints Kaggle's hours left beside the
       // supervisor's hours used and the row contradicts itself. The billing
@@ -1448,6 +1573,24 @@ function quotaView(runs, ctx) {
       warned: rec ? (rec.warned || null) : null,
       countedSince: acct.since || null
     });
+  }
+  // The reset instant Kaggle reports, when it answers: the week is then
+  // Kaggle's own boundary, not the Saturday rule kept here.
+  for (var z = 0; z < view.members.length; z++) {
+    var ra = view.members[z].apiRefreshAt;
+    if (!ra) continue;
+    var raMs = Date.parse(ra);
+    if (isNaN(raMs)) continue;
+    view.window = {
+      startMs: raMs - 7 * 864e5, endMs: raMs,
+      start: new Date(raMs - 7 * 864e5).toISOString(), end: new Date(raMs).toISOString(),
+      startLocal: atLocal(new Date(raMs - 7 * 864e5).toISOString()),
+      resetAt: new Date(raMs).toISOString(), resetLocal: atLocal(new Date(raMs).toISOString()),
+      hoursToReset: Math.round(((raMs - nowMs) / 36e5) * 10) / 10,
+      rule: 'kaggle quota api'
+    };
+    view.resetFrom = 'kaggle quota api';
+    break;
   }
   return view;
 }
