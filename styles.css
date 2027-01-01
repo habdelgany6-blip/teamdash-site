@@ -694,3 +694,12 @@ html[lang="ar"] .untracked-row .meta>span{overflow-wrap:normal;word-break:normal
   .ops-accounts td.used-cell{white-space:normal}
   .used-value{display:block;margin-top:2px}
 }
+
+/* .161: numbers and motion. NumberFlow draws each figure so a changing number counts
+   instead of snapping, and it must not disturb the line box it sits in; Motion adds the
+   entrance and transition work the app had none of. Both respect prefers-reduced-motion
+   in enhance.js, and the global guard above still switches off CSS motion. */
+number-flow{display:inline-block;vertical-align:baseline;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;line-height:inherit}
+.quota-ring-center number-flow{font-size:inherit;font-weight:inherit;letter-spacing:inherit}
+.progress-pct number-flow,.chip-counts number-flow{font-variant-numeric:tabular-nums}
+.spark-wrap polyline[data-draw]{stroke-linecap:round;stroke-linejoin:round}
