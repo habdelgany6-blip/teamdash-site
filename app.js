@@ -5,7 +5,7 @@ const LOG_URLS = [
   "./log.json"
 ];
 const ARM_MS = 10000;
-const BUILD = "2026-12-31.161";
+const BUILD = "2026-12-31.162";
 /* The results the Doctor page headlines: all test split, 3,742 clips, one score-level convention.
    Hand-entered, so the date goes on the page next to them; replace both when the next evaluation
    lands. The endpoint does not send these, so nothing else can update them. */
