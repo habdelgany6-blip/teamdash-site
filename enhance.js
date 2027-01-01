@@ -39,6 +39,12 @@ export async function init() {
   return nfReady;
 }
 
+/* A render replaces every element, and a refresh renders more than once in a row. If the
+   state were just "last value seen", the second render would find prev === next, print the
+   new figure at once, and throw away the tick that had barely started. So the state is the
+   move in flight: from, to, and when it began. A fresh element for the same key replays the
+   same move from its start, and stops doing that once the move is old. */
+const MOVE_MS = 1500;
 function mountNumbers(root, calm) {
   const nodes = root.querySelectorAll("[data-nf]");
   for (let i = 0; i < nodes.length; i++) {
@@ -46,10 +52,7 @@ function mountNumbers(root, calm) {
     const key = el.getAttribute("data-nf");
     const next = Number(el.getAttribute("data-nf-value"));
     if (!key || !Number.isFinite(next)) continue;
-    const prev = lastNum.has(key) ? lastNum.get(key) : null;
-    lastNum.set(key, next);
-    if (lastNum.size > 600) lastNum.clear();
-    if (!nfReady) continue;
+    if (!nfReady || typeof el.update !== "function") continue;
     try {
       const digits = Number(el.getAttribute("data-nf-digits") || 0);
       const minDigits = Number(el.getAttribute("data-nf-mindigits") || 0);
@@ -58,15 +61,31 @@ function mountNumbers(root, calm) {
     } catch (err) {
       continue;
     }
-    if (typeof el.update !== "function") continue;
-    if (calm || prev == null || prev === next) {
+    if (lastNum.size > 600) lastNum.clear();
+    const now = Date.now();
+    const rec = lastNum.get(key);
+    if (calm) {
+      lastNum.set(key, { prev: null, target: next, t: now });
       el.update(next);
       continue;
     }
-    el.update(prev);
-    requestAnimationFrame(() => {
-      if (el.isConnected) el.update(next);
-    });
+    if (!rec) {
+      lastNum.set(key, { prev: null, target: next, t: now });
+      el.update(next);
+      continue;
+    }
+    if (rec.target === next) {
+      if (rec.prev != null && rec.prev !== next && now - rec.t < MOVE_MS) {
+        el.update(rec.prev);
+        requestAnimationFrame(() => { if (el.isConnected) el.update(next); });
+      } else {
+        el.update(next);
+      }
+      continue;
+    }
+    lastNum.set(key, { prev: rec.target, target: next, t: now });
+    el.update(rec.target);
+    requestAnimationFrame(() => { if (el.isConnected) el.update(next); });
   }
 }
 
@@ -78,11 +97,20 @@ function glideBars(root, calm) {
     const key = el.getAttribute("data-bar-key");
     const next = Number(el.getAttribute("data-bar-value"));
     if (!key || !Number.isFinite(next)) continue;
-    const prev = lastBar.has(key) ? lastBar.get(key) : null;
-    lastBar.set(key, next);
     if (lastBar.size > 600) lastBar.clear();
-    if (calm || !M || prev == null || Math.abs(prev - next) < 0.05) continue;
-    el.style.width = prev + "%";
+    const now = Date.now();
+    const rec = lastBar.get(key);
+    if (!rec) { lastBar.set(key, { prev: null, target: next, t: now }); continue; }
+    if (calm || !M) { lastBar.set(key, { prev: null, target: next, t: now }); continue; }
+    let from = null;
+    if (rec.target === next) {
+      if (rec.prev != null && Math.abs(rec.prev - next) >= 0.05 && now - rec.t < MOVE_MS) from = rec.prev;
+    } else {
+      from = rec.target;
+      lastBar.set(key, { prev: from, target: next, t: now });
+    }
+    if (from == null) continue;
+    el.style.width = from + "%";
     M.animate(el, { width: next + "%" }, { duration: 0.5, easing: EASE });
   }
 }
